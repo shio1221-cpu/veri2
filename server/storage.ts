@@ -583,3 +583,134 @@ export class DatabaseStorage implements IStorage {
 }
 
 export const storage = new DatabaseStorage();
+
+// Initialize with seed data for development
+async function initializeSeedData() {
+  try {
+    // Check if campaigns already exist
+    const existingCampaigns = await storage.getCampaigns();
+    if (existingCampaigns.length > 0) {
+      return; // Already seeded
+    }
+
+    // Create sample products first
+    const product1 = await storage.createProduct({
+      name: "Glow Serum",
+      description: "A radiant vitamin C serum",
+      category: "Skincare",
+      imageUrl: "https://images.unsplash.com/photo-1617897903246-719242758050?w=300&h=300&fit=crop",
+      targetSkinTypes: ["dry", "normal"],
+      targetConcerns: ["dullness", "anti-aging"]
+    });
+
+    const product2 = await storage.createProduct({
+      name: "Hydrating Cream",
+      description: "Deep moisturizing face cream",
+      category: "Skincare", 
+      imageUrl: "https://images.unsplash.com/photo-1596755389378-c31d21fd1273?w=300&h=300&fit=crop",
+      targetSkinTypes: ["dry", "sensitive"],
+      targetConcerns: ["hydration", "barrier-repair"]
+    });
+
+    const product3 = await storage.createProduct({
+      name: "BB Cushion",
+      description: "Natural coverage BB cushion",
+      category: "Makeup",
+      imageUrl: "https://images.unsplash.com/photo-1587467512961-120760940315?w=300&h=300&fit=crop", 
+      targetSkinTypes: ["normal", "oily"],
+      targetConcerns: ["coverage", "sun-protection"]
+    });
+
+    // Create sample campaigns
+    const now = new Date();
+    const startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000); // 7 days ago
+    const endDate = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000); // 14 days from now
+
+    await storage.createCampaign({
+      name: "Glow Serum Discovery",
+      description: "Experience the power of vitamin C for radiant skin",
+      productId: product1.id,
+      status: "active",
+      brand: "Beauty Lab",
+      region: "Global",
+      perks: ["Free full-size product", "Early access to new launches"],
+      slotsTotal: 50,
+      slotsRemaining: 42,
+      applicationStart: startDate,
+      applicationEnd: endDate,
+      testingPeriodDays: 14,
+      bannerImageUrl: "https://images.unsplash.com/photo-1570554886111-e80fcca6a029?w=800&h=400&fit=crop"
+    });
+
+    await storage.createCampaign({
+      name: "Hydration Heroes",
+      description: "Test our most moisturizing cream for dry skin",
+      productId: product2.id,
+      status: "active", 
+      brand: "Seoul Skincare",
+      region: "North America",
+      perks: ["Exclusive skincare kit", "1-on-1 consultation"],
+      slotsTotal: 30,
+      slotsRemaining: 25,
+      applicationStart: startDate,
+      applicationEnd: endDate,
+      testingPeriodDays: 21,
+      bannerImageUrl: "https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?w=800&h=400&fit=crop"
+    });
+
+    await storage.createCampaign({
+      name: "Perfect Match Foundation",
+      description: "Find your perfect shade with our new BB cushion",
+      productId: product3.id,
+      status: "active",
+      brand: "K-Beauty Co",
+      region: "Asia Pacific", 
+      perks: ["Custom shade matching", "Makeup artist tips"],
+      slotsTotal: 75,
+      slotsRemaining: 67,
+      applicationStart: startDate,
+      applicationEnd: endDate,
+      testingPeriodDays: 10,
+      bannerImageUrl: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=800&h=400&fit=crop"
+    });
+
+    await storage.createCampaign({
+      name: "Anti-Aging Innovation",
+      description: "Revolutionary age-defying serum testing program",
+      productId: product1.id,
+      status: "urgent",
+      brand: "Premium Care",
+      region: "Europe",
+      perks: ["Full skincare regimen", "Dermatologist consultation"], 
+      slotsTotal: 20,
+      slotsRemaining: 3,
+      applicationStart: startDate,
+      applicationEnd: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000), // 3 days from now
+      testingPeriodDays: 28,
+      bannerImageUrl: "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=800&h=400&fit=crop"
+    });
+
+    await storage.createCampaign({
+      name: "Sensitive Skin Solutions",
+      description: "Gentle care for sensitive and reactive skin",
+      productId: product2.id,
+      status: "active",
+      brand: "Gentle Touch",
+      region: "Global",
+      perks: ["Hypoallergenic product set", "Skin sensitivity guide"],
+      slotsTotal: 40,
+      slotsRemaining: 35,
+      applicationStart: startDate,
+      applicationEnd: endDate,
+      testingPeriodDays: 14,
+      bannerImageUrl: "https://images.unsplash.com/photo-1616683693504-3ea7e9ad6fec?w=800&h=400&fit=crop"
+    });
+
+    console.log("Seed data initialized successfully");
+  } catch (error) {
+    console.error("Failed to initialize seed data:", error);
+  }
+}
+
+// Initialize seed data
+initializeSeedData();
