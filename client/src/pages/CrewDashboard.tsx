@@ -98,14 +98,28 @@ export default function CrewDashboard() {
                 variant="ghost"
                 onClick={async () => {
                   try {
+                    // Logout from server
                     await fetch("/api/logout", { 
                       method: "POST",
-                      credentials: "include" 
+                      credentials: "include",
+                      cache: "no-cache"
                     });
+                    
+                    // Clear any cached data
+                    if ('caches' in window) {
+                      const cacheNames = await caches.keys();
+                      await Promise.all(
+                        cacheNames.map(cacheName => caches.delete(cacheName))
+                      );
+                    }
+                    
+                    // Force reload to clear all cached data
+                    window.location.replace("/");
                   } catch (error) {
                     console.log("Logout failed, redirecting anyway");
+                    // Force reload even if logout fails
+                    window.location.replace("/");
                   }
-                  window.location.href = "/";
                 }}
                 data-testid="button-logout"
               >
