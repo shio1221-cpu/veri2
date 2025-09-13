@@ -21,9 +21,10 @@ import {
   type CommunityComment,
   type InsertCommunityPost,
   type InsertCommunityComment,
+  type CampaignFilters,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, sql, desc, gte, lte, like, inArray } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (mandatory for Replit Auth)
@@ -44,6 +45,11 @@ export interface IStorage {
   createCampaign(campaign: Omit<Campaign, 'id' | 'createdAt' | 'updatedAt'>): Promise<Campaign>;
   getCampaigns(): Promise<Campaign[]>;
   getCampaign(id: string): Promise<Campaign | undefined>;
+  
+  // IHG-inspired campaign discovery and application methods
+  listCampaigns(filters?: CampaignFilters): Promise<any[]>;
+  applyToCampaign(campaignId: string, userId: string): Promise<CampaignAssignment>;
+  listBrands(): Promise<string[]>;
   
   // Campaign assignment operations
   createCampaignAssignment(assignment: Omit<CampaignAssignment, 'id' | 'createdAt' | 'updatedAt'>): Promise<CampaignAssignment>;
@@ -150,6 +156,126 @@ export class DatabaseStorage implements IStorage {
   async getCampaign(id: string): Promise<Campaign | undefined> {
     const [campaign] = await db.select().from(campaigns).where(eq(campaigns.id, id));
     return campaign;
+  }
+
+  // IHG-inspired campaign discovery and application methods
+  async listCampaigns(filters?: CampaignFilters): Promise<any[]> {
+    let query = db
+      .select({
+        id: campaigns.id,
+        name: campaigns.name,
+        description: campaigns.description,
+        brand: campaigns.brand,
+        region: campaigns.region,
+        perks: campaigns.perks,
+        slotsTotal: campaigns.slotsTotal,
+        slotsRemaining: campaigns.slotsRemaining,
+        applicationStart: campaigns.applicationStart,
+        applicationEnd: campaigns.applicationEnd,
+        bannerImageUrl: campaigns.bannerImageUrl,
+        status: campaigns.status,
+        testingPeriodDays: campaigns.testingPeriodDays,
+        createdAt: campaigns.createdAt,
+        product: {
+          id: products.id,
+          name: products.name,
+          category: products.category,
+          targetSkinTypes: products.targetSkinTypes,
+          targetConcerns: products.targetConcerns,
+          imageUrl: products.imageUrl,
+        },
+      })
+      .from(campaigns)
+      .leftJoin(products, eq(campaigns.productId, products.id))
+      .orderBy(desc(campaigns.createdAt));
+
+    const whereConditions: any[] = [];
+
+    if (filters) {
+      if (filters.brand) {
+        whereConditions.push(eq(campaigns.brand, filters.brand));
+      }
+      if (filters.region) {
+        whereConditions.push(eq(campaigns.region, filters.region));
+      }
+      if (filters.status) {
+        whereConditions.push(eq(campaigns.status, filters.status));
+      }
+      if (filters.category) {
+        whereConditions.push(eq(products.category, filters.category));
+      }
+      if (filters.skinType) {
+        whereConditions.push(sql`${products.targetSkinTypes} && ARRAY[${filters.skinType}]`);
+      }
+    }
+
+    if (whereConditions.length > 0) {
+      query = query.where(and(...whereConditions));
+    }
+
+    return await query;
+  }
+
+  async applyToCampaign(campaignId: string, userId: string): Promise<CampaignAssignment> {
+    // Check if user already has an assignment for this campaign
+    const existingAssignment = await db
+      .select()
+      .from(campaignAssignments)
+      .where(and(
+        eq(campaignAssignments.campaignId, campaignId),
+        eq(campaignAssignments.userId, userId)
+      ));
+
+    if (existingAssignment.length > 0) {
+      throw new Error("User already applied to this campaign");
+    }
+
+    // Check if campaign has remaining slots
+    const campaign = await this.getCampaign(campaignId);
+    if (!campaign) {
+      throw new Error("Campaign not found");
+    }
+
+    if (campaign.slotsRemaining <= 0) {
+      throw new Error("No remaining slots for this campaign");
+    }
+
+    // Check if application window is open
+    const now = new Date();
+    if (now < campaign.applicationStart || now > campaign.applicationEnd) {
+      throw new Error("Application window is not open");
+    }
+
+    // Create the assignment
+    const [newAssignment] = await db
+      .insert(campaignAssignments)
+      .values({
+        campaignId,
+        userId,
+        status: 'invited',
+      })
+      .returning();
+
+    // Decrease remaining slots
+    await db
+      .update(campaigns)
+      .set({
+        slotsRemaining: sql`${campaigns.slotsRemaining} - 1`,
+        updatedAt: new Date(),
+      })
+      .where(eq(campaigns.id, campaignId));
+
+    return newAssignment;
+  }
+
+  async listBrands(): Promise<string[]> {
+    const brands = await db
+      .selectDistinct({ brand: campaigns.brand })
+      .from(campaigns)
+      .where(eq(campaigns.status, 'active'))
+      .orderBy(campaigns.brand);
+
+    return brands.map(row => row.brand).filter(Boolean);
   }
 
   // Campaign assignment operations

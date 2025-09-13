@@ -1,7 +1,9 @@
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "@/lib/i18n";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import LanguageToggle from "@/components/LanguageToggle";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,6 +22,7 @@ import logoImage from "@assets/11_1757763754936.png";
 export default function CrewDashboard() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
   const [showShippingModal, setShowShippingModal] = useState(false);
@@ -53,16 +56,16 @@ export default function CrewDashboard() {
     },
     onSuccess: () => {
       toast({
-        title: "Profile Updated",
-        description: "Your profile has been updated successfully!",
+        title: t('msg.profileUpdated', 'Profile Updated'),
+        description: t('msg.profileUpdated', 'Your profile has been updated successfully!'),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       setShowEditProfile(false);
     },
     onError: (error: any) => {
       toast({
-        title: "Update Failed", 
-        description: error.message || "Failed to update profile",
+        title: t('msg.profileUpdateFailed', 'Update Failed'), 
+        description: error.message || t('msg.profileUpdateFailed', 'Failed to update profile'),
         variant: "destructive",
       });
     },
@@ -117,13 +120,14 @@ export default function CrewDashboard() {
               </Link>
             </div>
             <div className="flex items-center space-x-4">
+              <LanguageToggle />
               <Button 
                 variant="outline"
                 onClick={() => setLocation("/community")}
                 data-testid="button-community"
               >
                 <i className="fas fa-users mr-2"></i>
-                Community
+                {t('nav.community', 'Community')}
               </Button>
               <Button 
                 variant="outline"
@@ -131,7 +135,7 @@ export default function CrewDashboard() {
                 data-testid="button-rewards"
               >
                 <i className="fas fa-trophy mr-2"></i>
-                Rewards
+                {t('nav.rewards', 'Rewards')}
               </Button>
               <Button 
                 variant="outline" 
@@ -149,7 +153,7 @@ export default function CrewDashboard() {
                 data-testid="button-home"
               >
                 <i className="fas fa-home mr-2"></i>
-                Home
+                {t('nav.home', 'Home')}
               </Button>
               {user?.isAdmin && (
                 <Button 
@@ -158,7 +162,7 @@ export default function CrewDashboard() {
                   data-testid="button-admin-dashboard"
                 >
                   <i className="fas fa-cog mr-2"></i>
-                  Admin
+                  {t('nav.admin', 'Admin')}
                 </Button>
               )}
               <Button 
@@ -170,7 +174,7 @@ export default function CrewDashboard() {
                 data-testid="button-logout"
               >
                 <i className="fas fa-sign-out-alt mr-2"></i>
-                Logout
+                {t('nav.logout', 'Logout')}
               </Button>
             </div>
           </div>
@@ -180,10 +184,10 @@ export default function CrewDashboard() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-foreground mb-2" data-testid="text-page-title">
-            My Dashboard
+            {t('crew.title', 'My Dashboard')}
           </h1>
           <p className="text-muted-foreground" data-testid="text-page-description">
-            Track your campaigns and submit reviews
+            {t('crew.subtitle', 'Track your campaigns and submit reviews')}
           </p>
         </div>
 
@@ -319,7 +323,7 @@ export default function CrewDashboard() {
               <div className="text-2xl font-bold text-primary mb-2" data-testid="text-active-campaigns">
                 {campaigns?.filter((c: any) => ['accepted', 'shipping_confirmed', 'in_progress'].includes(c.status)).length || 0}
               </div>
-              <p className="text-muted-foreground">Active Campaigns</p>
+              <p className="text-muted-foreground">{t('crew.campaigns.active', 'Active Campaigns')}</p>
             </CardContent>
           </Card>
           <Card>

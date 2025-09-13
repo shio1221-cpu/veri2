@@ -12,6 +12,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "@/lib/i18n";
+import LanguageToggle from "@/components/LanguageToggle";
 import { Link, useLocation } from "wouter";
 import logoImage from "@assets/11_1757763754936.png";
 
@@ -50,6 +52,7 @@ interface Comment {
 export default function Community() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const [selectedCategory, setSelectedCategory] = useState("all");

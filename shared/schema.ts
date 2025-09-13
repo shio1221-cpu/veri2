@@ -70,6 +70,17 @@ export const campaigns = pgTable("campaigns", {
   description: text("description"),
   status: varchar("status").notNull().default("active"), // active, paused, completed
   testingPeriodDays: integer("testing_period_days").default(14),
+  
+  // IHG-inspired fields for campaign discovery and application
+  brand: varchar("brand").notNull(), // partner brand name
+  region: varchar("region").notNull(), // geographic region
+  perks: text("perks").array(), // campaign benefits/perks
+  slotsTotal: integer("slots_total").notNull(), // total available slots
+  slotsRemaining: integer("slots_remaining").notNull(), // remaining slots
+  applicationStart: timestamp("application_start").notNull(), // application window start
+  applicationEnd: timestamp("application_end").notNull(), // application window end
+  bannerImageUrl: varchar("banner_image_url"), // hero image URL
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -327,6 +338,15 @@ export const reviewSubmissionSchema = z.object({
   photoUrls: z.array(z.string()).optional(),
 });
 
+// Campaign filter schema for discovery
+export const campaignFiltersSchema = z.object({
+  brand: z.string().optional(),
+  region: z.string().optional(),
+  category: z.string().optional(), // from product category
+  skinType: z.string().optional(),
+  status: z.string().optional(),
+}).optional();
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -337,6 +357,86 @@ export type Review = typeof reviews.$inferSelect;
 export type ProfileSetup = z.infer<typeof profileSetupSchema>;
 export type ShippingAddress = z.infer<typeof shippingAddressSchema>;
 export type ReviewSubmission = z.infer<typeof reviewSubmissionSchema>;
+export type CampaignFilters = z.infer<typeof campaignFiltersSchema>;
+
+// API DTO Types and Schemas
+// These types match the shape of data returned by API endpoints (with string dates and nested structures)
+
+// Product DTO schema for API responses (subset of product fields returned in campaign lists)
+export const campaignProductDTOSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  category: z.string(),
+  targetSkinTypes: z.array(z.string()).nullable(),
+  targetConcerns: z.array(z.string()).nullable(),
+  imageUrl: z.string().nullable(),
+});
+
+// Campaign DTO schema for API responses (dates as strings, nested product)
+export const campaignDTOSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  brand: z.string(),
+  region: z.string(),
+  perks: z.array(z.string()).nullable(),
+  slotsTotal: z.number(),
+  slotsRemaining: z.number(),
+  applicationStart: z.string(), // ISO date string
+  applicationEnd: z.string(),   // ISO date string
+  bannerImageUrl: z.string().nullable(),
+  status: z.string(),
+  testingPeriodDays: z.number().nullable(),
+  createdAt: z.string(),        // ISO date string
+  product: campaignProductDTOSchema.nullable(),
+});
+
+// Campaign list response schema for paginated API responses
+export const campaignListResponseSchema = z.object({
+  campaigns: z.array(campaignDTOSchema),
+  total: z.number(),
+  limit: z.number(),
+  offset: z.number(),
+});
+
+// Campaign assignment DTO schema for API responses
+export const campaignAssignmentDTOSchema = z.object({
+  id: z.string(),
+  campaignId: z.string(),
+  userId: z.string(),
+  status: z.string(),
+  shippingAddress: z.any().nullable(),
+  assignedAt: z.string(),
+  acceptedAt: z.string().nullable(),
+  shippingConfirmedAt: z.string().nullable(),
+  reviewSubmittedAt: z.string().nullable(),
+  completedAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+// User assignment with campaign details DTO schema
+export const userCampaignAssignmentDTOSchema = campaignAssignmentDTOSchema.extend({
+  campaign: campaignDTOSchema,
+});
+
+// API DTO Types
+export type CampaignProductDTO = z.infer<typeof campaignProductDTOSchema>;
+export type CampaignDTO = z.infer<typeof campaignDTOSchema>;
+export type CampaignListResponse = z.infer<typeof campaignListResponseSchema>;
+export type CampaignAssignmentDTO = z.infer<typeof campaignAssignmentDTOSchema>;
+export type UserCampaignAssignmentDTO = z.infer<typeof userCampaignAssignmentDTOSchema>;
+
+// Utility type to convert Date fields to strings (for API responses)
+export type DateToString<T> = {
+  [K in keyof T]: T[K] extends Date 
+    ? string 
+    : T[K] extends Date | null 
+    ? string | null 
+    : T[K] extends Date | undefined
+    ? string | undefined
+    : T[K];
+};
 
 // Community insert schemas
 export const insertCommunityPostSchema = createInsertSchema(communityPosts).omit({

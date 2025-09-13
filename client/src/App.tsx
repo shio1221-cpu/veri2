@@ -3,6 +3,7 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { LanguageProvider } from "@/lib/i18n";
 import { useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/Landing";
@@ -12,6 +13,8 @@ import CrewDashboard from "@/pages/CrewDashboard";
 import ReviewSystem from "@/pages/ReviewSystem";
 import Community from "@/pages/Community";
 import GamificationDashboard from "@/pages/GamificationDashboard";
+import CampaignDiscovery from "@/pages/CampaignDiscovery";
+import CampaignDetail from "@/pages/CampaignDetail";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -26,6 +29,10 @@ function Router() {
 
   return (
     <Switch>
+      {/* Campaign discovery and detail pages are available to everyone */}
+      <Route path="/discover" component={CampaignDiscovery} />
+      <Route path="/campaigns/:id" component={CampaignDetail} />
+      
       {!isAuthenticated ? (
         <>
           <Route path="/" component={Landing} />
@@ -56,10 +63,12 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
+      <LanguageProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+        </TooltipProvider>
+      </LanguageProvider>
     </QueryClientProvider>
   );
 }

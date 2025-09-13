@@ -12,6 +12,15 @@ import {
   insertCampaignSchema,
   insertCommunityPostSchema,
   insertCommunityCommentSchema,
+  campaignFiltersSchema,
+  campaignListResponseSchema,
+  campaignDTOSchema,
+  campaignAssignmentDTOSchema,
+  userCampaignAssignmentDTOSchema,
+  type CampaignListResponse,
+  type CampaignDTO,
+  type CampaignAssignmentDTO,
+  type UserCampaignAssignmentDTO,
 } from "@shared/schema";
 import { gamificationService } from "./gamificationService";
 import { z } from "zod";
@@ -183,7 +192,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const assignments = await storage.getUserCampaignAssignments(userId);
-      res.json(assignments);
+      
+      // Transform to DTO format with proper date serialization
+      const assignmentsDTO: UserCampaignAssignmentDTO[] = assignments.map(assignment => ({
+        id: assignment.id,
+        campaignId: assignment.campaignId,
+        userId: assignment.userId,
+        status: assignment.status,
+        shippingAddress: assignment.shippingAddress,
+        assignedAt: assignment.assignedAt.toISOString(),
+        acceptedAt: assignment.acceptedAt?.toISOString() || null,
+        shippingConfirmedAt: assignment.shippingConfirmedAt?.toISOString() || null,
+        reviewSubmittedAt: assignment.reviewSubmittedAt?.toISOString() || null,
+        completedAt: assignment.completedAt?.toISOString() || null,
+        createdAt: assignment.createdAt.toISOString(),
+        updatedAt: assignment.updatedAt.toISOString(),
+        campaign: {
+          id: assignment.campaign.id,
+          name: assignment.campaign.name,
+          description: assignment.campaign.description,
+          brand: assignment.campaign.brand,
+          region: assignment.campaign.region,
+          perks: assignment.campaign.perks,
+          slotsTotal: assignment.campaign.slotsTotal,
+          slotsRemaining: assignment.campaign.slotsRemaining,
+          applicationStart: assignment.campaign.applicationStart.toISOString(),
+          applicationEnd: assignment.campaign.applicationEnd.toISOString(),
+          bannerImageUrl: assignment.campaign.bannerImageUrl,
+          status: assignment.campaign.status,
+          testingPeriodDays: assignment.campaign.testingPeriodDays,
+          createdAt: assignment.campaign.createdAt.toISOString(),
+          product: assignment.campaign.product ? {
+            id: assignment.campaign.product.id,
+            name: assignment.campaign.product.name,
+            category: assignment.campaign.product.category,
+            targetSkinTypes: assignment.campaign.product.targetSkinTypes,
+            targetConcerns: assignment.campaign.product.targetConcerns,
+            imageUrl: assignment.campaign.product.imageUrl,
+          } : null,
+        },
+      }));
+      
+      res.json(assignmentsDTO);
     } catch (error) {
       console.error("Error fetching user campaigns:", error);
       res.status(500).json({ message: "Failed to fetch campaigns" });
@@ -407,6 +457,195 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error toggling comment like:", error);
       res.status(500).json({ message: "Failed to toggle like" });
+    }
+  });
+
+  // Campaign discovery and application routes
+  app.get('/api/campaigns', async (req, res) => {
+    try {
+      const { q, brand, region, category, skinType, concern, status, limit, offset } = req.query;
+      
+      // Build filters object from query parameters
+      const filters: any = {};
+      if (brand && brand !== 'all') filters.brand = brand as string;
+      if (region && region !== 'all') filters.region = region as string;
+      if (category && category !== 'all') filters.category = category as string;
+      if (skinType && skinType !== 'all') filters.skinType = skinType as string;
+      if (status && status !== 'all') filters.status = status as string;
+      
+      // Validate filters with schema
+      const validatedFilters = campaignFiltersSchema.parse(filters);
+      
+      // Get campaigns from storage
+      let campaigns = await storage.listCampaigns(validatedFilters);
+      
+      // Apply text search filter if provided
+      if (q && typeof q === 'string') {
+        const searchQuery = q.toLowerCase();
+        campaigns = campaigns.filter(campaign => 
+          campaign.name.toLowerCase().includes(searchQuery) ||
+          campaign.description?.toLowerCase().includes(searchQuery) ||
+          campaign.brand.toLowerCase().includes(searchQuery) ||
+          campaign.product?.name.toLowerCase().includes(searchQuery)
+        );
+      }
+      
+      // Apply concern filter if provided (check product targetConcerns)
+      if (concern && concern !== 'all') {
+        campaigns = campaigns.filter(campaign => 
+          campaign.product?.targetConcerns?.includes(concern as string)
+        );
+      }
+      
+      // Apply pagination
+      const limitNum = parseInt(limit as string) || 20;
+      const offsetNum = parseInt(offset as string) || 0;
+      const paginatedCampaigns = campaigns.slice(offsetNum, offsetNum + limitNum);
+      
+      // Transform data to match DTO schema and validate response
+      const response: CampaignListResponse = {
+        campaigns: paginatedCampaigns.map(campaign => ({
+          id: campaign.id,
+          name: campaign.name,
+          description: campaign.description,
+          brand: campaign.brand,
+          region: campaign.region,
+          perks: campaign.perks,
+          slotsTotal: campaign.slotsTotal,
+          slotsRemaining: campaign.slotsRemaining,
+          applicationStart: campaign.applicationStart.toISOString(),
+          applicationEnd: campaign.applicationEnd.toISOString(),
+          bannerImageUrl: campaign.bannerImageUrl,
+          status: campaign.status,
+          testingPeriodDays: campaign.testingPeriodDays,
+          createdAt: campaign.createdAt.toISOString(),
+          product: campaign.product ? {
+            id: campaign.product.id,
+            name: campaign.product.name,
+            category: campaign.product.category,
+            targetSkinTypes: campaign.product.targetSkinTypes,
+            targetConcerns: campaign.product.targetConcerns,
+            imageUrl: campaign.product.imageUrl,
+          } : null,
+        })),
+        total: campaigns.length,
+        limit: limitNum,
+        offset: offsetNum,
+      };
+      
+      // Validate the response matches our schema
+      const validatedResponse = campaignListResponseSchema.parse(response);
+      res.json(validatedResponse);
+    } catch (error) {
+      console.error("Error fetching campaigns:", error);
+      res.status(500).json({ message: "Failed to fetch campaigns" });
+    }
+  });
+
+  app.get('/api/campaigns/:id', async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      if (!id) {
+        return res.status(400).json({ message: "Campaign ID is required" });
+      }
+      
+      // Get detailed campaign information with product details
+      const campaigns = await storage.listCampaigns();
+      const campaign = campaigns.find(c => c.id === id);
+      
+      if (!campaign) {
+        return res.status(404).json({ message: "Campaign not found" });
+      }
+      
+      // Check if campaign application window is open
+      const now = new Date();
+      const isApplicationOpen = now >= campaign.applicationStart && now <= campaign.applicationEnd;
+      
+      // Transform to DTO format with additional fields
+      const campaignDTO: CampaignDTO & { isApplicationOpen: boolean; canApply: boolean } = {
+        id: campaign.id,
+        name: campaign.name,
+        description: campaign.description,
+        brand: campaign.brand,
+        region: campaign.region,
+        perks: campaign.perks,
+        slotsTotal: campaign.slotsTotal,
+        slotsRemaining: campaign.slotsRemaining,
+        applicationStart: campaign.applicationStart.toISOString(),
+        applicationEnd: campaign.applicationEnd.toISOString(),
+        bannerImageUrl: campaign.bannerImageUrl,
+        status: campaign.status,
+        testingPeriodDays: campaign.testingPeriodDays,
+        createdAt: campaign.createdAt.toISOString(),
+        product: campaign.product ? {
+          id: campaign.product.id,
+          name: campaign.product.name,
+          category: campaign.product.category,
+          targetSkinTypes: campaign.product.targetSkinTypes,
+          targetConcerns: campaign.product.targetConcerns,
+          imageUrl: campaign.product.imageUrl,
+        } : null,
+        isApplicationOpen,
+        canApply: campaign.slotsRemaining > 0 && isApplicationOpen && campaign.status === 'active',
+      };
+      
+      res.json(campaignDTO);
+    } catch (error) {
+      console.error("Error fetching campaign details:", error);
+      res.status(500).json({ message: "Failed to fetch campaign details" });
+    }
+  });
+
+  app.post('/api/campaigns/:id/apply', isAuthenticated, async (req: any, res) => {
+    try {
+      const { id: campaignId } = req.params;
+      const userId = req.user.claims.sub;
+      
+      if (!campaignId) {
+        return res.status(400).json({ message: "Campaign ID is required" });
+      }
+      
+      // Apply to campaign (this handles validation, slot management, and duplicate prevention)
+      const assignment = await storage.applyToCampaign(campaignId, userId);
+      
+      // Award points for applying to campaign
+      await gamificationService.awardPoints(userId, "APPLICATION_SUBMITTED", campaignId, "campaign_apply");
+      
+      res.json({
+        message: "Successfully applied to campaign",
+        assignment,
+      });
+    } catch (error) {
+      console.error("Error applying to campaign:", error);
+      
+      // Handle specific error cases
+      if (error instanceof Error) {
+        if (error.message.includes("already applied")) {
+          return res.status(409).json({ message: "You have already applied to this campaign" });
+        }
+        if (error.message.includes("No remaining slots")) {
+          return res.status(409).json({ message: "This campaign is fully booked" });
+        }
+        if (error.message.includes("Application window")) {
+          return res.status(409).json({ message: "Application window is not currently open" });
+        }
+        if (error.message.includes("not found")) {
+          return res.status(404).json({ message: "Campaign not found" });
+        }
+      }
+      
+      res.status(400).json({ message: "Failed to apply to campaign" });
+    }
+  });
+
+  app.get('/api/brands', async (req, res) => {
+    try {
+      const brands = await storage.listBrands();
+      res.json(brands);
+    } catch (error) {
+      console.error("Error fetching brands:", error);
+      res.status(500).json({ message: "Failed to fetch brands" });
     }
   });
 
