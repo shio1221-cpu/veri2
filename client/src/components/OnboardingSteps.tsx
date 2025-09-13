@@ -189,10 +189,13 @@ export default function OnboardingSteps({
               <Label data-testid="label-skin-concerns">Primary Skin Concerns (Select up to 3)</Label>
               <div className="space-y-2 mt-3">
                 {[
-                  { value: "acne", label: "Acne & Breakouts" },
-                  { value: "pores", label: "Large Pores" },
-                  { value: "aging", label: "Signs of Aging" },
-                  { value: "pigmentation", label: "Dark Spots & Pigmentation" },
+                  { value: "acne", label: "Acne / Breakouts" },
+                  { value: "pores", label: "Pores / Blackheads" },
+                  { value: "wrinkles", label: "Wrinkles / Loss of Firmness" },
+                  { value: "pigmentation", label: "Pigmentation / Dark Spots" },
+                  { value: "redness", label: "Redness" },
+                  { value: "dullness", label: "Dullness / Uneven Skin Tone" },
+                  { value: "dehydration", label: "Dehydration / Inner Dryness" },
                 ].map((concern) => (
                   <label 
                     key={concern.value}
