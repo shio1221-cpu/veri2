@@ -1,0 +1,128 @@
+VeriCrew Service Platform PRD
+Document Purpose: This document defines the product requirements for the internal and external platforms needed to deliver the services outlined in the "VeriCrew Solutions" guide. It translates our service offerings into actionable features for the development team.
+
+Version: 1.0
+Last Updated: September 13, 2025
+
+1. Product Overview
+Product Vision: To build a comprehensive platform that empowers K-beauty brands to successfully enter the U.S. market by replacing uncertainty with data-driven confidence.
+
+Product Goal: To develop the necessary tools for our internal team (Admins) to execute all service packages efficiently and for our clients and crew members to have a seamless experience.
+
+2. Target Users
+VeriCrew Admin: The internal operator who manages the entire lifecycle of a client's campaign, from product registration to final reporting.
+
+Client (Brand): The K-beauty brand manager who needs to see the results of their investment and gain clear insights.
+
+The Crew (Reviewer): The end-user in the U.S. who participates in campaigns and provides feedback.
+
+3. Feature Requirements by Service Tier
+This section breaks down the features required to deliver each service offered in the VeriCrew Solutions document.
+
+Features for "STEP 0: Pre-Launch Services"
+1. Pre-flight Check System (Internal Tool)
+
+Goal: To semi-automate the regulatory risk assessment for client products.
+
+User Story: As an Admin, I want to input a product's ingredient list and marketing claims, so that the system can automatically flag potential FDA and shipping risks based on a pre-defined database.
+
+Requirements:
+
+An admin interface to submit an ingredient list (INCI).
+
+A backend process that compares the list against a database of restricted/regulated substances.
+
+A simple reporting UI that flags potential issues (e.g., "Ingredient X is a potential shipping hazard," "Claim Y may classify product as OTC drug").
+
+A workflow to assign the automated report to a human expert for final validation and comments.
+
+2. Simple U.S. Seeding Tracker (Internal Tool)
+
+Goal: To manage the logistics of one-off sample shipments.
+
+Requirements: A simple admin interface to log client requests, recipient addresses, and track shipment status (e.g., "Packed," "Shipped," "Delivered"). Note: This can be managed via a spreadsheet in the initial MVP.
+
+Features for "STEP 1: Blueberry Market Test"
+This is the core functionality of our platform.
+
+1. Campaign Management System (Admin)
+
+Goal: To allow admins to create, manage, and monitor all aspects of a review campaign.
+
+Requirements:
+
+Create new campaigns linked to a specific client and product.
+
+Define target audience criteria (location, skin type, skin concerns).
+
+Set campaign parameters (number of participants, review period).
+
+Manually select and invite crew members who match the criteria.
+
+Track the status of each participant (Invited, Accepted, Shipped, Review Submitted).
+
+2. Crew Platform (User-Facing)
+
+Goal: To provide a seamless experience for crew members to participate in campaigns.
+
+Requirements:
+
+User onboarding (as defined in vericrew_prd_phase1_en.md).
+
+A personalized "My Page" to see campaign invitations and status.
+
+A flow to accept invitations and confirm shipping addresses.
+
+An integrated system for submitting detailed surveys and uploading UGC (photos/videos).
+
+3. Client Data Dashboard (Client-Facing)
+
+Goal: To deliver the value of the "Blueberry Market Test" to our clients in a clear and professional manner.
+
+Requirements:
+
+For Pilot/Standard Packages: A read-only dashboard showing real-time aggregate data (e.g., pie charts for skin types, bar charts for concerns) and a gallery of submitted UGC.
+
+For Premium Package: An enhanced dashboard that includes deeper data cuts and a feature to download a professionally formatted PDF report containing expert analysis (the analysis itself is done offline by an admin).
+
+Features for "STEP 2: Growth Partnership"
+1. The Comeback Stage (Data Feature)
+
+Goal: To leverage past data for consulting services.
+
+Requirements: The database must effectively store and archive all campaign data (participants, submissions, results). The admin dashboard should allow for easy access and comparison of historical campaign data for a specific product or brand.
+
+2. VeriCrew Fulfillment (Operational Tool)
+
+Goal: To support 3PL services for clients.
+
+Requirements (Future Scope): An inventory management system within the admin dashboard to track client product stock, and an order management interface to handle fulfillment for initial U.S. launches.
+
+4. Phased Development Plan
+To manage development realistically, we will build the platform in the following phases:
+
+Phase 1 (MVP): Build the core functionality to manually execute a "Standard Package" campaign. This includes:
+
+Crew Onboarding & My Page.
+
+Admin Campaign & Crew Management (with manual matching).
+
+Review Submission System.
+
+A basic Client Dashboard (v1.0) showing aggregate data and UGC.
+
+The "Pre-flight Check" will be handled manually using a spreadsheet as the database.
+
+Phase 2 (Growth):
+
+Enhance the Client Dashboard for the "Premium Package" (e.g., PDF export, deeper analytics).
+
+Develop the v1.0 internal tool for the "Pre-flight Check" to begin automation.
+
+Introduce the basic tier/points system for crew members.
+
+Phase 3 (Scale):
+
+Build out features for "Fulfillment" and "The Comeback Stage."
+
+Develop automation
