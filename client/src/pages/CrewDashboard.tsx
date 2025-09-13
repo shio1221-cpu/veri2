@@ -1,21 +1,72 @@
 import { useAuth } from "@/hooks/useAuth";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { apiRequest } from "@/lib/queryClient";
 import ShippingModal from "@/components/ShippingModal";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
+import { profileSetupSchema, type ProfileSetup } from "@shared/schema";
 import logoImage from "@assets/11_1757763754936.png";
 
 export default function CrewDashboard() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
   const [showShippingModal, setShowShippingModal] = useState(false);
   const [selectedAssignment, setSelectedAssignment] = useState<any>(null);
+  const [showEditProfile, setShowEditProfile] = useState(false);
+  
+  const form = useForm<ProfileSetup>({
+    resolver: zodResolver(profileSetupSchema),
+    defaultValues: {
+      skinType: user?.skinType || "normal",
+      skinConcerns: user?.skinConcerns || [],
+      birthYear: user?.birthYear || undefined,
+      birthMonth: user?.birthMonth || undefined,
+      country: user?.country || "",
+      state: user?.state || "",
+      city: user?.city || "",
+    },
+  });
+
+  const updateProfileMutation = useMutation({
+    mutationFn: async (data: ProfileSetup) => {
+      const response = await fetch("/api/profile/setup", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error("Failed to update profile");
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Profile Updated",
+        description: "Your profile has been updated successfully!",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      setShowEditProfile(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Update Failed", 
+        description: error.message || "Failed to update profile",
+        variant: "destructive",
+      });
+    },
+  });
 
   const { data: campaigns, isLoading } = useQuery({
     queryKey: ["/api/crew/campaigns"],
@@ -122,25 +173,126 @@ export default function CrewDashboard() {
 
         {/* Profile Summary Card */}
         <div className="bg-gradient-to-r from-primary/10 to-accent/10 rounded-lg p-6 mb-8">
-          <div className="flex items-center">
-            <div className="h-16 w-16 rounded-full bg-primary/20 flex items-center justify-center mr-6">
-              <span className="text-xl font-bold text-primary" data-testid="text-user-initials">
-                {user?.firstName?.[0]}{user?.lastName?.[0]}
-              </span>
-            </div>
-            <div className="flex-1">
-              <h2 className="text-xl font-semibold text-foreground mb-1" data-testid="text-user-name">
-                {user?.firstName} {user?.lastName}
-              </h2>
-              <p className="text-muted-foreground mb-2" data-testid="text-user-location">
-                {user?.city}, {user?.state}
-              </p>
-              <div className="flex items-center space-x-4 text-sm">
-                <span className="inline-flex items-center px-2 py-1 rounded-full bg-accent/20 text-accent" data-testid="text-skin-type">
-                  <i className="fas fa-leaf mr-1"></i>{user?.skinType} Skin
+          <div className="flex items-center justify-between">
+            <div className="flex items-center">
+              <div className="h-16 w-16 rounded-full bg-primary/20 flex items-center justify-center mr-6">
+                <span className="text-xl font-bold text-primary" data-testid="text-user-initials">
+                  {user?.firstName?.[0]}{user?.lastName?.[0]}
                 </span>
               </div>
+              <div className="flex-1">
+                <h2 className="text-xl font-semibold text-foreground mb-1" data-testid="text-user-name">
+                  {user?.firstName} {user?.lastName}
+                </h2>
+                <p className="text-muted-foreground mb-2" data-testid="text-user-location">
+                  <i className="fas fa-map-marker-alt mr-2"></i>
+                  {user?.city}, {user?.state}{user?.country && `, ${user?.country}`}
+                </p>
+                <div className="flex items-center space-x-4 text-sm">
+                  <span className="inline-flex items-center px-2 py-1 rounded-full bg-accent/20 text-accent" data-testid="text-skin-type">
+                    <i className="fas fa-leaf mr-1"></i>{user?.skinType} Skin
+                  </span>
+                  {user?.skinConcerns && user?.skinConcerns.length > 0 && (
+                    <span className="inline-flex items-center px-2 py-1 rounded-full bg-secondary/20 text-secondary" data-testid="text-skin-concerns">
+                      <i className="fas fa-star mr-1"></i>{user?.skinConcerns.length} Concerns
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
+            <Dialog open={showEditProfile} onOpenChange={setShowEditProfile}>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm" data-testid="button-edit-profile">
+                  <i className="fas fa-edit mr-2"></i>
+                  Edit Profile
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>Edit Your Profile</DialogTitle>
+                  <p className="text-sm text-muted-foreground">
+                    <i className="fas fa-exclamation-triangle text-amber-500 mr-2"></i>
+                    Please ensure your address is accurate - we'll ship product samples to this address!
+                  </p>
+                </DialogHeader>
+                <form onSubmit={form.handleSubmit((data) => updateProfileMutation.mutate(data))} className="space-y-6 mt-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="country">Country *</Label>
+                      <Input
+                        id="country"
+                        placeholder="South Korea, United States, Brazil..."
+                        {...form.register("country")}
+                        className={form.formState.errors.country ? "border-destructive" : ""}
+                      />
+                      {form.formState.errors.country && (
+                        <p className="text-sm text-destructive mt-1">{form.formState.errors.country.message}</p>
+                      )}
+                    </div>
+                    <div>
+                      <Label htmlFor="state">Region / State / Province</Label>
+                      <Input
+                        id="state"
+                        placeholder="Gyeonggi-do, California, São Paulo..."
+                        {...form.register("state")}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="city">City *</Label>
+                      <Input
+                        id="city"
+                        placeholder="Seoul, Los Angeles, São Paulo..."
+                        {...form.register("city")}
+                        className={form.formState.errors.city ? "border-destructive" : ""}
+                      />
+                      {form.formState.errors.city && (
+                        <p className="text-sm text-destructive mt-1">{form.formState.errors.city.message}</p>
+                      )}
+                    </div>
+                    <div>
+                      <Label htmlFor="skinType">Skin Type</Label>
+                      <select 
+                        id="skinType"
+                        {...form.register("skinType")}
+                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      >
+                        <option value="dry">Dry</option>
+                        <option value="oily">Oily</option>
+                        <option value="combination">Combination</option>
+                        <option value="normal">Normal</option>
+                        <option value="sensitive">Sensitive</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="flex justify-end space-x-4">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={() => setShowEditProfile(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button 
+                      type="submit" 
+                      disabled={updateProfileMutation.isPending}
+                      data-testid="button-save-profile"
+                    >
+                      {updateProfileMutation.isPending ? (
+                        <>
+                          <i className="fas fa-spinner fa-spin mr-2"></i>
+                          Saving...
+                        </>
+                      ) : (
+                        <>
+                          <i className="fas fa-save mr-2"></i>
+                          Save Changes
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </form>
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
 
