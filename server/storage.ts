@@ -41,6 +41,8 @@ export interface IStorage {
   createCampaignAssignment(assignment: Omit<CampaignAssignment, 'id' | 'createdAt' | 'updatedAt'>): Promise<CampaignAssignment>;
   getCampaignAssignments(): Promise<CampaignAssignment[]>;
   getUserCampaignAssignments(userId: string): Promise<CampaignAssignment[]>;
+  getCampaignAssignment(id: string): Promise<CampaignAssignment | undefined>;
+  verifyAssignmentOwnership(assignmentId: string, userId: string): Promise<boolean>;
   updateCampaignAssignmentStatus(id: string, status: string, additionalData?: any): Promise<CampaignAssignment>;
   updateShippingAddress(assignmentId: string, address: ShippingAddress): Promise<CampaignAssignment>;
   
@@ -144,6 +146,16 @@ export class DatabaseStorage implements IStorage {
 
   async getUserCampaignAssignments(userId: string): Promise<CampaignAssignment[]> {
     return await db.select().from(campaignAssignments).where(eq(campaignAssignments.userId, userId));
+  }
+
+  async getCampaignAssignment(id: string): Promise<CampaignAssignment | undefined> {
+    const [assignment] = await db.select().from(campaignAssignments).where(eq(campaignAssignments.id, id));
+    return assignment;
+  }
+
+  async verifyAssignmentOwnership(assignmentId: string, userId: string): Promise<boolean> {
+    const assignment = await this.getCampaignAssignment(assignmentId);
+    return assignment?.userId === userId;
   }
 
   async updateCampaignAssignmentStatus(id: string, status: string, additionalData?: any): Promise<CampaignAssignment> {

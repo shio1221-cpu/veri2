@@ -189,6 +189,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Assignment ID is required" });
       }
 
+      // Verify assignment ownership
+      const isOwner = await storage.verifyAssignmentOwnership(assignmentId, userId);
+      if (!isOwner) {
+        return res.status(403).json({ message: "Unauthorized: Assignment does not belong to user" });
+      }
+
       const assignment = await storage.updateCampaignAssignmentStatus(assignmentId, 'accepted');
       res.json(assignment);
     } catch (error) {
@@ -199,11 +205,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/crew/shipping-address', isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
       const { assignmentId } = req.body;
       const shippingData = shippingAddressSchema.parse(req.body.address);
 
       if (!assignmentId) {
         return res.status(400).json({ message: "Assignment ID is required" });
+      }
+
+      // Verify assignment ownership
+      const isOwner = await storage.verifyAssignmentOwnership(assignmentId, userId);
+      if (!isOwner) {
+        return res.status(403).json({ message: "Unauthorized: Assignment does not belong to user" });
       }
 
       const assignment = await storage.updateShippingAddress(assignmentId, shippingData);
@@ -222,6 +235,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (!assignmentId || !productId) {
         return res.status(400).json({ message: "Assignment ID and Product ID are required" });
+      }
+
+      // Verify assignment ownership
+      const isOwner = await storage.verifyAssignmentOwnership(assignmentId, userId);
+      if (!isOwner) {
+        return res.status(403).json({ message: "Unauthorized: Assignment does not belong to user" });
       }
 
       const submittedReview = await storage.createReview({
