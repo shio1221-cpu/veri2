@@ -188,50 +188,47 @@ export default function Landing() {
         <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
         <div className="absolute top-20 left-10 w-72 h-72 bg-gradient-to-br from-pink-200/30 to-rose-300/30 rounded-full blur-3xl"></div>
         <div className="absolute bottom-20 right-10 w-96 h-96 bg-gradient-to-br from-purple-200/30 to-primary/30 rounded-full blur-3xl"></div>
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20 backdrop-blur-sm">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            {/* Hero Content */}
-            <div className="space-y-8">
-              <div>
-                <Badge className="mb-4" variant="secondary" data-testid="badge-hero-tag">
-                  <Zap className="h-3 w-3 mr-1" />
-                  {t('landing.hero.badge', 'Join 10,000+ Beauty Enthusiasts')}
-                </Badge>
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground leading-tight" data-testid="text-hero-title">
-                  {t('landing.hero.title', 'Validate Your K-Beauty Products with Real Users')}
-                </h1>
-                <p className="text-lg lg:text-xl text-muted-foreground mt-6 leading-relaxed" data-testid="text-hero-subtitle">
-                  {t('landing.hero.subtitle', 'Connect with global beauty enthusiasts who test and review your products, creating authentic content that drives real engagement.')}
-                </p>
-              </div>
+        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20 backdrop-blur-sm text-center">
+          <div className="space-y-8">
+            <div>
+              <Badge className="mb-4" variant="secondary" data-testid="badge-hero-tag">
+                <Zap className="h-3 w-3 mr-1" />
+                {t('landing.hero.badge', 'Join 10,000+ Beauty Enthusiasts')}
+              </Badge>
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground leading-tight whitespace-nowrap" data-testid="text-hero-title">
+                {t('landing.hero.title', 'Validate Your K-Beauty Products with Real Users')}
+              </h1>
+              <p className="text-lg lg:text-xl text-muted-foreground mt-6 whitespace-nowrap" data-testid="text-hero-subtitle">
+                {t('landing.hero.subtitle', 'Connect with global beauty enthusiasts who test and review your products, creating authentic content that drives real engagement.')}
+              </p>
+            </div>
 
-              {/* Search Bar */}
-              <div className="w-full">
-                <SearchBar
-                  onSearch={handleSearch}
-                  showAdvancedFilters={false}
-                  className="shadow-lg border-primary/20"
-                  data-testid="search-bar-hero"
-                />
-                <p className="text-sm text-muted-foreground mt-2 text-center">
-                  {t('landing.hero.search.placeholder', 'Search for campaigns, brands, or products...')}
-                </p>
-              </div>
+            {/* Search Bar */}
+            <div className="max-w-4xl mx-auto">
+              <SearchBar
+                onSearch={handleSearch}
+                showAdvancedFilters={false}
+                className="shadow-lg border-primary/20"
+                data-testid="search-bar-hero"
+              />
+              <p className="text-sm text-muted-foreground mt-2 text-center">
+                {t('landing.hero.search.placeholder', 'Search for campaigns, brands, or products...')}
+              </p>
+            </div>
 
-              {/* Hero Stats */}
-              <div className="grid grid-cols-3 gap-6 pt-6">
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-primary" data-testid="stat-campaigns">500+</div>
-                  <div className="text-sm text-muted-foreground">Active Campaigns</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-secondary" data-testid="stat-brands">50+</div>
-                  <div className="text-sm text-muted-foreground">Partner Brands</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-accent" data-testid="stat-reviews">25K+</div>
-                  <div className="text-sm text-muted-foreground">Reviews Created</div>
-                </div>
+            {/* Hero Stats */}
+            <div className="flex justify-center gap-12 pt-6">
+              <div className="text-center">
+                <div className="text-2xl font-bold text-primary" data-testid="stat-campaigns">500+</div>
+                <div className="text-sm text-muted-foreground whitespace-nowrap">Active Campaigns</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-secondary" data-testid="stat-brands">50+</div>
+                <div className="text-sm text-muted-foreground whitespace-nowrap">Partner Brands</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-accent" data-testid="stat-reviews">25K+</div>
+                <div className="text-sm text-muted-foreground whitespace-nowrap">Reviews Created</div>
               </div>
             </div>
           </div>
