@@ -197,23 +197,23 @@ export default function Landing() {
                   <Zap className="h-3 w-3 mr-1" />
                   {t('landing.hero.badge', 'Join 10,000+ Beauty Enthusiasts')}
                 </Badge>
-                <h1 className="text-2xl sm:text-3xl lg:text-5xl font-bold text-foreground leading-tight whitespace-nowrap" data-testid="text-hero-title">
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground leading-tight" data-testid="text-hero-title">
                   {t('landing.hero.title', 'Validate Your K-Beauty Products with Real Users')}
                 </h1>
-                <p className="text-lg lg:text-xl text-muted-foreground mt-6 whitespace-nowrap overflow-hidden" data-testid="text-hero-subtitle">
+                <p className="text-lg lg:text-xl text-muted-foreground mt-6 leading-relaxed" data-testid="text-hero-subtitle">
                   {t('landing.hero.subtitle', 'Connect with global beauty enthusiasts who test and review your products, creating authentic content that drives real engagement.')}
                 </p>
               </div>
 
               {/* Search Bar */}
-              <div className="max-w-4xl mx-auto w-full">
+              <div className="w-full">
                 <SearchBar
                   onSearch={handleSearch}
                   showAdvancedFilters={false}
                   className="shadow-lg border-primary/20"
                   data-testid="search-bar-hero"
                 />
-                <p className="text-sm text-muted-foreground mt-2">
+                <p className="text-sm text-muted-foreground mt-2 text-center">
                   {t('landing.hero.search.placeholder', 'Search for campaigns, brands, or products...')}
                 </p>
               </div>
