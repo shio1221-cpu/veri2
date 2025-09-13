@@ -52,6 +52,7 @@ export const users = pgTable("users", {
 // Products table for beauty products to be tested
 export const products = pgTable("products", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  brandId: varchar("brand_id").notNull().references(() => brands.id), // FK to brands table
   name: varchar("name").notNull(),
   description: text("description"),
   category: varchar("category").notNull(), // skincare, makeup
@@ -62,35 +63,91 @@ export const products = pgTable("products", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Brands table for K-beauty partner brands
+export const brands = pgTable("brands", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull().unique(),
+  description: text("description"),
+  logoUrl: varchar("logo_url"),
+  website: varchar("website"),
+  country: varchar("country").default("South Korea"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Survey Forms table for campaign review templates
+export const surveyForms = pgTable("survey_forms", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  category: varchar("category").notNull(), // skincare, makeup, general
+  questions: jsonb("questions").notNull(), // array of question objects
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Campaigns table for product testing campaigns
 export const campaigns = pgTable("campaigns", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   productId: varchar("product_id").notNull().references(() => products.id),
+  brandId: varchar("brand_id").notNull().references(() => brands.id), // Required FK to brands table
+  surveyFormId: varchar("survey_form_id").references(() => surveyForms.id),
   name: varchar("name").notNull(),
   description: text("description"),
-  status: varchar("status").notNull().default("active"), // active, paused, completed
+  internalNotes: text("internal_notes"), // admin-only notes
+  status: varchar("status").notNull().default("draft"), // draft, active, paused, completed
   testingPeriodDays: integer("testing_period_days").default(14),
   
   // IHG-inspired fields for campaign discovery and application
-  brand: varchar("brand").notNull(), // partner brand name
+  brand: varchar("brand"), // partner brand name (legacy field for backward compatibility, now nullable)
   region: varchar("region").notNull(), // geographic region
   perks: text("perks").array(), // campaign benefits/perks
   slotsTotal: integer("slots_total").notNull(), // total available slots
-  slotsRemaining: integer("slots_remaining").notNull(), // remaining slots
+  slotsRemaining: integer("slots_remaining"), // remaining slots (defaults to slotsTotal in application logic)
   applicationStart: timestamp("application_start").notNull(), // application window start
   applicationEnd: timestamp("application_end").notNull(), // application window end
   bannerImageUrl: varchar("banner_image_url"), // hero image URL
   
+  // Admin targeting conditions for crew selection
+  targetingConditions: jsonb("targeting_conditions"), // location, skin type, concerns, tier
+  
+  // Admin metrics tracking
+  totalApplicants: integer("total_applicants").default(0),
+  totalInvited: integer("total_invited").default(0),
+  totalAccepted: integer("total_accepted").default(0),
+  totalCompleted: integer("total_completed").default(0),
+  reviewSubmissionRate: integer("review_submission_rate").default(0), // percentage
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
+
+// Campaign Applications for tracking campaign applications separately from assignments
+export const campaignApplications = pgTable("campaign_applications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  campaignId: varchar("campaign_id").notNull().references(() => campaigns.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  status: varchar("status").notNull().default("applied"), // applied, reviewed, accepted, rejected
+  applicationData: jsonb("application_data"), // Additional application information
+  appliedAt: timestamp("applied_at").defaultNow(),
+  reviewedAt: timestamp("reviewed_at"),
+  reviewedBy: varchar("reviewed_by"), // Admin user ID who reviewed the application
+  reviewNotes: text("review_notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  // Ensure unique application per user per campaign
+  index("unique_campaign_user_application").on(table.campaignId, table.userId),
+]);
 
 // Campaign assignments linking users to campaigns
 export const campaignAssignments = pgTable("campaign_assignments", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   campaignId: varchar("campaign_id").notNull().references(() => campaigns.id),
   userId: varchar("user_id").notNull().references(() => users.id),
-  status: varchar("status").notNull().default("invited"), // invited, accepted, shipping_confirmed, in_progress, review_submitted, completed
+  status: varchar("status").notNull().default("invited"), // invited, accepted, declined, shipping_confirmed, in_progress, review_submitted, completed, cancelled
   shippingAddress: jsonb("shipping_address"),
   assignedAt: timestamp("assigned_at").defaultNow(),
   acceptedAt: timestamp("accepted_at"),
@@ -99,7 +156,10 @@ export const campaignAssignments = pgTable("campaign_assignments", {
   completedAt: timestamp("completed_at"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}, (table) => [
+  // Ensure unique assignment per user per campaign
+  index("unique_campaign_user_assignment").on(table.campaignId, table.userId),
+]);
 
 // Reviews table for submitted product reviews
 export const reviews = pgTable("reviews", {
@@ -127,6 +187,7 @@ export const reviews = pgTable("reviews", {
 
 // Relations
 export const usersRelations = relations(users, ({ one, many }) => ({
+  campaignApplications: many(campaignApplications),
   campaignAssignments: many(campaignAssignments),
   reviews: many(reviews),
   communityPosts: many(communityPosts),
@@ -139,9 +200,23 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   userAchievements: many(userAchievements),
 }));
 
-export const productsRelations = relations(products, ({ many }) => ({
+export const productsRelations = relations(products, ({ one, many }) => ({
+  brand: one(brands, {
+    fields: [products.brandId],
+    references: [brands.id],
+  }),
   campaigns: many(campaigns),
   reviews: many(reviews),
+}));
+
+// Add brands and survey forms relations
+export const brandsRelations = relations(brands, ({ many }) => ({
+  products: many(products),
+  campaigns: many(campaigns),
+}));
+
+export const surveyFormsRelations = relations(surveyForms, ({ many }) => ({
+  campaigns: many(campaigns),
 }));
 
 export const campaignsRelations = relations(campaigns, ({ one, many }) => ({
@@ -149,6 +224,15 @@ export const campaignsRelations = relations(campaigns, ({ one, many }) => ({
     fields: [campaigns.productId],
     references: [products.id],
   }),
+  brand: one(brands, {
+    fields: [campaigns.brandId],
+    references: [brands.id],
+  }),
+  surveyForm: one(surveyForms, {
+    fields: [campaigns.surveyFormId],
+    references: [surveyForms.id],
+  }),
+  applications: many(campaignApplications),
   assignments: many(campaignAssignments),
 }));
 
@@ -202,7 +286,7 @@ export const communityComments = pgTable("community_comments", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   postId: varchar("post_id").notNull().references(() => communityPosts.id),
   userId: varchar("user_id").notNull().references(() => users.id),
-  parentId: varchar("parent_id").references(() => communityComments.id),
+  parentId: varchar("parent_id"),
   content: text("content").notNull(),
   likes: integer("likes").default(0),
   createdAt: timestamp("created_at").defaultNow(),
@@ -287,6 +371,37 @@ export const insertProductSchema = createInsertSchema(products).omit({
   updatedAt: true,
 });
 
+// Campaign Applications Relations
+export const campaignApplicationsRelations = relations(campaignApplications, ({ one }) => ({
+  campaign: one(campaigns, {
+    fields: [campaignApplications.campaignId],
+    references: [campaigns.id],
+  }),
+  user: one(users, {
+    fields: [campaignApplications.userId],
+    references: [users.id],
+  }),
+}));
+
+// Insert schemas for admin tables
+export const insertBrandSchema = createInsertSchema(brands).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertCampaignApplicationSchema = createInsertSchema(campaignApplications).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertSurveyFormSchema = createInsertSchema(surveyForms).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertCampaignSchema = createInsertSchema(campaigns).omit({
   id: true,
   createdAt: true,
@@ -358,6 +473,67 @@ export type ProfileSetup = z.infer<typeof profileSetupSchema>;
 export type ShippingAddress = z.infer<typeof shippingAddressSchema>;
 export type ReviewSubmission = z.infer<typeof reviewSubmissionSchema>;
 export type CampaignFilters = z.infer<typeof campaignFiltersSchema>;
+
+// Admin types
+export type Brand = typeof brands.$inferSelect;
+export type SurveyForm = typeof surveyForms.$inferSelect;
+export type CampaignApplication = typeof campaignApplications.$inferSelect;
+export type InsertBrand = z.infer<typeof insertBrandSchema>;
+export type InsertSurveyForm = z.infer<typeof insertSurveyFormSchema>;
+export type InsertCampaignApplication = z.infer<typeof insertCampaignApplicationSchema>;
+
+// Admin campaign creation schemas  
+export const adminCampaignBasicInfoSchema = z.object({
+  name: z.string().min(1),
+  brandId: z.string().min(1), // Now required since campaigns.brandId is NOT NULL
+  productId: z.string().min(1),
+  description: z.string().optional(),
+  internalNotes: z.string().optional(),
+});
+
+export const adminTargetingConditionsSchema = z.object({
+  locations: z.array(z.object({
+    country: z.string(),
+    states: z.array(z.string()).optional(),
+    cities: z.array(z.string()).optional(),
+  })).optional(),
+  skinTypes: z.array(z.string()).optional(),
+  skinConcerns: z.array(z.string()).optional(),
+  tierLevels: z.array(z.string()).optional(),
+  ageRange: z.object({
+    min: z.number().optional(),
+    max: z.number().optional(),
+  }).optional(),
+});
+
+export const adminCampaignDetailsSchema = z.object({
+  slotsTotal: z.number().min(1),
+  region: z.string().min(1),
+  perks: z.array(z.string()).optional(),
+  applicationStart: z.string(), // ISO date string
+  applicationEnd: z.string(),   // ISO date string  
+  testingPeriodDays: z.number().min(1),
+  bannerImageUrl: z.string().optional(),
+  surveyFormId: z.string().optional(),
+  targetingConditions: adminTargetingConditionsSchema.optional(),
+});
+
+// Admin dashboard metrics schema
+export const campaignMetricsSchema = z.object({
+  totalCampaigns: z.number(),
+  activeCampaigns: z.number(), 
+  draftCampaigns: z.number(),
+  completedCampaigns: z.number(),
+  totalApplicants: z.number(),
+  totalReviews: z.number(),
+  avgCompletionRate: z.number(),
+});
+
+// Admin types
+export type AdminCampaignBasicInfo = z.infer<typeof adminCampaignBasicInfoSchema>;
+export type AdminTargetingConditions = z.infer<typeof adminTargetingConditionsSchema>;
+export type AdminCampaignDetails = z.infer<typeof adminCampaignDetailsSchema>;
+export type CampaignMetrics = z.infer<typeof campaignMetricsSchema>;
 
 // API DTO Types and Schemas
 // These types match the shape of data returned by API endpoints (with string dates and nested structures)

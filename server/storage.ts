@@ -1,5 +1,6 @@
 import {
   users,
+  brands,
   products,
   campaigns,
   campaignAssignments,
@@ -10,6 +11,8 @@ import {
   communityCommentLikes,
   type User,
   type UpsertUser,
+  type Brand,
+  type InsertBrand,
   type Product,
   type Campaign,
   type CampaignAssignment,
@@ -33,6 +36,13 @@ export interface IStorage {
 
   // Profile operations
   updateUserProfile(userId: string, profile: ProfileSetup): Promise<User>;
+  
+  // Brand operations
+  createBrand(brand: Omit<Brand, 'id' | 'createdAt' | 'updatedAt'>): Promise<Brand>;
+  getBrands(): Promise<Brand[]>;
+  getBrand(id: string): Promise<Brand | undefined>;
+  updateBrand(id: string, brand: Partial<Brand>): Promise<Brand>;
+  deleteBrand(id: string): Promise<void>;
   
   // Product operations
   createProduct(product: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>): Promise<Product>;
@@ -113,6 +123,34 @@ export class DatabaseStorage implements IStorage {
       .where(eq(users.id, userId))
       .returning();
     return user;
+  }
+
+  // Brand operations
+  async createBrand(brand: Omit<Brand, 'id' | 'createdAt' | 'updatedAt'>): Promise<Brand> {
+    const [newBrand] = await db.insert(brands).values(brand).returning();
+    return newBrand;
+  }
+
+  async getBrands(): Promise<Brand[]> {
+    return await db.select().from(brands).where(eq(brands.isActive, true));
+  }
+
+  async getBrand(id: string): Promise<Brand | undefined> {
+    const [brand] = await db.select().from(brands).where(eq(brands.id, id));
+    return brand;
+  }
+
+  async updateBrand(id: string, brand: Partial<Brand>): Promise<Brand> {
+    const [updatedBrand] = await db
+      .update(brands)
+      .set({ ...brand, updatedAt: new Date() })
+      .where(eq(brands.id, id))
+      .returning();
+    return updatedBrand;
+  }
+
+  async deleteBrand(id: string): Promise<void> {
+    await db.update(brands).set({ isActive: false, updatedAt: new Date() }).where(eq(brands.id, id));
   }
 
   // Product operations
@@ -269,13 +307,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async listBrands(): Promise<string[]> {
-    const brands = await db
-      .selectDistinct({ brand: campaigns.brand })
-      .from(campaigns)
-      .where(eq(campaigns.status, 'active'))
-      .orderBy(campaigns.brand);
-
-    return brands.map(row => row.brand).filter(Boolean);
+    const brandsList = await this.getBrands();
+    return brandsList.map(brand => brand.name);
   }
 
   // Campaign assignment operations
@@ -593,8 +626,55 @@ async function initializeSeedData() {
       return; // Already seeded
     }
 
-    // Create sample products first
+    // Create sample brands first
+    const brand1 = await storage.createBrand({
+      name: "Beauty Lab",
+      description: "Innovation in skincare technology",
+      logoUrl: "https://images.unsplash.com/photo-1560472354-b33ff0c44a43?w=200&h=200&fit=crop",
+      website: "https://beautylab.kr",
+      country: "South Korea",
+      isActive: true,
+    });
+
+    const brand2 = await storage.createBrand({
+      name: "Seoul Skincare",
+      description: "Premium K-beauty for sensitive skin",
+      logoUrl: "https://images.unsplash.com/photo-1599305445671-ac291c95aaa9?w=200&h=200&fit=crop",
+      website: "https://seoulskincare.com",
+      country: "South Korea",
+      isActive: true,
+    });
+
+    const brand3 = await storage.createBrand({
+      name: "K-Beauty Co",
+      description: "Authentic Korean cosmetics",
+      logoUrl: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=200&h=200&fit=crop",
+      website: "https://kbeautyco.kr",
+      country: "South Korea",
+      isActive: true,
+    });
+
+    const brand4 = await storage.createBrand({
+      name: "Premium Care",
+      description: "Luxury anti-aging solutions",
+      logoUrl: "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=200&h=200&fit=crop",
+      website: "https://premiumcare.kr",
+      country: "South Korea",
+      isActive: true,
+    });
+
+    const brand5 = await storage.createBrand({
+      name: "Gentle Touch",
+      description: "Hypoallergenic skincare for sensitive skin",
+      logoUrl: "https://images.unsplash.com/photo-1616683693504-3ea7e9ad6fec?w=200&h=200&fit=crop",
+      website: "https://gentletouch.kr",
+      country: "South Korea",
+      isActive: true,
+    });
+
+    // Create sample products with brand references
     const product1 = await storage.createProduct({
+      brandId: brand1.id,
       name: "Glow Serum",
       description: "A radiant vitamin C serum",
       category: "Skincare",
@@ -604,6 +684,7 @@ async function initializeSeedData() {
     });
 
     const product2 = await storage.createProduct({
+      brandId: brand2.id,
       name: "Hydrating Cream",
       description: "Deep moisturizing face cream",
       category: "Skincare", 
@@ -613,6 +694,7 @@ async function initializeSeedData() {
     });
 
     const product3 = await storage.createProduct({
+      brandId: brand3.id,
       name: "BB Cushion",
       description: "Natural coverage BB cushion",
       category: "Makeup",
@@ -630,8 +712,9 @@ async function initializeSeedData() {
       name: "Glow Serum Discovery",
       description: "Experience the power of vitamin C for radiant skin",
       productId: product1.id,
+      brandId: brand1.id,
       status: "active",
-      brand: "Beauty Lab",
+      brand: "Beauty Lab", // Legacy field for backward compatibility
       region: "Global",
       perks: ["Free full-size product", "Early access to new launches"],
       slotsTotal: 50,
@@ -646,8 +729,9 @@ async function initializeSeedData() {
       name: "Hydration Heroes",
       description: "Test our most moisturizing cream for dry skin",
       productId: product2.id,
+      brandId: brand2.id,
       status: "active", 
-      brand: "Seoul Skincare",
+      brand: "Seoul Skincare", // Legacy field for backward compatibility
       region: "North America",
       perks: ["Exclusive skincare kit", "1-on-1 consultation"],
       slotsTotal: 30,
@@ -662,8 +746,9 @@ async function initializeSeedData() {
       name: "Perfect Match Foundation",
       description: "Find your perfect shade with our new BB cushion",
       productId: product3.id,
+      brandId: brand3.id,
       status: "active",
-      brand: "K-Beauty Co",
+      brand: "K-Beauty Co", // Legacy field for backward compatibility
       region: "Asia Pacific", 
       perks: ["Custom shade matching", "Makeup artist tips"],
       slotsTotal: 75,
@@ -678,8 +763,9 @@ async function initializeSeedData() {
       name: "Anti-Aging Innovation",
       description: "Revolutionary age-defying serum testing program",
       productId: product1.id,
+      brandId: brand4.id,
       status: "urgent",
-      brand: "Premium Care",
+      brand: "Premium Care", // Legacy field for backward compatibility
       region: "Europe",
       perks: ["Full skincare regimen", "Dermatologist consultation"], 
       slotsTotal: 20,
@@ -694,8 +780,9 @@ async function initializeSeedData() {
       name: "Sensitive Skin Solutions",
       description: "Gentle care for sensitive and reactive skin",
       productId: product2.id,
+      brandId: brand5.id,
       status: "active",
-      brand: "Gentle Touch",
+      brand: "Gentle Touch", // Legacy field for backward compatibility
       region: "Global",
       perks: ["Hypoallergenic product set", "Skin sensitivity guide"],
       slotsTotal: 40,

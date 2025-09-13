@@ -1,0 +1,91 @@
+VeriCrew Admin Campaign Management System PRD
+Document Purpose: This document defines the features and requirements for an internal admin system that enables VeriCrew operators to efficiently create, manage, and analyze review campaigns for K-beauty brands. This system is the core foundation for systematizing the manual operations of the Phase 1 MVP and advancing to Phase 2.
+
+Version: 1.0
+Target User: VeriCrew Operator (Admin)
+
+1️⃣ Core Goal & Strategy
+Core Goal: To transition the current manual and decentralized tasks of "uploading new products, providing review products to members, and managing the entire process" into a single, integrated system to maximize operational efficiency and reduce errors.
+
+Strategic Analogy: Like a hotel booking site, the operator should be able to register VeriCrew's 'rooms' (products), create 'promotional packages' (campaigns), and manage 'booking status' (crew participation status) at a glance.
+
+2️⃣ Core Feature Requirements (Admin Features)
+1. Campaign Dashboard
+Overview: The main screen an operator sees upon logging in. It's like a hotel manager's reservation board.
+
+Requirements:
+
+Campaign List: Displays all campaigns—Active, Draft, and Completed—in a card or list format.
+
+Key Metrics: Must show key figures for each campaign at a glance, such as 'Total Recruits,' 'Current Applicants/Selected,' and 'Review Submission Rate.'
+
+Quick Filtering/Search: Must allow for instant searching of campaigns by brand name or campaign name. (Hotel Search → Campaign Search)
+
+Create Campaign Button: A clear Call-to-Action (CTA) button that leads to the 'Create New Campaign' flow.
+
+2. Create New Campaign
+Overview: A step-by-step process for registering a new review campaign.
+
+Requirements:
+
+Step 1: Basic Information Setup
+
+Campaign Name: An internal identifier (e.g., "Brand A Vegan Serum U.S. Launch Test").
+
+Select Brand: Choose from a pre-registered list of brands (the basis for the Brand Carousel).
+
+Select Product: Choose the product to be tested from the selected brand's registered product list.
+
+Step 2: Target Crew Setup
+
+Number of Recruits: Input the total number of crew members for the campaign.
+
+Targeting Conditions: A feature to set up a target group by combining various criteria such as Location (State/City), Skin Type, Skin Concerns, and (in the future) Crew Tier.
+
+Step 3: Campaign Detail Setup
+
+Application/Review Period: Set the crew recruitment period and the review submission deadline after product receipt (Campaign Perks and Deadlines).
+
+Link Survey Form: A feature to link a pre-made survey template to this campaign.
+
+3. Crew Selection & Management
+Overview: A feature to select and manage the status of crew members participating in a created campaign. (Hotel Booking → Campaign Applications)
+
+Requirements:
+
+Recommended Crew List: Crew members matching the 'Targeting Conditions' set for the campaign should be automatically filtered and listed.
+
+Individual Profile Check: Clicking on a crew member in the list should allow viewing their detailed profile (skin information, past participation history, etc.).
+
+Manual Selection & Invitation: Buttons for the operator to 'Select' or 'Invite' crew members deemed suitable after reviewing their profiles.
+
+Status Tracking: A feature to track and change the status for each selected crew member at a glance, such as Invitation Sent → Accepted/Rejected → Shipping Info Confirmed → Product Shipped → Review Submitted.
+
+4. Prerequisites Management
+Overview: A feature to manage the basic information that must be pre-registered to create a campaign.
+
+Requirements:
+
+Brand Management: A feature to register and edit information for partner K-beauty brands.
+
+Product Management: A feature to register information for each brand's test products (product name, features, target audience, etc.).
+
+Survey Form Management: A feature to create and manage survey templates for review submissions (including question types like multiple-choice, open-ended, and photo upload).
+
+5. Results & Reporting
+Overview: A feature to check the results of completed campaigns and create basic materials for client delivery.
+
+Requirements:
+
+Consolidated Results View: Must be able to view all survey responses and UGC (photos) submitted for a specific campaign on a single page.
+
+Data Export: A feature to download the collected data as a CSV or Excel file (for creating client reports).
+
+3️⃣ Out-of-Scope Features
+Automatic Matching Logic: All crew selection will be based on the operator's manual judgment.
+
+Direct Client Access: This system is 100% for internal use, and a client login feature is not included.
+
+Automatic Reward (Points/Tier) Distribution: The feature to automatically grant points or tiers upon review submission will be implemented in Phase 2. (Rewards program will be managed manually).
+
+This PRD will establish the foundation for systematizing all currently manual campaign-related tasks.
