@@ -7,12 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import ShippingModal from "@/components/ShippingModal";
 import { useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import logoImage from "@assets/11_1757763754936.png";
 
 export default function CrewDashboard() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [showShippingModal, setShowShippingModal] = useState(false);
   const [selectedAssignment, setSelectedAssignment] = useState<any>(null);
 
@@ -27,7 +28,7 @@ export default function CrewDashboard() {
   };
 
   const handleReviewSubmit = (assignmentId: string) => {
-    window.location.href = `/review/${assignmentId}`;
+    setLocation(`/review/${assignmentId}`);
   };
 
   if (isLoading) {
@@ -68,7 +69,7 @@ export default function CrewDashboard() {
               {user?.isAdmin && (
                 <Button 
                   variant="ghost" 
-                  onClick={() => window.location.href = "/admin"}
+                  onClick={() => setLocation("/admin")}
                   data-testid="button-admin-dashboard"
                 >
                   <i className="fas fa-cog mr-2"></i>
@@ -76,7 +77,10 @@ export default function CrewDashboard() {
                 </Button>
               )}
               <button 
-                onClick={() => window.location.href = "/api/logout"}
+                onClick={async () => {
+                  await fetch("/api/logout", { credentials: "include" });
+                  setLocation("/");
+                }}
                 className="text-muted-foreground hover:text-foreground"
                 data-testid="button-logout"
               >
