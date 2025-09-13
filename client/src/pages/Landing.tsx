@@ -197,7 +197,7 @@ export default function Landing() {
                   <Zap className="h-3 w-3 mr-1" />
                   {t('landing.hero.badge', 'Join 10,000+ Beauty Enthusiasts')}
                 </Badge>
-                <h1 className="text-4xl lg:text-6xl font-bold text-foreground leading-tight" data-testid="text-hero-title">
+                <h1 className="text-2xl sm:text-3xl lg:text-5xl font-bold text-foreground leading-tight whitespace-nowrap" data-testid="text-hero-title">
                   {t('landing.hero.title', 'Validate Your K-Beauty Products with Real Users')}
                 </h1>
                 <p className="text-xl text-muted-foreground mt-6 max-w-xl" data-testid="text-hero-subtitle">
@@ -232,18 +232,6 @@ export default function Landing() {
                   <div className="text-2xl font-bold text-accent" data-testid="stat-reviews">25K+</div>
                   <div className="text-sm text-muted-foreground">Reviews Created</div>
                 </div>
-              </div>
-            </div>
-
-            {/* Hero Image */}
-            <div className="relative">
-              <div className="relative">
-                <img
-                  src={heroImage}
-                  alt="K-Beauty Products Testing"
-                  className="w-full h-auto rounded-2xl shadow-2xl"
-                  data-testid="img-hero"
-                />
               </div>
             </div>
           </div>
