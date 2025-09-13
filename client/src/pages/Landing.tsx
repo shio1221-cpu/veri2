@@ -200,7 +200,7 @@ export default function Landing() {
                 <h1 className="text-2xl sm:text-3xl lg:text-5xl font-bold text-foreground leading-tight whitespace-nowrap" data-testid="text-hero-title">
                   {t('landing.hero.title', 'Validate Your K-Beauty Products with Real Users')}
                 </h1>
-                <p className="text-xl text-muted-foreground mt-6 max-w-xl" data-testid="text-hero-subtitle">
+                <p className="text-lg lg:text-xl text-muted-foreground mt-6 whitespace-nowrap overflow-hidden" data-testid="text-hero-subtitle">
                   {t('landing.hero.subtitle', 'Connect with global beauty enthusiasts who test and review your products, creating authentic content that drives real engagement.')}
                 </p>
               </div>
