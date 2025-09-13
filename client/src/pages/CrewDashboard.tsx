@@ -94,16 +94,24 @@ export default function CrewDashboard() {
                   Admin
                 </Button>
               )}
-              <button 
+              <Button 
+                variant="ghost"
                 onClick={async () => {
-                  await fetch("/api/logout", { credentials: "include" });
-                  setLocation("/");
+                  try {
+                    await fetch("/api/logout", { 
+                      method: "POST",
+                      credentials: "include" 
+                    });
+                  } catch (error) {
+                    console.log("Logout failed, redirecting anyway");
+                  }
+                  window.location.href = "/";
                 }}
-                className="text-muted-foreground hover:text-foreground"
                 data-testid="button-logout"
               >
-                <i className="fas fa-user-circle text-xl"></i>
-              </button>
+                <i className="fas fa-sign-out-alt mr-2"></i>
+                Logout
+              </Button>
             </div>
           </div>
         </div>
