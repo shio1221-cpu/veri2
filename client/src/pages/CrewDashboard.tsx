@@ -66,6 +66,17 @@ export default function CrewDashboard() {
               </Link>
             </div>
             <div className="flex items-center space-x-4">
+              <Button 
+                variant="outline" 
+                onClick={async () => {
+                  await fetch("/api/logout", { credentials: "include" });
+                  setLocation("/");
+                }}
+                data-testid="button-home"
+              >
+                <i className="fas fa-home mr-2"></i>
+                Home
+              </Button>
               {user?.isAdmin && (
                 <Button 
                   variant="ghost" 
