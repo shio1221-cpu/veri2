@@ -1,0 +1,477 @@
+import { useState, useEffect } from "react";
+import { useParams } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { isUnauthorizedError } from "@/lib/authUtils";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { ObjectUploader } from "@/components/ObjectUploader";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+
+const reviewSchema = z.object({
+  overallRating: z.number().min(1).max(5),
+  recommendation: z.enum(["definitely", "probably", "maybe", "no"]),
+  colorPayoff: z.string().optional(),
+  longevity: z.string().optional(),
+  textureDescription: z.string().min(1, "Please describe the texture"),
+  overallReview: z.string().min(10, "Please provide a detailed review"),
+});
+
+type ReviewForm = z.infer<typeof reviewSchema>;
+
+export default function ReviewSystem() {
+  const { assignmentId } = useParams();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [rating, setRating] = useState(0);
+  const [uploadedPhotos, setUploadedPhotos] = useState<string[]>([]);
+
+  const { data: assignment, isLoading } = useQuery({
+    queryKey: ["/api/crew/campaigns", assignmentId],
+    retry: false,
+  });
+
+  const form = useForm<ReviewForm>({
+    resolver: zodResolver(reviewSchema),
+    defaultValues: {
+      overallRating: 0,
+      recommendation: "maybe",
+      colorPayoff: "",
+      longevity: "",
+      textureDescription: "",
+      overallReview: "",
+    },
+  });
+
+  const reviewMutation = useMutation({
+    mutationFn: async (reviewData: ReviewForm) => {
+      return await apiRequest("POST", "/api/crew/submit-review", {
+        assignmentId,
+        productId: assignment?.campaign?.productId,
+        ...reviewData,
+        photoUrls: uploadedPhotos,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/crew/campaigns"] });
+      toast({
+        title: "Review Submitted",
+        description: "Your review has been submitted successfully!",
+      });
+      setTimeout(() => {
+        window.location.href = "/";
+      }, 1500);
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to submit review. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handlePhotoUpload = async () => {
+    try {
+      const response = await apiRequest("GET", "/api/objects/upload");
+      const data = await response.json();
+      return {
+        method: "PUT" as const,
+        url: data.uploadURL,
+      };
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to get upload URL",
+        variant: "destructive",
+      });
+      throw error;
+    }
+  };
+
+  const handleUploadComplete = async (result: any) => {
+    if (result.successful && result.successful.length > 0) {
+      const uploadURL = result.successful[0].uploadURL;
+      
+      try {
+        // Set ACL policy for the uploaded photo
+        await apiRequest("PUT", "/api/review-photos", { photoURL: uploadURL });
+        
+        // Add to uploaded photos list
+        setUploadedPhotos(prev => [...prev, uploadURL]);
+        
+        toast({
+          title: "Photo Uploaded",
+          description: "Photo uploaded successfully!",
+        });
+      } catch (error) {
+        console.error("Error setting photo ACL:", error);
+        toast({
+          title: "Warning",
+          description: "Photo uploaded but permissions may not be set correctly",
+          variant: "destructive",
+        });
+      }
+    }
+  };
+
+  const onSubmit = (data: ReviewForm) => {
+    if (rating === 0) {
+      toast({
+        title: "Rating Required",
+        description: "Please provide an overall rating",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    reviewMutation.mutate({
+      ...data,
+      overallRating: rating,
+    });
+  };
+
+  const handleStarClick = (selectedRating: number) => {
+    setRating(selectedRating);
+    form.setValue("overallRating", selectedRating);
+  };
+
+  const getRatingText = (rating: number) => {
+    const texts = ["Click to rate", "Poor", "Fair", "Good", "Very Good", "Excellent"];
+    return texts[rating] || "Click to rate";
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (!assignment) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-foreground mb-2">Campaign Not Found</h1>
+          <p className="text-muted-foreground mb-4">The campaign assignment could not be found.</p>
+          <Button onClick={() => window.location.href = "/"} data-testid="button-back-home">
+            Back to Dashboard
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Navigation */}
+      <nav className="bg-card border-b border-border sticky top-0 z-50">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center h-16">
+            <Button
+              variant="ghost"
+              onClick={() => window.location.href = "/"}
+              className="mr-4"
+              data-testid="button-back"
+            >
+              <i className="fas fa-arrow-left mr-2"></i>
+              Back
+            </Button>
+            <div>
+              <h1 className="text-2xl font-bold text-primary" data-testid="brand-logo">VeriCrew</h1>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-foreground mb-2" data-testid="text-page-title">
+            Submit Review
+          </h1>
+          <p className="text-muted-foreground" data-testid="text-page-description">
+            Share your experience with this product
+          </p>
+          
+          {/* Product Info Card */}
+          <Card className="mt-6 bg-muted/25">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-4">
+                <div className="w-16 h-16 bg-primary/20 rounded-lg flex items-center justify-center">
+                  <i className="fas fa-box text-primary text-2xl"></i>
+                </div>
+                <div>
+                  <h2 className="text-xl font-semibold text-foreground" data-testid="text-product-name">
+                    {assignment.campaign?.name || "Product Campaign"}
+                  </h2>
+                  <p className="text-muted-foreground" data-testid="text-product-description">
+                    Beauty product testing campaign
+                  </p>
+                  <p className="text-sm text-muted-foreground mt-1" data-testid="text-testing-period">
+                    Testing period: {assignment.campaign?.testingPeriodDays || 14} days
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <form onSubmit={form.handleSubmit(onSubmit)}>
+          <Card>
+            <CardContent className="p-8 space-y-8">
+              {/* Overall Rating */}
+              <div>
+                <label className="block text-lg font-semibold text-foreground mb-4" data-testid="label-rating">
+                  Overall Rating
+                </label>
+                <div className="flex items-center space-x-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => handleStarClick(star)}
+                      className={`text-3xl transition-colors ${
+                        star <= rating ? "text-yellow-400" : "text-gray-300"
+                      } hover:text-yellow-400`}
+                      data-testid={`star-${star}`}
+                    >
+                      <i className="fas fa-star"></i>
+                    </button>
+                  ))}
+                  <span className="ml-4 text-muted-foreground" data-testid="rating-text">
+                    {getRatingText(rating)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Detailed Questions */}
+              <div className="space-y-6">
+                {/* Color Payoff Question */}
+                <div>
+                  <label className="block text-sm font-semibold text-foreground mb-3" data-testid="label-color-payoff">
+                    How would you describe the color payoff?
+                  </label>
+                  <div className="space-y-2">
+                    {[
+                      { value: "excellent", label: "Excellent - Highly pigmented, vibrant colors" },
+                      { value: "good", label: "Good - Nice color with some buildable coverage" },
+                      { value: "average", label: "Average - Requires multiple layers for desired intensity" },
+                      { value: "poor", label: "Poor - Colors appear faded or chalky" },
+                    ].map((option) => (
+                      <label
+                        key={option.value}
+                        className="flex items-center p-3 border border-input rounded-lg cursor-pointer hover:bg-muted/25"
+                        data-testid={`option-color-payoff-${option.value}`}
+                      >
+                        <input
+                          type="radio"
+                          {...form.register("colorPayoff")}
+                          value={option.value}
+                          className="mr-3"
+                        />
+                        <span className="text-sm">{option.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Longevity Question */}
+                <div>
+                  <label className="block text-sm font-semibold text-foreground mb-3" data-testid="label-longevity">
+                    How long did the product last throughout the day?
+                  </label>
+                  <div className="space-y-2">
+                    {[
+                      { value: "allDay", label: "All day (8+ hours) without fading" },
+                      { value: "mostDay", label: "Most of the day (6-8 hours) with minimal fading" },
+                      { value: "halfDay", label: "Half day (4-6 hours) before noticeable fading" },
+                      { value: "fewHours", label: "Few hours (2-4 hours) before significant fading" },
+                    ].map((option) => (
+                      <label
+                        key={option.value}
+                        className="flex items-center p-3 border border-input rounded-lg cursor-pointer hover:bg-muted/25"
+                        data-testid={`option-longevity-${option.value}`}
+                      >
+                        <input
+                          type="radio"
+                          {...form.register("longevity")}
+                          value={option.value}
+                          className="mr-3"
+                        />
+                        <span className="text-sm">{option.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Texture Description */}
+                <div>
+                  <label className="block text-sm font-semibold text-foreground mb-3" data-testid="label-texture">
+                    Describe the texture and blendability
+                  </label>
+                  <Textarea
+                    {...form.register("textureDescription")}
+                    rows={4}
+                    placeholder="Share your thoughts on how the product felt and blended..."
+                    data-testid="textarea-texture"
+                  />
+                  {form.formState.errors.textureDescription && (
+                    <p className="text-destructive text-sm mt-1" data-testid="error-texture">
+                      {form.formState.errors.textureDescription.message}
+                    </p>
+                  )}
+                </div>
+
+                {/* Recommendation */}
+                <div>
+                  <label className="block text-sm font-semibold text-foreground mb-3" data-testid="label-recommendation">
+                    Would you recommend this product to others?
+                  </label>
+                  <div className="space-y-2">
+                    {[
+                      { value: "definitely", label: "Definitely - Would highly recommend" },
+                      { value: "probably", label: "Probably - Good product with minor reservations" },
+                      { value: "maybe", label: "Maybe - Depends on individual preferences" },
+                      { value: "no", label: "No - Would not recommend" },
+                    ].map((option) => (
+                      <label
+                        key={option.value}
+                        className="flex items-center p-3 border border-input rounded-lg cursor-pointer hover:bg-muted/25"
+                        data-testid={`option-recommendation-${option.value}`}
+                      >
+                        <input
+                          type="radio"
+                          {...form.register("recommendation")}
+                          value={option.value}
+                          className="mr-3"
+                        />
+                        <span className="text-sm">{option.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Overall Review */}
+                <div>
+                  <label className="block text-sm font-semibold text-foreground mb-3" data-testid="label-overall-review">
+                    Overall Review
+                  </label>
+                  <Textarea
+                    {...form.register("overallReview")}
+                    rows={6}
+                    placeholder="Please share your detailed experience with this product. Include what you liked, didn't like, and any tips for other users..."
+                    data-testid="textarea-overall-review"
+                  />
+                  {form.formState.errors.overallReview && (
+                    <p className="text-destructive text-sm mt-1" data-testid="error-overall-review">
+                      {form.formState.errors.overallReview.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Photo Upload Section */}
+              <div>
+                <label className="block text-lg font-semibold text-foreground mb-4" data-testid="label-photos">
+                  Upload Photos
+                </label>
+                <p className="text-sm text-muted-foreground mb-4" data-testid="text-photo-instructions">
+                  Please upload high-quality photos showing your experience with the product
+                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <h4 className="font-medium text-foreground mb-3">Before/After Photos</h4>
+                    <ObjectUploader
+                      maxNumberOfFiles={2}
+                      onGetUploadParameters={handlePhotoUpload}
+                      onComplete={handleUploadComplete}
+                      data-testid="uploader-before-after"
+                    >
+                      <div className="flex items-center gap-2">
+                        <i className="fas fa-cloud-upload-alt"></i>
+                        <span>Upload Before/After Photos</span>
+                      </div>
+                    </ObjectUploader>
+                  </div>
+
+                  <div>
+                    <h4 className="font-medium text-foreground mb-3">Product Photos</h4>
+                    <ObjectUploader
+                      maxNumberOfFiles={2}
+                      onGetUploadParameters={handlePhotoUpload}
+                      onComplete={handleUploadComplete}
+                      data-testid="uploader-product"
+                    >
+                      <div className="flex items-center gap-2">
+                        <i className="fas fa-cloud-upload-alt"></i>
+                        <span>Upload Product Photos</span>
+                      </div>
+                    </ObjectUploader>
+                  </div>
+                </div>
+
+                {uploadedPhotos.length > 0 && (
+                  <div className="mt-4">
+                    <p className="text-sm text-accent" data-testid="text-uploaded-count">
+                      {uploadedPhotos.length} photo(s) uploaded
+                    </p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+
+            {/* Form Actions */}
+            <div className="p-8 border-t border-border bg-muted/25">
+              <div className="flex items-center justify-between">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => window.location.href = "/"}
+                  data-testid="button-save-draft"
+                >
+                  Save as Draft
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={reviewMutation.isPending}
+                  className="bg-primary text-primary-foreground"
+                  data-testid="button-submit-review"
+                >
+                  {reviewMutation.isPending ? (
+                    <>
+                      <i className="fas fa-spinner fa-spin mr-2"></i>
+                      Submitting...
+                    </>
+                  ) : (
+                    <>
+                      <i className="fas fa-paper-plane mr-2"></i>
+                      Submit Review
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </Card>
+        </form>
+      </div>
+    </div>
+  );
+}

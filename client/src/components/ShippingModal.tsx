@@ -1,0 +1,221 @@
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { isUnauthorizedError } from "@/lib/authUtils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { shippingAddressSchema, type ShippingAddress } from "@shared/schema";
+
+interface ShippingModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  assignmentId: string | null;
+}
+
+export default function ShippingModal({ isOpen, onClose, assignmentId }: ShippingModalProps) {
+  const { toast } = useToast();
+
+  const form = useForm<ShippingAddress>({
+    resolver: zodResolver(shippingAddressSchema),
+    defaultValues: {
+      fullName: "",
+      streetAddress: "",
+      city: "",
+      state: "",
+      zipCode: "",
+    },
+  });
+
+  const shippingMutation = useMutation({
+    mutationFn: async (shippingData: ShippingAddress) => {
+      return await apiRequest("POST", "/api/crew/shipping-address", {
+        assignmentId,
+        address: shippingData,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/crew/campaigns"] });
+      toast({
+        title: "Address Confirmed",
+        description: "Your shipping address has been confirmed successfully!",
+      });
+      form.reset();
+      onClose();
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to confirm shipping address. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: ShippingAddress) => {
+    if (!assignmentId) {
+      toast({
+        title: "Error",
+        description: "No assignment selected",
+        variant: "destructive",
+      });
+      return;
+    }
+    shippingMutation.mutate(data);
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50" data-testid="shipping-modal-overlay">
+      <div className="fixed inset-0 bg-black bg-opacity-50" onClick={onClose}></div>
+      <div className="fixed inset-0 flex items-center justify-center p-4">
+        <div className="bg-card rounded-lg shadow-xl max-w-md w-full" data-testid="shipping-modal-content">
+          <div className="p-6 border-b border-border">
+            <h3 className="text-lg font-semibold text-foreground" data-testid="text-modal-title">
+              Confirm Shipping Address
+            </h3>
+            <p className="text-sm text-muted-foreground mt-1" data-testid="text-modal-description">
+              Please confirm your shipping address for product delivery
+            </p>
+          </div>
+          
+          <form onSubmit={form.handleSubmit(onSubmit)} className="p-6 space-y-4">
+            <div>
+              <Label htmlFor="fullName" data-testid="label-full-name">
+                Full Name
+              </Label>
+              <Input
+                id="fullName"
+                {...form.register("fullName")}
+                placeholder="Enter full name"
+                className="mt-1"
+                data-testid="input-full-name"
+              />
+              {form.formState.errors.fullName && (
+                <p className="text-destructive text-sm mt-1" data-testid="error-full-name">
+                  {form.formState.errors.fullName.message}
+                </p>
+              )}
+            </div>
+            
+            <div>
+              <Label htmlFor="streetAddress" data-testid="label-street-address">
+                Street Address
+              </Label>
+              <Input
+                id="streetAddress"
+                {...form.register("streetAddress")}
+                placeholder="123 Main Street"
+                className="mt-1"
+                data-testid="input-street-address"
+              />
+              {form.formState.errors.streetAddress && (
+                <p className="text-destructive text-sm mt-1" data-testid="error-street-address">
+                  {form.formState.errors.streetAddress.message}
+                </p>
+              )}
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="city" data-testid="label-city">
+                  City
+                </Label>
+                <Input
+                  id="city"
+                  {...form.register("city")}
+                  placeholder="City"
+                  className="mt-1"
+                  data-testid="input-city"
+                />
+                {form.formState.errors.city && (
+                  <p className="text-destructive text-sm mt-1" data-testid="error-city">
+                    {form.formState.errors.city.message}
+                  </p>
+                )}
+              </div>
+              <div>
+                <Label htmlFor="state" data-testid="label-state">
+                  State
+                </Label>
+                <Input
+                  id="state"
+                  {...form.register("state")}
+                  placeholder="CA"
+                  className="mt-1"
+                  data-testid="input-state"
+                />
+                {form.formState.errors.state && (
+                  <p className="text-destructive text-sm mt-1" data-testid="error-state">
+                    {form.formState.errors.state.message}
+                  </p>
+                )}
+              </div>
+            </div>
+            
+            <div>
+              <Label htmlFor="zipCode" data-testid="label-zip-code">
+                Zip Code
+              </Label>
+              <Input
+                id="zipCode"
+                {...form.register("zipCode")}
+                placeholder="90210"
+                className="mt-1"
+                data-testid="input-zip-code"
+              />
+              {form.formState.errors.zipCode && (
+                <p className="text-destructive text-sm mt-1" data-testid="error-zip-code">
+                  {form.formState.errors.zipCode.message}
+                </p>
+              )}
+            </div>
+            
+            <div className="flex space-x-4 pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onClose}
+                className="flex-1"
+                disabled={shippingMutation.isPending}
+                data-testid="button-cancel"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={shippingMutation.isPending}
+                className="flex-1 bg-primary text-primary-foreground"
+                data-testid="button-confirm"
+              >
+                {shippingMutation.isPending ? (
+                  <>
+                    <i className="fas fa-spinner fa-spin mr-2"></i>
+                    Confirming...
+                  </>
+                ) : (
+                  "Confirm Address"
+                )}
+              </Button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
