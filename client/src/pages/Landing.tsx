@@ -1,5 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import logoImage from "@assets/11_1757763754936.png";
 
 export default function Landing() {
   const handleLogin = () => {
@@ -13,7 +14,7 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
-              <h1 className="text-2xl font-bold text-primary" data-testid="brand-logo">VeriCrew</h1>
+              <img src={logoImage} alt="VeriCrew" className="h-8" data-testid="brand-logo" />
             </div>
             <div className="flex items-center space-x-4">
               <Button 

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import AdminTabs from "@/components/AdminTabs";
+import logoImage from "@assets/11_1757763754936.png";
 
 export default function AdminDashboard() {
   const { user, isLoading } = useAuth();
@@ -46,7 +47,7 @@ export default function AdminDashboard() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
-              <h1 className="text-2xl font-bold text-primary" data-testid="brand-logo">VeriCrew</h1>
+              <img src={logoImage} alt="VeriCrew" className="h-8" data-testid="brand-logo" />
               <span className="text-sm text-muted-foreground">Admin Dashboard</span>
             </div>
             <div className="flex items-center space-x-4">
