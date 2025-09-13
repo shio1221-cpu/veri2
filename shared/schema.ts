@@ -115,9 +115,17 @@ export const reviews = pgTable("reviews", {
 });
 
 // Relations
-export const usersRelations = relations(users, ({ many }) => ({
+export const usersRelations = relations(users, ({ one, many }) => ({
   campaignAssignments: many(campaignAssignments),
   reviews: many(reviews),
+  communityPosts: many(communityPosts),
+  communityComments: many(communityComments),
+  userPoints: one(userPoints, {
+    fields: [users.id],
+    references: [userPoints.userId],
+  }),
+  pointTransactions: many(pointTransactions),
+  userAchievements: many(userAchievements),
 }));
 
 export const productsRelations = relations(products, ({ many }) => ({
@@ -160,6 +168,98 @@ export const reviewsRelations = relations(reviews, ({ one }) => ({
   product: one(products, {
     fields: [reviews.productId],
     references: [products.id],
+  }),
+}));
+
+// Community Posts table
+export const communityPosts = pgTable("community_posts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  title: varchar("title").notNull(),
+  content: text("content").notNull(),
+  category: varchar("category").notNull(), // general, product-reviews, skincare-tips, ingredients, beginner-tips, troubleshooting
+  tags: text("tags").array(),
+  likes: integer("likes").default(0),
+  commentsCount: integer("comments_count").default(0),
+  isPublished: boolean("is_published").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Community Comments table
+export const communityComments = pgTable("community_comments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  postId: varchar("post_id").notNull().references(() => communityPosts.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  parentId: varchar("parent_id").references(() => communityComments.id),
+  content: text("content").notNull(),
+  likes: integer("likes").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Community Post Likes table
+export const communityPostLikes = pgTable("community_post_likes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  postId: varchar("post_id").notNull().references(() => communityPosts.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Community Comment Likes table
+export const communityCommentLikes = pgTable("community_comment_likes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  commentId: varchar("comment_id").notNull().references(() => communityComments.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Community relations
+export const communityPostsRelations = relations(communityPosts, ({ one, many }) => ({
+  author: one(users, {
+    fields: [communityPosts.userId],
+    references: [users.id],
+  }),
+  comments: many(communityComments),
+  likes: many(communityPostLikes),
+}));
+
+export const communityCommentsRelations = relations(communityComments, ({ one, many }) => ({
+  post: one(communityPosts, {
+    fields: [communityComments.postId],
+    references: [communityPosts.id],
+  }),
+  author: one(users, {
+    fields: [communityComments.userId],
+    references: [users.id],
+  }),
+  parent: one(communityComments, {
+    fields: [communityComments.parentId],
+    references: [communityComments.id],
+  }),
+  replies: many(communityComments),
+  likes: many(communityCommentLikes),
+}));
+
+export const communityPostLikesRelations = relations(communityPostLikes, ({ one }) => ({
+  post: one(communityPosts, {
+    fields: [communityPostLikes.postId],
+    references: [communityPosts.id],
+  }),
+  user: one(users, {
+    fields: [communityPostLikes.userId],
+    references: [users.id],
+  }),
+}));
+
+export const communityCommentLikesRelations = relations(communityCommentLikes, ({ one }) => ({
+  comment: one(communityComments, {
+    fields: [communityCommentLikes.commentId],
+    references: [communityComments.id],
+  }),
+  user: one(users, {
+    fields: [communityCommentLikes.userId],
+    references: [users.id],
   }),
 }));
 
@@ -237,3 +337,148 @@ export type Review = typeof reviews.$inferSelect;
 export type ProfileSetup = z.infer<typeof profileSetupSchema>;
 export type ShippingAddress = z.infer<typeof shippingAddressSchema>;
 export type ReviewSubmission = z.infer<typeof reviewSubmissionSchema>;
+
+// Community insert schemas
+export const insertCommunityPostSchema = createInsertSchema(communityPosts).omit({
+  id: true,
+  likes: true,
+  commentsCount: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertCommunityCommentSchema = createInsertSchema(communityComments).omit({
+  id: true,
+  likes: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Community types
+export type CommunityPost = typeof communityPosts.$inferSelect;
+export type CommunityComment = typeof communityComments.$inferSelect;
+export type CommunityPostLike = typeof communityPostLikes.$inferSelect;
+export type CommunityCommentLike = typeof communityCommentLikes.$inferSelect;
+export type InsertCommunityPost = z.infer<typeof insertCommunityPostSchema>;
+export type InsertCommunityComment = z.infer<typeof insertCommunityCommentSchema>;
+
+// Gamification Tables
+export const userPoints = pgTable("user_points", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  totalPoints: integer("total_points").default(0),
+  tierLevel: varchar("tier_level").default("bronze"), // bronze, silver, gold, platinum, diamond
+  currentStreak: integer("current_streak").default(0), // consecutive days of activity
+  longestStreak: integer("longest_streak").default(0),
+  lastActivityDate: timestamp("last_activity_date"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const pointTransactions = pgTable("point_transactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  points: integer("points").notNull(),
+  reason: varchar("reason").notNull(), // review_submitted, profile_completed, community_post, daily_login, etc.
+  referenceId: varchar("reference_id"), // ID of related entity (reviewId, postId, etc.)
+  referenceType: varchar("reference_type"), // review, post, comment, achievement, etc.
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const achievements = pgTable("achievements", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  key: varchar("key").unique().notNull(), // first_review, social_butterfly, streak_master, etc.
+  name: varchar("name").notNull(),
+  description: text("description").notNull(),
+  icon: varchar("icon").notNull(), // FontAwesome icon class
+  color: varchar("color").default("#3b82f6"), // badge color
+  points: integer("points").default(0), // points awarded for earning this achievement
+  category: varchar("category").notNull(), // engagement, milestone, social, streak
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const userAchievements = pgTable("user_achievements", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  achievementId: varchar("achievement_id").notNull().references(() => achievements.id),
+  earnedAt: timestamp("earned_at").defaultNow(),
+  notified: boolean("notified").default(false),
+});
+
+export const tierRewards = pgTable("tier_rewards", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tierLevel: varchar("tier_level").notNull(), // bronze, silver, gold, platinum, diamond
+  minPoints: integer("min_points").notNull(),
+  maxPoints: integer("max_points"),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  benefits: text("benefits").array(), // array of benefit strings
+  color: varchar("color").notNull(), // tier color
+  icon: varchar("icon").notNull(), // tier icon
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Gamification Relations
+export const userPointsRelations = relations(userPoints, ({ one, many }) => ({
+  user: one(users, {
+    fields: [userPoints.userId],
+    references: [users.id],
+  }),
+  pointTransactions: many(pointTransactions),
+}));
+
+export const pointTransactionsRelations = relations(pointTransactions, ({ one }) => ({
+  user: one(users, {
+    fields: [pointTransactions.userId],
+    references: [users.id],
+  }),
+}));
+
+export const achievementsRelations = relations(achievements, ({ many }) => ({
+  userAchievements: many(userAchievements),
+}));
+
+export const userAchievementsRelations = relations(userAchievements, ({ one }) => ({
+  user: one(users, {
+    fields: [userAchievements.userId],
+    references: [users.id],
+  }),
+  achievement: one(achievements, {
+    fields: [userAchievements.achievementId],
+    references: [achievements.id],
+  }),
+}));
+
+// Gamification insert schemas
+export const insertUserPointsSchema = createInsertSchema(userPoints).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertPointTransactionSchema = createInsertSchema(pointTransactions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAchievementSchema = createInsertSchema(achievements).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertUserAchievementSchema = createInsertSchema(userAchievements).omit({
+  id: true,
+  earnedAt: true,
+});
+
+// Gamification types
+export type UserPoints = typeof userPoints.$inferSelect;
+export type PointTransaction = typeof pointTransactions.$inferSelect;
+export type Achievement = typeof achievements.$inferSelect;
+export type UserAchievement = typeof userAchievements.$inferSelect;
+export type TierReward = typeof tierRewards.$inferSelect;
+export type InsertUserPoints = z.infer<typeof insertUserPointsSchema>;
+export type InsertPointTransaction = z.infer<typeof insertPointTransactionSchema>;
+export type InsertAchievement = z.infer<typeof insertAchievementSchema>;
+export type InsertUserAchievement = z.infer<typeof insertUserAchievementSchema>;

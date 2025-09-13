@@ -4,6 +4,10 @@ import {
   campaigns,
   campaignAssignments,
   reviews,
+  communityPosts,
+  communityComments,
+  communityPostLikes,
+  communityCommentLikes,
   type User,
   type UpsertUser,
   type Product,
@@ -13,6 +17,10 @@ import {
   type ProfileSetup,
   type ShippingAddress,
   type ReviewSubmission,
+  type CommunityPost,
+  type CommunityComment,
+  type InsertCommunityPost,
+  type InsertCommunityComment,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, sql } from "drizzle-orm";
@@ -54,6 +62,16 @@ export interface IStorage {
   // Admin operations
   getCrewMembers(filters?: { country?: string; skinType?: string }): Promise<User[]>;
   getSubmissionResults(): Promise<Review[]>;
+
+  // Community operations
+  getCommunityPosts(filters?: { category?: string }, userId?: string): Promise<any[]>;
+  createCommunityPost(post: InsertCommunityPost): Promise<CommunityPost>;
+  getCommunityComments(postId: string, userId?: string): Promise<any[]>;
+  createCommunityComment(comment: InsertCommunityComment): Promise<CommunityComment>;
+  toggleCommunityPostLike(postId: string, userId: string): Promise<{ liked: boolean; likesCount: number }>;
+  toggleCommunityCommentLike(commentId: string, userId: string): Promise<{ liked: boolean; likesCount: number }>;
+  getCommunityPostOwner(postId: string): Promise<string | undefined>;
+  getCommunityCommentOwner(commentId: string): Promise<string | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -232,6 +250,209 @@ export class DatabaseStorage implements IStorage {
 
   async getSubmissionResults(): Promise<Review[]> {
     return await db.select().from(reviews);
+  }
+
+  // Community operations
+  async getCommunityPosts(filters?: { category?: string }, userId?: string): Promise<any[]> {
+    let query = db
+      .select({
+        id: communityPosts.id,
+        title: communityPosts.title,
+        content: communityPosts.content,
+        category: communityPosts.category,
+        tags: communityPosts.tags,
+        likes: communityPosts.likes,
+        comments: communityPosts.commentsCount,
+        createdAt: communityPosts.createdAt,
+        author: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          skinType: users.skinType,
+        },
+      })
+      .from(communityPosts)
+      .leftJoin(users, eq(communityPosts.userId, users.id))
+      .orderBy(sql`${communityPosts.createdAt} DESC`);
+
+    if (filters?.category) {
+      query = query.where(eq(communityPosts.category, filters.category));
+    }
+    
+    const posts = await query;
+    
+    // If userId is provided, check which posts are liked by the user
+    if (userId) {
+      const userLikes = await db
+        .select({ postId: communityPostLikes.postId })
+        .from(communityPostLikes)
+        .where(eq(communityPostLikes.userId, userId));
+      
+      const likedPostIds = new Set(userLikes.map(like => like.postId));
+      
+      return posts.map(post => ({
+        ...post,
+        isLiked: likedPostIds.has(post.id)
+      }));
+    }
+    
+    return posts.map(post => ({ ...post, isLiked: false }));
+  }
+
+  async createCommunityPost(post: InsertCommunityPost): Promise<CommunityPost> {
+    const [newPost] = await db.insert(communityPosts).values(post).returning();
+    return newPost;
+  }
+
+  async getCommunityComments(postId: string, userId?: string): Promise<any[]> {
+    const comments = await db
+      .select({
+        id: communityComments.id,
+        content: communityComments.content,
+        likes: communityComments.likes,
+        createdAt: communityComments.createdAt,
+        author: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          skinType: users.skinType,
+        },
+      })
+      .from(communityComments)
+      .leftJoin(users, eq(communityComments.userId, users.id))
+      .where(eq(communityComments.postId, postId))
+      .orderBy(sql`${communityComments.createdAt} ASC`);
+    
+    // If userId is provided, check which comments are liked by the user
+    if (userId) {
+      const userLikes = await db
+        .select({ commentId: communityCommentLikes.commentId })
+        .from(communityCommentLikes)
+        .where(eq(communityCommentLikes.userId, userId));
+      
+      const likedCommentIds = new Set(userLikes.map(like => like.commentId));
+      
+      return comments.map(comment => ({
+        ...comment,
+        isLiked: likedCommentIds.has(comment.id)
+      }));
+    }
+    
+    return comments.map(comment => ({ ...comment, isLiked: false }));
+  }
+
+  async createCommunityComment(comment: InsertCommunityComment): Promise<CommunityComment> {
+    const [newComment] = await db.insert(communityComments).values(comment).returning();
+    
+    // Increment comments count on the post
+    await db
+      .update(communityPosts)
+      .set({ commentsCount: sql`${communityPosts.commentsCount} + 1` })
+      .where(eq(communityPosts.id, comment.postId));
+    
+    return newComment;
+  }
+
+  async toggleCommunityPostLike(postId: string, userId: string): Promise<{ liked: boolean; likesCount: number }> {
+    // Check if like already exists
+    const [existingLike] = await db
+      .select()
+      .from(communityPostLikes)
+      .where(and(eq(communityPostLikes.postId, postId), eq(communityPostLikes.userId, userId)));
+
+    if (existingLike) {
+      // Remove like
+      await db
+        .delete(communityPostLikes)
+        .where(and(eq(communityPostLikes.postId, postId), eq(communityPostLikes.userId, userId)));
+      
+      // Decrement likes count
+      await db
+        .update(communityPosts)
+        .set({ likes: sql`${communityPosts.likes} - 1` })
+        .where(eq(communityPosts.id, postId));
+      
+      const [post] = await db.select({ likes: communityPosts.likes }).from(communityPosts).where(eq(communityPosts.id, postId));
+      
+      return { liked: false, likesCount: post.likes || 0 };
+    } else {
+      // Add like
+      await db.insert(communityPostLikes).values({ postId, userId });
+      
+      // Increment likes count
+      await db
+        .update(communityPosts)
+        .set({ likes: sql`${communityPosts.likes} + 1` })
+        .where(eq(communityPosts.id, postId));
+      
+      // Get the post to award points to the author
+      const [post] = await db
+        .select({ likes: communityPosts.likes, userId: communityPosts.userId })
+        .from(communityPosts)
+        .where(eq(communityPosts.id, postId));
+      
+      
+      return { liked: true, likesCount: post.likes || 0, postOwnerId: post.userId };
+    }
+  }
+
+  async toggleCommunityCommentLike(commentId: string, userId: string): Promise<{ liked: boolean; likesCount: number }> {
+    // Check if like already exists
+    const [existingLike] = await db
+      .select()
+      .from(communityCommentLikes)
+      .where(and(eq(communityCommentLikes.commentId, commentId), eq(communityCommentLikes.userId, userId)));
+
+    if (existingLike) {
+      // Remove like
+      await db
+        .delete(communityCommentLikes)
+        .where(and(eq(communityCommentLikes.commentId, commentId), eq(communityCommentLikes.userId, userId)));
+      
+      // Decrement likes count
+      await db
+        .update(communityComments)
+        .set({ likes: sql`${communityComments.likes} - 1` })
+        .where(eq(communityComments.id, commentId));
+      
+      const [comment] = await db.select({ likes: communityComments.likes }).from(communityComments).where(eq(communityComments.id, commentId));
+      
+      return { liked: false, likesCount: comment.likes || 0 };
+    } else {
+      // Add like
+      await db.insert(communityCommentLikes).values({ commentId, userId });
+      
+      // Increment likes count
+      await db
+        .update(communityComments)
+        .set({ likes: sql`${communityComments.likes} + 1` })
+        .where(eq(communityComments.id, commentId));
+      
+      // Get the comment to award points to the author
+      const [comment] = await db
+        .select({ likes: communityComments.likes, userId: communityComments.userId })
+        .from(communityComments)
+        .where(eq(communityComments.id, commentId));
+      
+      
+      return { liked: true, likesCount: comment.likes || 0, commentOwnerId: comment.userId };
+    }
+  }
+
+  async getCommunityPostOwner(postId: string): Promise<string | undefined> {
+    const [post] = await db
+      .select({ userId: communityPosts.userId })
+      .from(communityPosts)
+      .where(eq(communityPosts.id, postId));
+    return post?.userId;
+  }
+
+  async getCommunityCommentOwner(commentId: string): Promise<string | undefined> {
+    const [comment] = await db
+      .select({ userId: communityComments.userId })
+      .from(communityComments)
+      .where(eq(communityComments.id, commentId));
+    return comment?.userId;
   }
 }
 

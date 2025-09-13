@@ -10,6 +10,8 @@ import Onboarding from "@/pages/Onboarding";
 import AdminDashboard from "@/pages/AdminDashboard";
 import CrewDashboard from "@/pages/CrewDashboard";
 import ReviewSystem from "@/pages/ReviewSystem";
+import Community from "@/pages/Community";
+import GamificationDashboard from "@/pages/GamificationDashboard";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -39,6 +41,8 @@ function Router() {
               <Route path="/onboarding" component={Onboarding} />
               <Route path="/admin" component={AdminDashboard} />
               <Route path="/crew" component={CrewDashboard} />
+              <Route path="/community" component={Community} />
+              <Route path="/rewards" component={GamificationDashboard} />
               <Route path="/review/:assignmentId" component={ReviewSystem} />
             </>
           )}

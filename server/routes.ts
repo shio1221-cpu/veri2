@@ -10,7 +10,10 @@ import {
   reviewSubmissionSchema,
   insertProductSchema,
   insertCampaignSchema,
+  insertCommunityPostSchema,
+  insertCommunityCommentSchema,
 } from "@shared/schema";
+import { gamificationService } from "./gamificationService";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -36,6 +39,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const profileData = profileSetupSchema.parse(req.body);
       
       const user = await storage.updateUserProfile(userId, profileData);
+      
+      // Award points for completing profile
+      await gamificationService.awardPoints(userId, "PROFILE_COMPLETED", userId, "profile");
+      
       res.json(user);
     } catch (error) {
       console.error("Error updating profile:", error);
@@ -254,6 +261,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         photoUrls: review.photoUrls || null,
       });
 
+      // Award points for submitting review
+      await gamificationService.awardPoints(userId, "REVIEW_SUBMITTED", submittedReview.id, "review");
+
       res.json(submittedReview);
     } catch (error) {
       console.error("Error submitting review:", error);
@@ -261,7 +271,145 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Gamification routes
+  app.get('/api/gamification/status', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Initialize achievements if not done
+      await gamificationService.initializeAchievements();
+      
+      // Update daily streak
+      await gamificationService.updateDailyStreak(userId);
+      
+      const status = await gamificationService.getUserGamificationStatus(userId);
+      res.json(status);
+    } catch (error) {
+      console.error("Error fetching gamification status:", error);
+      res.status(500).json({ message: "Failed to fetch gamification status" });
+    }
+  });
+
+  app.get('/api/gamification/leaderboard', isAuthenticated, async (req: any, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 10;
+      const leaderboard = await gamificationService.getLeaderboard(limit);
+      res.json(leaderboard);
+    } catch (error) {
+      console.error("Error fetching leaderboard:", error);
+      res.status(500).json({ message: "Failed to fetch leaderboard" });
+    }
+  });
+
   // Object storage routes for photo uploads
+  // Community routes
+  app.get('/api/community/posts', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { category } = req.query;
+      const filters: any = {};
+      if (category && category !== 'all') filters.category = category as string;
+
+      const posts = await storage.getCommunityPosts(filters, userId);
+      res.json(posts);
+    } catch (error) {
+      console.error("Error fetching community posts:", error);
+      res.status(500).json({ message: "Failed to fetch community posts" });
+    }
+  });
+
+  app.post('/api/community/posts', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const postData = insertCommunityPostSchema.parse({
+        ...req.body,
+        userId,
+      });
+      
+      const post = await storage.createCommunityPost(postData);
+      
+      // Award points for creating community post
+      await gamificationService.awardPoints(userId, "COMMUNITY_POST", post.id, "community_post");
+      
+      res.json(post);
+    } catch (error) {
+      console.error("Error creating community post:", error);
+      res.status(400).json({ message: "Failed to create post" });
+    }
+  });
+
+  app.get('/api/community/posts/:postId/comments', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { postId } = req.params;
+      const comments = await storage.getCommunityComments(postId, userId);
+      res.json(comments);
+    } catch (error) {
+      console.error("Error fetching comments:", error);
+      res.status(500).json({ message: "Failed to fetch comments" });
+    }
+  });
+
+  app.post('/api/community/posts/:postId/comments', isAuthenticated, async (req: any, res) => {
+    try {
+      const { postId } = req.params;
+      const userId = req.user.claims.sub;
+      const commentData = insertCommunityCommentSchema.parse({
+        ...req.body,
+        postId,
+        userId,
+      });
+      
+      const comment = await storage.createCommunityComment(commentData);
+      
+      // Award points for creating community comment
+      await gamificationService.awardPoints(userId, "COMMUNITY_COMMENT", comment.id, "community_comment");
+      
+      res.json(comment);
+    } catch (error) {
+      console.error("Error creating comment:", error);
+      res.status(400).json({ message: "Failed to create comment" });
+    }
+  });
+
+  app.post('/api/community/posts/:postId/like', isAuthenticated, async (req: any, res) => {
+    try {
+      const { postId } = req.params;
+      const userId = req.user.claims.sub;
+      
+      const result = await storage.toggleCommunityPostLike(postId, userId);
+      
+      // Award points to the post author for receiving a like (only if not self-like and liked)
+      if (result.liked && 'postOwnerId' in result && result.postOwnerId !== userId) {
+        await gamificationService.awardPoints(result.postOwnerId, "COMMUNITY_LIKE_RECEIVED", postId, "community_post_like");
+      }
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Error toggling post like:", error);
+      res.status(500).json({ message: "Failed to toggle like" });
+    }
+  });
+
+  app.post('/api/community/comments/:commentId/like', isAuthenticated, async (req: any, res) => {
+    try {
+      const { commentId } = req.params;
+      const userId = req.user.claims.sub;
+      
+      const result = await storage.toggleCommunityCommentLike(commentId, userId);
+      
+      // Award points to the comment author for receiving a like (only if not self-like and liked)
+      if (result.liked && 'commentOwnerId' in result && result.commentOwnerId !== userId) {
+        await gamificationService.awardPoints(result.commentOwnerId, "COMMUNITY_LIKE_RECEIVED", commentId, "community_comment_like");
+      }
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Error toggling comment like:", error);
+      res.status(500).json({ message: "Failed to toggle like" });
+    }
+  });
+
   const objectStorageService = new ObjectStorageService();
 
   app.get("/objects/:objectPath(*)", isAuthenticated, async (req, res) => {

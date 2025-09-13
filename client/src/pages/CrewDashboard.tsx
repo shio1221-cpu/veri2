@@ -118,6 +118,22 @@ export default function CrewDashboard() {
             </div>
             <div className="flex items-center space-x-4">
               <Button 
+                variant="outline"
+                onClick={() => setLocation("/community")}
+                data-testid="button-community"
+              >
+                <i className="fas fa-users mr-2"></i>
+                Community
+              </Button>
+              <Button 
+                variant="outline"
+                onClick={() => setLocation("/rewards")}
+                data-testid="button-rewards"
+              >
+                <i className="fas fa-trophy mr-2"></i>
+                Rewards
+              </Button>
+              <Button 
                 variant="outline" 
                 onClick={async () => {
                   try {
