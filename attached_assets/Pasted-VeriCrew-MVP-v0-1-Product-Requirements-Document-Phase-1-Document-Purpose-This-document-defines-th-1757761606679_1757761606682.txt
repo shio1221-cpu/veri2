@@ -1,0 +1,84 @@
+VeriCrew MVP v0.1 Product Requirements Document (Phase 1)
+Document Purpose: This document defines the development scope and requirements for the first MVP (v0.1) of VeriCrew, aiming to centralize the core processes from the current state of using Google Forms and manual operations to build a data foundation.
+
+Version: 2.4 (Applying 3-Step Information Collection Flow)
+Last Updated: September 13, 2025
+
+1️⃣ Product Overview
+One-Line Product Definition: An insights platform that helps promising K-beauty brands maximize their chances of success in the U.S. market by providing real user data and User-Generated Content (UGC), moving them from gut-feeling to data-driven decisions.
+
+Target Audience:
+
+Clients: Small to medium-sized/indie Korean beauty brands facing challenges in validating their products for the U.S. market.
+
+Reviewers (The Crew): Global beauty "prosumers" who want to prove their value through the 'authenticity' and 'quality' of their reviews, regardless of their follower count.
+
+2️⃣ Core Goal & Strategy
+Core Goal: To migrate the core process of 'Crew Recruitment → Review Submission → Result Verification' from scattered tools like Google Forms, email, and spreadsheets into the VeriCrew platform, thereby building the foundation for manual operations and creating the service's "Data Spine."
+
+Strategic Rationale: This phase focuses on 'centralization,' not 'automation.' Only when all data begins to accumulate on our platform will subsequent automation and enhancement become meaningful. Furthermore, manual operation allows us to quickly identify and improve process bottlenecks and issues.
+
+3️⃣ In-Scope Features for v0.1
+1. 3-Step Onboarding
+Strategy: Minimize the sign-up friction while requesting necessary information only at the right time to prevent user drop-off and maximize data collection.
+
+1-1. Account Creation
+
+Information to Collect: Email/password or Google Social Login.
+
+Requirements: Request the bare minimum information for users to create an account as quickly and easily as possible. Email verification (confirmation link) is mandatory for sign-ups to prevent fake accounts.
+
+1-2. Profile Setup
+
+Timing: Occurs immediately after account creation, prompted by a message like, "Please complete your profile for personalized campaign recommendations!"
+
+Information to Collect:
+
+Primary Skin Type: Dry, Oily, Combination, Normal, Sensitive (single choice).
+
+Primary Skin Concerns: Acne, Pores, etc. (multiple choices, up to 3).
+
+Birth Year & Month: (Optional) Collected for the purpose of providing birthday perks.
+
+Location: Collect State and City only. (This is core information for location-based targeting).
+
+2. Internal Admin Page
+Crew Management: A feature to view the entire list of registered Crew members in a table format, with filtering capabilities by location, skin type, etc.
+
+Product Management: A feature to register and manage information for the products to be tested (name, target audience, etc.).
+
+Manual Matching: A feature for admins to assign campaigns to suitable Crew members by searching based on criteria like location and skin type and clicking a "Designate Campaign" button.
+
+3. Crew's My Page
+Campaign Confirmation: Allows Crew members to check the product campaigns assigned to them and track their status (e.g., Awaiting Shipment, Ready for Review).
+
+Acceptance & Shipping Address Confirmation:
+
+When a Crew member accepts a campaign invitation, they are directed to a page to finally enter or confirm their full shipping address (Street Address, Zip Code, etc.).
+
+Rationale: This ensures shipping accuracy by confirming the address right before dispatch and minimizes the collection of sensitive personal information to only when it's necessary.
+
+Review Submission: A button that directs the user to the review submission system.
+
+4. Review Submission System
+This will replace Google Forms, allowing users to complete a detailed survey and upload UGC (photos) directly on the platform.
+
+5. Submission Results Page (Admin Page)
+A page where admins can view the survey responses and UGC submitted by the Crew at a glance. Screenshots or summarized reports from this page will be delivered to clients.
+
+4️⃣ Out-of-Scope Features for v0.1
+Client Dashboard: Clients will not have direct login access; they will receive processed reports.
+
+Points/Tier System: All rewards and tier management will be handled offline (e.g., via spreadsheets) and not implemented in the system.
+
+Rationale: We must first validate that users will engage with the core function (review submission) without complex incentive systems. Once the core value is proven, these can be introduced to amplify engagement.
+
+Automatic Matching Logic: All Crew-product matching will be performed manually by an admin.
+
+Rationale: We currently have no data on what constitutes an optimal match. The algorithm can only be built after discovering the rules through manual matching experience.
+
+Community Features: There will be no features for interaction between Crew members.
+
+Rationale: A community can only be activated after the platform's core value (connecting brands and Crew) is firmly established.
+
+This PRD will serve as the most realistic and clear blueprint to start development on Replit immediately.
