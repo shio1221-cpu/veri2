@@ -51,9 +51,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Admin access required" });
       }
 
-      const { location, skinType } = req.query;
+      const { country, skinType } = req.query;
       const filters: any = {};
-      if (location && location !== 'all') filters.location = location as string;
+      if (country && country !== 'all') filters.country = country as string;
       if (skinType && skinType !== 'all') filters.skinType = skinType as string;
 
       const crewMembers = await storage.getCrewMembers(filters);
@@ -88,7 +88,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const productData = {
         ...insertProductSchema.parse(req.body),
-        description: req.body.description || null
+        description: req.body.description || null,
+        targetSkinTypes: req.body.targetSkinTypes || null,
+        targetConcerns: req.body.targetConcerns || null
       };
       const product = await storage.createProduct(productData);
       res.json(product);
@@ -107,7 +109,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const campaignData = {
         ...insertCampaignSchema.parse(req.body),
-        description: req.body.description || null
+        description: req.body.description || null,
+        status: req.body.status || "active"
       };
       const campaign = await storage.createCampaign(campaignData);
       res.json(campaign);
@@ -262,7 +265,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const objectStorageService = new ObjectStorageService();
 
   app.get("/objects/:objectPath(*)", isAuthenticated, async (req, res) => {
-    const userId = req.user?.claims?.sub;
+    const userId = (req as any).user?.claims?.sub;
     try {
       const objectFile = await objectStorageService.getObjectEntityFile(req.path);
       const canAccess = await objectStorageService.canAccessObjectEntity({
@@ -298,7 +301,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(400).json({ error: "photoURL is required" });
     }
 
-    const userId = req.user?.claims?.sub;
+    const userId = (req as any).user?.claims?.sub;
 
     try {
       const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(

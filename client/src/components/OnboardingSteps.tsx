@@ -167,7 +167,7 @@ export default function OnboardingSteps({
             <div>
               <Label data-testid="label-skin-type">Primary Skin Type</Label>
               <div className="grid grid-cols-2 gap-3 mt-3">
-                {["dry", "oily", "combination", "sensitive"].map((type) => (
+                {["dry", "oily", "combination", "normal", "sensitive"].map((type) => (
                   <label 
                     key={type}
                     className="flex items-center p-3 border border-input rounded-lg cursor-pointer hover:bg-muted/50"
@@ -242,21 +242,31 @@ export default function OnboardingSteps({
               </div>
             </div>
             
+            <div>
+              <Label htmlFor="country" data-testid="label-country">Country</Label>
+              <Input
+                id="country"
+                placeholder="South Korea, Brazil, France..."
+                {...form.register("country")}
+                data-testid="input-country"
+              />
+            </div>
+            
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="state" data-testid="label-state">State</Label>
+                <Label htmlFor="state" data-testid="label-region">Region / State / Province</Label>
                 <Input
                   id="state"
-                  placeholder="California"
+                  placeholder="Gyeonggi-do, Ontario, Queensland..."
                   {...form.register("state")}
-                  data-testid="input-state"
+                  data-testid="input-region"
                 />
               </div>
               <div>
                 <Label htmlFor="city" data-testid="label-city">City</Label>
                 <Input
                   id="city"
-                  placeholder="Los Angeles"
+                  placeholder="Seoul, São Paulo, Berlin..."
                   {...form.register("city")}
                   data-testid="input-city"
                 />

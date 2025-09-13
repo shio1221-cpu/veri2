@@ -9,26 +9,31 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { User, Product, Review } from "@shared/schema";
 
 export default function AdminTabs() {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("crew");
-  const [filters, setFilters] = useState({ location: "all", skinType: "all" });
+  const [filters, setFilters] = useState({ country: "all", skinType: "all" });
   const [selectedProduct, setSelectedProduct] = useState("");
   const [selectedCrewMembers, setSelectedCrewMembers] = useState<string[]>([]);
 
   // Fetch data
-  const { data: crewMembers, isLoading: crewLoading } = useQuery({
+  const { data: crewMembers = [], isLoading: crewLoading } = useQuery<User[]>({
     queryKey: ["/api/admin/crew-members", filters],
     retry: false,
   });
 
-  const { data: products, isLoading: productsLoading } = useQuery({
+  // Get unique countries from crew members for filter
+  const uniqueCountries = crewMembers ? 
+    Array.from(new Set(crewMembers.map((member: User) => member.country).filter(Boolean))).sort() : [];
+
+  const { data: products = [], isLoading: productsLoading } = useQuery<Product[]>({
     queryKey: ["/api/admin/products"],
     retry: false,
   });
 
-  const { data: submissionResults, isLoading: resultsLoading } = useQuery({
+  const { data: submissionResults = [], isLoading: resultsLoading } = useQuery<Review[]>({
     queryKey: ["/api/admin/submission-results"],
     retry: false,
   });
@@ -145,15 +150,15 @@ export default function AdminTabs() {
                 Crew Members
               </h2>
               <div className="flex items-center space-x-4">
-                <Select onValueChange={(value) => setFilters(prev => ({ ...prev, location: value }))}>
-                  <SelectTrigger className="w-40" data-testid="select-location">
-                    <SelectValue placeholder="All Locations" />
+                <Select onValueChange={(value) => setFilters(prev => ({ ...prev, country: value }))}>
+                  <SelectTrigger className="w-40" data-testid="select-country">
+                    <SelectValue placeholder="All Countries" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Locations</SelectItem>
-                    <SelectItem value="California">California</SelectItem>
-                    <SelectItem value="New York">New York</SelectItem>
-                    <SelectItem value="Texas">Texas</SelectItem>
+                    <SelectItem value="all">All Countries</SelectItem>
+                    {uniqueCountries.filter((country): country is string => country !== null).map((country: string) => (
+                      <SelectItem key={country} value={country}>{country}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <Select onValueChange={(value) => setFilters(prev => ({ ...prev, skinType: value }))}>

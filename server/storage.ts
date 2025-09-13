@@ -52,7 +52,7 @@ export interface IStorage {
   getReviewsByProduct(productId: string): Promise<Review[]>;
   
   // Admin operations
-  getCrewMembers(filters?: { location?: string; skinType?: string }): Promise<User[]>;
+  getCrewMembers(filters?: { country?: string; skinType?: string }): Promise<User[]>;
   getSubmissionResults(): Promise<Review[]>;
 }
 
@@ -216,15 +216,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Admin operations
-  async getCrewMembers(filters?: { location?: string; skinType?: string }): Promise<User[]> {
+  async getCrewMembers(filters?: { country?: string; skinType?: string }): Promise<User[]> {
     let whereConditions: any[] = [eq(users.profileCompleted, true)];
     
     if (filters?.skinType) {
       whereConditions.push(eq(users.skinType, filters.skinType));
     }
     
-    if (filters?.location) {
-      whereConditions.push(eq(users.state, filters.location));
+    if (filters?.country) {
+      whereConditions.push(eq(users.country, filters.country));
     }
     
     return await db.select().from(users).where(and(...whereConditions));
