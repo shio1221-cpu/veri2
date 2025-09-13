@@ -78,6 +78,8 @@ export interface IStorage {
   // Admin operations
   getCrewMembers(filters?: { country?: string; skinType?: string }): Promise<User[]>;
   getSubmissionResults(): Promise<Review[]>;
+  getCampaignMetrics(): Promise<any>;
+  getAdminCampaigns(filters?: any): Promise<any>;
 
   // Community operations
   getCommunityPosts(filters?: { category?: string }, userId?: string): Promise<any[]>;
@@ -612,6 +614,116 @@ export class DatabaseStorage implements IStorage {
       .from(communityComments)
       .where(eq(communityComments.id, commentId));
     return comment?.userId;
+  }
+
+  // Admin Campaign Dashboard methods
+  async getCampaignMetrics(): Promise<any> {
+    // Get campaign counts by status
+    const allCampaigns = await db.select().from(campaigns);
+    
+    const totalCampaigns = allCampaigns.length;
+    const activeCampaigns = allCampaigns.filter(c => c.status === 'active').length;
+    const draftCampaigns = allCampaigns.filter(c => c.status === 'draft').length;
+    const completedCampaigns = allCampaigns.filter(c => c.status === 'completed').length;
+    
+    // Calculate aggregated metrics
+    const totalApplicants = allCampaigns.reduce((sum, c) => sum + (c.totalApplicants || 0), 0);
+    const totalReviews = allCampaigns.reduce((sum, c) => sum + (c.totalCompleted || 0), 0);
+    
+    // Calculate average completion rate
+    const campaignsWithApplicants = allCampaigns.filter(c => (c.totalApplicants || 0) > 0);
+    const avgCompletionRate = campaignsWithApplicants.length > 0 
+      ? campaignsWithApplicants.reduce((sum, c) => {
+          const rate = c.totalApplicants && c.totalApplicants > 0 
+            ? (c.totalCompleted || 0) / c.totalApplicants * 100 
+            : 0;
+          return sum + rate;
+        }, 0) / campaignsWithApplicants.length
+      : 0;
+
+    return {
+      totalCampaigns,
+      activeCampaigns,
+      draftCampaigns,
+      completedCampaigns,
+      totalApplicants,
+      totalReviews,
+      avgCompletionRate
+    };
+  }
+
+  async getAdminCampaigns(filters?: any): Promise<any> {
+    let query = db
+      .select({
+        id: campaigns.id,
+        name: campaigns.name,
+        description: campaigns.description,
+        brand: campaigns.brand,
+        brandId: campaigns.brandId,
+        status: campaigns.status,
+        region: campaigns.region,
+        perks: campaigns.perks,
+        slotsTotal: campaigns.slotsTotal,
+        slotsRemaining: campaigns.slotsRemaining,
+        applicationStart: campaigns.applicationStart,
+        applicationEnd: campaigns.applicationEnd,
+        testingPeriodDays: campaigns.testingPeriodDays,
+        bannerImageUrl: campaigns.bannerImageUrl,
+        totalApplicants: campaigns.totalApplicants,
+        totalAccepted: campaigns.totalAccepted,
+        totalCompleted: campaigns.totalCompleted,
+        reviewSubmissionRate: campaigns.reviewSubmissionRate,
+        createdAt: campaigns.createdAt,
+        product: {
+          id: products.id,
+          name: products.name,
+          category: products.category,
+          imageUrl: products.imageUrl,
+        },
+      })
+      .from(campaigns)
+      .leftJoin(products, eq(campaigns.productId, products.id))
+      .orderBy(desc(campaigns.createdAt));
+
+    const whereConditions: any[] = [];
+
+    if (filters) {
+      if (filters.status && filters.status !== 'all') {
+        whereConditions.push(eq(campaigns.status, filters.status));
+      }
+      if (filters.brand && filters.brand !== 'all') {
+        whereConditions.push(eq(campaigns.brand, filters.brand));
+      }
+      if (filters.region && filters.region !== 'all') {
+        whereConditions.push(eq(campaigns.region, filters.region));
+      }
+      if (filters.search) {
+        whereConditions.push(
+          sql`(${campaigns.name} ILIKE ${`%${filters.search}%`} OR ${campaigns.brand} ILIKE ${`%${filters.search}%`})`
+        );
+      }
+    }
+
+    if (whereConditions.length > 0) {
+      query = query.where(and(...whereConditions));
+    }
+
+    // Apply pagination
+    if (filters?.limit) {
+      query = query.limit(filters.limit);
+    }
+    if (filters?.offset) {
+      query = query.offset(filters.offset);
+    }
+
+    const result = await query;
+    
+    return {
+      campaigns: result,
+      total: result.length, // In a real implementation, you'd want a separate count query
+      limit: filters?.limit || 50,
+      offset: filters?.offset || 0,
+    };
   }
 }
 

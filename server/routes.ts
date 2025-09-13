@@ -30,8 +30,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   await setupAuth(app);
 
   // Auth routes
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+  app.get('/api/auth/user', async (req: any, res) => {
     try {
+      // Return null for unauthenticated users instead of 401
+      if (!req.user?.claims?.sub) {
+        return res.json(null);
+      }
+      
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
       res.json(user);
@@ -184,6 +189,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching submission results:", error);
       res.status(500).json({ message: "Failed to fetch submission results" });
+    }
+  });
+
+  // Campaign Dashboard endpoints
+  app.get('/api/admin/campaign-metrics', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user?.isAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const metrics = await storage.getCampaignMetrics();
+      res.json(metrics);
+    } catch (error) {
+      console.error("Error fetching campaign metrics:", error);
+      res.status(500).json({ message: "Failed to fetch campaign metrics" });
+    }
+  });
+
+  app.get('/api/admin/campaigns', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user?.isAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { status, region, brand, search, limit = 50, offset = 0 } = req.query;
+      
+      const filters: any = {};
+      if (status && status !== 'all') filters.status = status as string;
+      if (region && region !== 'all') filters.region = region as string;
+      if (brand && brand !== 'all') filters.brand = brand as string;
+      if (search) filters.search = search as string;
+
+      const result = await storage.getAdminCampaigns({
+        ...filters,
+        limit: parseInt(limit as string) || 50,
+        offset: parseInt(offset as string) || 0,
+      });
+
+      res.json(result);
+    } catch (error) {
+      console.error("Error fetching admin campaigns:", error);
+      res.status(500).json({ message: "Failed to fetch campaigns" });
     }
   });
 

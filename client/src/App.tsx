@@ -9,6 +9,7 @@ import NotFound from "@/pages/not-found";
 import Landing from "@/pages/Landing";
 import Onboarding from "@/pages/Onboarding";
 import AdminDashboard from "@/pages/AdminDashboard";
+import CampaignDashboard from "@/pages/CampaignDashboard";
 import CrewDashboard from "@/pages/CrewDashboard";
 import ReviewSystem from "@/pages/ReviewSystem";
 import Community from "@/pages/Community";
@@ -47,6 +48,7 @@ function Router() {
               <Route path="/" component={CrewDashboard} />
               <Route path="/onboarding" component={Onboarding} />
               <Route path="/admin" component={AdminDashboard} />
+              <Route path="/admin/campaigns" component={CampaignDashboard} />
               <Route path="/crew" component={CrewDashboard} />
               <Route path="/community" component={Community} />
               <Route path="/rewards" component={GamificationDashboard} />
