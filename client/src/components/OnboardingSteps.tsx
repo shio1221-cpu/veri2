@@ -3,9 +3,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { profileSetupSchema, type ProfileSetup } from "@shared/schema";
+import { HelpCircle } from "lucide-react";
 
 interface OnboardingStepsProps {
   currentStep: number;
@@ -186,33 +188,48 @@ export default function OnboardingSteps({
             </div>
             
             <div>
-              <Label data-testid="label-skin-concerns">Primary Skin Concerns (Select up to 3)</Label>
-              <div className="space-y-2 mt-3">
-                {[
-                  { value: "acne", label: "Acne / Breakouts" },
-                  { value: "pores", label: "Pores / Blackheads" },
-                  { value: "wrinkles", label: "Wrinkles / Loss of Firmness" },
-                  { value: "pigmentation", label: "Pigmentation / Dark Spots" },
-                  { value: "redness", label: "Redness" },
-                  { value: "dullness", label: "Dullness / Uneven Skin Tone" },
-                  { value: "dehydration", label: "Dehydration / Inner Dryness" },
-                ].map((concern) => (
-                  <label 
-                    key={concern.value}
-                    className="flex items-center p-3 border border-input rounded-lg cursor-pointer hover:bg-muted/50"
-                    data-testid={`option-concern-${concern.value}`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedConcerns.includes(concern.value)}
-                      onChange={() => handleConcernChange(concern.value)}
-                      className="mr-3"
-                      disabled={!selectedConcerns.includes(concern.value) && selectedConcerns.length >= 3}
-                    />
-                    <span className="text-sm">{concern.label}</span>
-                  </label>
-                ))}
-              </div>
+              <Label data-testid="label-skin-concerns" className="text-lg font-semibold">Primary Skin Concerns</Label>
+              <p className="text-sm text-muted-foreground mt-2 mb-4">
+                Select up to 3 of your primary skin concerns. This helps us recommend the best products for you!
+              </p>
+              <TooltipProvider>
+                <div className="space-y-2">
+                  {[
+                    { value: "acne", label: "Acne / Breakouts", tooltip: "For pimples, whiteheads, or frequent blemishes." },
+                    { value: "pores", label: "Pores / Blackheads", tooltip: "For enlarged pores or clogged pores that appear as black dots, often on the nose and chin." },
+                    { value: "wrinkles", label: "Wrinkles / Fine Lines", tooltip: "For visible lines on the skin, often around the eyes and mouth." },
+                    { value: "firmness", label: "Loss of Firmness / Elasticity", tooltip: "When skin feels less bouncy or firm, and pillow marks tend to stay longer." },
+                    { value: "pigmentation", label: "Dark Spots / Blemishes", tooltip: "For post-acne marks, sun spots, or any kind of hyperpigmentation." },
+                    { value: "redness", label: "Redness", tooltip: "For skin that often looks flushed or has persistent red patches." },
+                    { value: "dullness", label: "Dullness / Lack of Radiance", tooltip: "When skin looks tired, lacks a healthy glow, and appears lackluster." },
+                    { value: "texture", label: "Uneven Skin Tone / Texture", tooltip: "When skin color is blotchy or the surface feels rough and bumpy." },
+                    { value: "dehydration", label: "Dehydration / Dry Patches", tooltip: "When skin feels tight on the inside, even if oily on the surface, or has flaky spots." },
+                  ].map((concern) => (
+                    <label 
+                      key={concern.value}
+                      className="flex items-center p-3 border border-input rounded-lg cursor-pointer hover:bg-muted/50"
+                      data-testid={`option-concern-${concern.value}`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedConcerns.includes(concern.value)}
+                        onChange={() => handleConcernChange(concern.value)}
+                        className="mr-3"
+                        disabled={!selectedConcerns.includes(concern.value) && selectedConcerns.length >= 3}
+                      />
+                      <span className="text-sm flex-1">{concern.label}</span>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <HelpCircle className="w-4 h-4 text-muted-foreground ml-2 cursor-help" />
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs">
+                          <p>{concern.tooltip}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </label>
+                  ))}
+                </div>
+              </TooltipProvider>
             </div>
             
             <div className="grid grid-cols-2 gap-4">

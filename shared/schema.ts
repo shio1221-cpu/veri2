@@ -34,7 +34,7 @@ export const users = pgTable("users", {
   
   // Profile setup fields
   skinType: varchar("skin_type"), // dry, oily, combination, normal, sensitive
-  skinConcerns: text("skin_concerns").array(), // acne, pores, wrinkles, pigmentation, redness, dullness, dehydration
+  skinConcerns: text("skin_concerns").array(), // acne, pores, wrinkles, firmness, pigmentation, redness, dullness, texture, dehydration
   birthYear: integer("birth_year"),
   birthMonth: integer("birth_month"),
   country: varchar("country"),
@@ -197,7 +197,7 @@ export const insertReviewSchema = createInsertSchema(reviews).omit({
 // Profile setup schema
 export const profileSetupSchema = z.object({
   skinType: z.enum(["dry", "oily", "combination", "normal", "sensitive"]),
-  skinConcerns: z.array(z.enum(["acne", "pores", "wrinkles", "pigmentation", "redness", "dullness", "dehydration"])).max(3),
+  skinConcerns: z.array(z.enum(["acne", "pores", "wrinkles", "firmness", "pigmentation", "redness", "dullness", "texture", "dehydration"])).max(3),
   birthYear: z.number().optional(),
   birthMonth: z.number().min(1).max(12).optional(),
   country: z.string().min(1),
