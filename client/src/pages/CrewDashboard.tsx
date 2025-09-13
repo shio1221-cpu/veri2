@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import ShippingModal from "@/components/ShippingModal";
 import { useState } from "react";
+import { Link } from "wouter";
 import logoImage from "@assets/11_1757763754936.png";
 
 export default function CrewDashboard() {
@@ -34,7 +35,9 @@ export default function CrewDashboard() {
       <div className="min-h-screen bg-background">
         <nav className="bg-card border-b border-border">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <img src={logoImage} alt="VeriCrew" className="h-8" />
+            <Link href="/">
+              <img src={logoImage} alt="VeriCrew" className="h-8 cursor-pointer" />
+            </Link>
             <Skeleton className="h-8 w-24" />
           </div>
         </nav>
@@ -57,7 +60,9 @@ export default function CrewDashboard() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
-              <img src={logoImage} alt="VeriCrew" className="h-8" data-testid="brand-logo" />
+              <Link href="/">
+                <img src={logoImage} alt="VeriCrew" className="h-8 cursor-pointer" data-testid="brand-logo" />
+              </Link>
             </div>
             <div className="flex items-center space-x-4">
               {user?.isAdmin && (
