@@ -241,7 +241,6 @@ export default function Landing() {
                   className="w-full h-auto rounded-2xl shadow-2xl"
                   data-testid="img-hero"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent rounded-2xl"></div>
               </div>
             </div>
           </div>
