@@ -53,8 +53,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { location, skinType } = req.query;
       const filters: any = {};
-      if (location) filters.location = location as string;
-      if (skinType) filters.skinType = skinType as string;
+      if (location && location !== 'all') filters.location = location as string;
+      if (skinType && skinType !== 'all') filters.skinType = skinType as string;
 
       const crewMembers = await storage.getCrewMembers(filters);
       res.json(crewMembers);

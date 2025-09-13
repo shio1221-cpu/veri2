@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function AdminTabs() {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("crew");
-  const [filters, setFilters] = useState({ location: "", skinType: "" });
+  const [filters, setFilters] = useState({ location: "all", skinType: "all" });
   const [selectedProduct, setSelectedProduct] = useState("");
   const [selectedCrewMembers, setSelectedCrewMembers] = useState<string[]>([]);
 
@@ -150,7 +150,7 @@ export default function AdminTabs() {
                     <SelectValue placeholder="All Locations" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Locations</SelectItem>
+                    <SelectItem value="all">All Locations</SelectItem>
                     <SelectItem value="California">California</SelectItem>
                     <SelectItem value="New York">New York</SelectItem>
                     <SelectItem value="Texas">Texas</SelectItem>
@@ -161,7 +161,7 @@ export default function AdminTabs() {
                     <SelectValue placeholder="All Skin Types" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Skin Types</SelectItem>
+                    <SelectItem value="all">All Skin Types</SelectItem>
                     <SelectItem value="dry">Dry</SelectItem>
                     <SelectItem value="oily">Oily</SelectItem>
                     <SelectItem value="combination">Combination</SelectItem>
