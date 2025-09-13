@@ -206,7 +206,7 @@ export default function Landing() {
               </div>
 
               {/* Search Bar */}
-              <div className="max-w-xl">
+              <div className="max-w-4xl mx-auto w-full">
                 <SearchBar
                   onSearch={handleSearch}
                   showAdvancedFilters={false}

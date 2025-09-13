@@ -108,7 +108,7 @@ function SearchBar({ onSearch, className = "", showAdvancedFilters = true }: Sea
     <Card className={`w-full ${className}`}>
       <CardContent className="p-6">
         {/* Main Search Row */}
-        <div className="flex flex-col lg:flex-row gap-4 items-stretch lg:items-center">
+        <div className="flex flex-col lg:flex-row gap-4 items-stretch lg:items-center justify-center">
           {/* Search Input */}
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
