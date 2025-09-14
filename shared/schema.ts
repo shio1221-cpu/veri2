@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   index,
+  uniqueIndex,
   jsonb,
   pgTable,
   timestamp,
@@ -186,15 +187,30 @@ export const reviews = pgTable("reviews", {
   // Photo URLs
   photoUrls: text("photo_urls").array(),
   
+  // Helpful votes count
+  helpfulCount: integer("helpful_count").default(0).notNull(),
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
+
+// Review votes table for "helpful" voting system
+export const reviewVotes = pgTable("review_votes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  reviewId: varchar("review_id").notNull().references(() => reviews.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  // Ensure one vote per user per review (composite unique constraint)
+  uniqueIndex("unique_review_user_vote").on(table.reviewId, table.userId),
+]);
 
 // Relations
 export const usersRelations = relations(users, ({ one, many }) => ({
   campaignApplications: many(campaignApplications),
   campaignAssignments: many(campaignAssignments),
   reviews: many(reviews),
+  reviewVotes: many(reviewVotes),
   communityPosts: many(communityPosts),
   communityComments: many(communityComments),
   userPoints: one(userPoints, {
@@ -256,7 +272,7 @@ export const campaignAssignmentsRelations = relations(campaignAssignments, ({ on
   }),
 }));
 
-export const reviewsRelations = relations(reviews, ({ one }) => ({
+export const reviewsRelations = relations(reviews, ({ one, many }) => ({
   assignment: one(campaignAssignments, {
     fields: [reviews.assignmentId],
     references: [campaignAssignments.id],
@@ -268,6 +284,19 @@ export const reviewsRelations = relations(reviews, ({ one }) => ({
   product: one(products, {
     fields: [reviews.productId],
     references: [products.id],
+  }),
+  votes: many(reviewVotes),
+}));
+
+// Review votes relations
+export const reviewVotesRelations = relations(reviewVotes, ({ one }) => ({
+  review: one(reviews, {
+    fields: [reviewVotes.reviewId],
+    references: [reviews.id],
+  }),
+  user: one(users, {
+    fields: [reviewVotes.userId],
+    references: [users.id],
   }),
 }));
 
@@ -425,6 +454,11 @@ export const insertReviewSchema = createInsertSchema(reviews).omit({
   updatedAt: true,
 });
 
+export const insertReviewVoteSchema = createInsertSchema(reviewVotes).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Profile setup schema
 export const profileSetupSchema = z.object({
   skinType: z.enum(["dry", "oily", "combination", "normal", "sensitive"]),
@@ -474,6 +508,8 @@ export type Product = typeof products.$inferSelect;
 export type Campaign = typeof campaigns.$inferSelect;
 export type CampaignAssignment = typeof campaignAssignments.$inferSelect;
 export type Review = typeof reviews.$inferSelect;
+export type ReviewVote = typeof reviewVotes.$inferSelect;
+export type InsertReviewVote = z.infer<typeof insertReviewVoteSchema>;
 export type ProfileSetup = z.infer<typeof profileSetupSchema>;
 export type ShippingAddress = z.infer<typeof shippingAddressSchema>;
 export type ReviewSubmission = z.infer<typeof reviewSubmissionSchema>;

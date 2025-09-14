@@ -5,6 +5,7 @@ import {
   campaigns,
   campaignAssignments,
   reviews,
+  reviewVotes,
   communityPosts,
   communityComments,
   communityPostLikes,
@@ -19,6 +20,8 @@ import {
   type Campaign,
   type CampaignAssignment,
   type Review,
+  type ReviewVote,
+  type InsertReviewVote,
   type ProfileSetup,
   type ShippingAddress,
   type ReviewSubmission,
@@ -83,6 +86,12 @@ export interface IStorage {
   createReview(review: Omit<Review, 'id' | 'createdAt' | 'updatedAt'>): Promise<Review>;
   getReviews(): Promise<Review[]>;
   getReviewsByProduct(productId: string): Promise<Review[]>;
+  
+  // Review vote operations
+  createReviewVote(vote: Omit<ReviewVote, 'id' | 'createdAt'>): Promise<ReviewVote | null>;
+  deleteReviewVote(reviewId: string, userId: string): Promise<void>;
+  getReviewVote(reviewId: string, userId: string): Promise<ReviewVote | null>;
+  updateReviewHelpfulCount(reviewId: string, increment: number): Promise<void>;
   
   // Admin operations
   getCrewMembers(filters?: { country?: string; skinType?: string }): Promise<User[]>;
@@ -528,6 +537,102 @@ export class DatabaseStorage implements IStorage {
 
   async getReviewsByProduct(productId: string): Promise<Review[]> {
     return await db.select().from(reviews).where(eq(reviews.productId, productId));
+  }
+
+  // Review vote operations
+  async createReviewVote(vote: Omit<ReviewVote, 'id' | 'createdAt'>): Promise<ReviewVote | null> {
+    return await db.transaction(async (tx) => {
+      const [newVote] = await tx.insert(reviewVotes)
+        .values(vote)
+        .onConflictDoNothing({ 
+          target: [reviewVotes.reviewId, reviewVotes.userId] 
+        })
+        .returning();
+      
+      if (newVote) {
+        // Increment helpful count within the same transaction
+        await tx.update(reviews)
+          .set({ 
+            helpfulCount: sql`${reviews.helpfulCount} + 1`,
+            updatedAt: sql`NOW()`
+          })
+          .where(eq(reviews.id, vote.reviewId));
+        return newVote;
+      }
+      
+      // If conflict occurred, return the existing vote
+      const [existingVote] = await tx.select()
+        .from(reviewVotes)
+        .where(and(eq(reviewVotes.reviewId, vote.reviewId), eq(reviewVotes.userId, vote.userId)))
+        .limit(1);
+      
+      return existingVote || null;
+    });
+  }
+
+  async deleteReviewVote(reviewId: string, userId: string): Promise<void> {
+    await db.transaction(async (tx) => {
+      const deleted = await tx.delete(reviewVotes)
+        .where(and(eq(reviewVotes.reviewId, reviewId), eq(reviewVotes.userId, userId)))
+        .returning({ id: reviewVotes.id });
+      
+      // Only decrease helpfulCount if a vote was actually deleted
+      if (deleted.length > 0) {
+        await tx.update(reviews)
+          .set({ 
+            helpfulCount: sql`GREATEST(0, ${reviews.helpfulCount} - ${deleted.length})`,
+            updatedAt: sql`NOW()`
+          })
+          .where(eq(reviews.id, reviewId));
+      }
+    });
+  }
+
+  async getReviewVote(reviewId: string, userId: string): Promise<ReviewVote | null> {
+    const [vote] = await db.select()
+      .from(reviewVotes)
+      .where(and(eq(reviewVotes.reviewId, reviewId), eq(reviewVotes.userId, userId)))
+      .limit(1);
+    
+    return vote || null;
+  }
+
+  async updateReviewHelpfulCount(reviewId: string, increment: number): Promise<void> {
+    if (increment < 0) {
+      // When decrementing, ensure count doesn't go below 0
+      await db.update(reviews)
+        .set({ 
+          helpfulCount: sql`GREATEST(0, ${reviews.helpfulCount} + ${increment})`,
+          updatedAt: sql`NOW()`
+        })
+        .where(eq(reviews.id, reviewId));
+    } else {
+      // When incrementing, proceed normally
+      await db.update(reviews)
+        .set({ 
+          helpfulCount: sql`${reviews.helpfulCount} + ${increment}`,
+          updatedAt: sql`NOW()`
+        })
+        .where(eq(reviews.id, reviewId));
+    }
+  }
+
+  // Data integrity reconciliation helper
+  async reconcileReviewHelpfulCount(reviewId: string): Promise<number> {
+    const actualCount = await db.select({ count: sql<number>`count(*)` })
+      .from(reviewVotes)
+      .where(eq(reviewVotes.reviewId, reviewId));
+    
+    const actualCountValue = Number(actualCount[0]?.count) || 0;
+    
+    await db.update(reviews)
+      .set({ 
+        helpfulCount: actualCountValue,
+        updatedAt: sql`NOW()`
+      })
+      .where(eq(reviews.id, reviewId));
+    
+    return actualCountValue;
   }
 
   // Admin operations
