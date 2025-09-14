@@ -13,7 +13,7 @@ import LanguageToggle from "@/components/LanguageToggle";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "@/lib/i18n";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, getErrorMessage } from "@/lib/queryClient";
 import {
   Calendar,
   Users,
@@ -207,7 +207,7 @@ export default function CampaignDiscovery() {
     } catch (error: any) {
       toast({
         title: t('msg.applicationFailed.title', 'Application Failed'),
-        description: error.message || t('msg.applicationFailed.desc', 'Failed to submit application.'),
+        description: getErrorMessage(error, t),
         variant: "destructive",
       });
     }

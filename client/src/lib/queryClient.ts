@@ -1,10 +1,63 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
 
+// Enhanced error class to handle server messageKey responses
+export class ServerError extends Error {
+  messageKey?: string;
+  params?: Record<string, any>;
+  status: number;
+  
+  constructor(status: number, messageKey?: string, params?: Record<string, any>, fallbackMessage?: string) {
+    super(fallbackMessage || `Server error: ${status}`);
+    this.status = status;
+    this.messageKey = messageKey;
+    this.params = params;
+    this.name = 'ServerError';
+  }
+}
+
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
-    const text = (await res.text()) || res.statusText;
-    throw new Error(`${res.status}: ${text}`);
+    try {
+      const responseData = await res.json();
+      
+      // Check if server sent messageKey structure
+      if (responseData.messageKey) {
+        throw new ServerError(
+          res.status,
+          responseData.messageKey,
+          responseData.params || {},
+          responseData.message // fallback for compatibility
+        );
+      }
+      
+      // Fallback to old message structure
+      const message = responseData.message || responseData.error || res.statusText;
+      throw new ServerError(res.status, undefined, {}, message);
+    } catch (jsonError) {
+      // If response is not JSON, fall back to text
+      const text = await res.text() || res.statusText;
+      throw new ServerError(res.status, undefined, {}, text);
+    }
   }
+}
+
+// Helper function to get translated error message
+export function getErrorMessage(error: any, t: (key: string, params?: Record<string, any>, fallback?: string) => string): string {
+  if (error instanceof ServerError && error.messageKey) {
+    return t(error.messageKey, error.params, error.message);
+  }
+  
+  // Extract message from various error formats
+  if (error?.message) {
+    // Handle old format "status: message"
+    const match = error.message.match(/^\d+:\s*(.+)$/);
+    if (match) {
+      return match[1];
+    }
+    return error.message;
+  }
+  
+  return t('common.error', undefined, 'An error occurred');
 }
 
 export async function apiRequest(

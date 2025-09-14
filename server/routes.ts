@@ -98,7 +98,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(user);
     } catch (error) {
       console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
+      res.status(500).json({ messageKey: "server.error.fetchUser", params: {} });
     }
   });
 
@@ -116,7 +116,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(user);
     } catch (error) {
       console.error("Error updating profile:", error);
-      res.status(400).json({ message: "Failed to update profile" });
+      res.status(400).json({ messageKey: "server.error.updateProfile", params: {} });
     }
   });
 
@@ -132,7 +132,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(crewMembers);
     } catch (error) {
       console.error("Error fetching crew members:", error);
-      res.status(500).json({ message: "Failed to fetch crew members" });
+      res.status(500).json({ messageKey: "server.error.fetchCrewMembers", params: {} });
     }
   });
 
@@ -142,7 +142,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(products);
     } catch (error) {
       console.error("Error fetching products:", error);
-      res.status(500).json({ message: "Failed to fetch products" });
+      res.status(500).json({ messageKey: "server.error.fetchProducts", params: {} });
     }
   });
 
@@ -160,7 +160,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(product);
     } catch (error) {
       console.error("Error creating product:", error);
-      res.status(400).json({ message: "Failed to create product" });
+      res.status(400).json({ messageKey: "server.error.createProduct", params: {} });
     }
   });
 
@@ -181,7 +181,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(product);
     } catch (error) {
       console.error("Error updating product:", error);
-      res.status(400).json({ message: "Failed to update product" });
+      res.status(400).json({ messageKey: "server.error.updateProduct", params: {} });
     }
   });
 
@@ -193,16 +193,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const dependencies = await storage.checkProductDependencies(id);
       if (!dependencies.canDelete) {
         return res.status(400).json({ 
-          message: "Cannot delete product. It is being used in the following campaigns.", 
-          dependencies: dependencies.dependencies 
+          messageKey: "server.complex.cannotDeleteProduct", 
+          params: { dependencies: dependencies.dependencies } 
         });
       }
 
       await storage.deleteProduct(id);
-      res.json({ message: "Product deleted successfully" });
+      res.json({ messageKey: "server.success.deleteProduct", params: {} });
     } catch (error) {
       console.error("Error deleting product:", error);
-      res.status(400).json({ message: "Failed to delete product" });
+      res.status(400).json({ messageKey: "server.error.deleteProduct", params: {} });
     }
   });
 
@@ -230,7 +230,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(campaign);
     } catch (error) {
       console.error("Error creating campaign:", error);
-      res.status(400).json({ message: "Failed to create campaign" });
+      res.status(400).json({ messageKey: "server.error.createCampaign", params: {} });
     }
   });
 
@@ -239,7 +239,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { campaignId, userIds } = req.body;
       
       if (!campaignId || !Array.isArray(userIds)) {
-        return res.status(400).json({ message: "Campaign ID and user IDs are required" });
+        return res.status(400).json({ messageKey: "server.validation.campaignUserRequired", params: {} });
       }
 
       const assignments = [];
@@ -261,7 +261,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(assignments);
     } catch (error) {
       console.error("Error creating campaign assignments:", error);
-      res.status(400).json({ message: "Failed to create campaign assignments" });
+      res.status(400).json({ messageKey: "server.error.createCampaignAssignments", params: {} });
     }
   });
 
@@ -271,7 +271,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(reviews);
     } catch (error) {
       console.error("Error fetching submission results:", error);
-      res.status(500).json({ message: "Failed to fetch submission results" });
+      res.status(500).json({ messageKey: "server.error.fetchSubmissionResults", params: {} });
     }
   });
 
@@ -282,7 +282,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(metrics);
     } catch (error) {
       console.error("Error fetching campaign metrics:", error);
-      res.status(500).json({ message: "Failed to fetch campaign metrics" });
+      res.status(500).json({ messageKey: "server.error.fetchCampaignMetrics", params: {} });
     }
   });
 
@@ -305,7 +305,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(result);
     } catch (error) {
       console.error("Error fetching admin campaigns:", error);
-      res.status(500).json({ message: "Failed to fetch campaigns" });
+      res.status(500).json({ messageKey: "server.error.fetchCampaigns", params: {} });
     }
   });
 
@@ -340,7 +340,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Error creating QR code:", error);
-      res.status(400).json({ message: "Failed to create QR code" });
+      res.status(400).json({ messageKey: "server.error.createQRCode", params: {} });
     }
   });
 
@@ -363,7 +363,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(qrCodesWithUsage);
     } catch (error) {
       console.error("Error fetching QR codes:", error);
-      res.status(500).json({ message: "Failed to fetch QR codes" });
+      res.status(500).json({ messageKey: "server.error.fetchQRCodes", params: {} });
     }
   });
 
@@ -375,7 +375,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(validation);
     } catch (error) {
       console.error("Error validating QR code:", error);
-      res.status(400).json({ message: "Failed to validate QR code" });
+      res.status(400).json({ messageKey: "server.error.validateQRCode", params: {} });
     }
   });
 
@@ -387,7 +387,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(adminUsers);
     } catch (error) {
       console.error("Error fetching admin users:", error);
-      res.status(500).json({ message: "Failed to fetch admin users" });
+      res.status(500).json({ messageKey: "server.error.fetchAdminUsers", params: {} });
     }
   });
 
@@ -395,20 +395,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { userId } = req.params;
       if (!userId) {
-        return res.status(400).json({ message: "User ID is required" });
+        return res.status(400).json({ messageKey: "server.validation.userIdRequired", params: {} });
       }
 
       // Check if the target user exists
       const targetUser = await storage.getUser(userId);
       if (!targetUser) {
-        return res.status(404).json({ message: "User not found" });
+        return res.status(404).json({ messageKey: "server.auth.userNotFound", params: {} });
       }
 
       const updatedUser = await storage.grantAdminPermission(userId);
       res.json(updatedUser);
     } catch (error) {
       console.error("Error granting admin permission:", error);
-      res.status(500).json({ message: "Failed to grant admin permission" });
+      res.status(500).json({ messageKey: "server.error.grantAdminPermission", params: {} });
     }
   });
 
@@ -416,25 +416,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { userId } = req.params;
       if (!userId) {
-        return res.status(400).json({ message: "User ID is required" });
+        return res.status(400).json({ messageKey: "server.validation.userIdRequired", params: {} });
       }
 
       // Prevent self-revocation
       if (userId === req.adminUser.id) {
-        return res.status(400).json({ message: "Cannot revoke your own admin permissions" });
+        return res.status(400).json({ messageKey: "server.auth.cannotRevokeSelf", params: {} });
       }
 
       // Check if the target user exists
       const targetUser = await storage.getUser(userId);
       if (!targetUser) {
-        return res.status(404).json({ message: "User not found" });
+        return res.status(404).json({ messageKey: "server.auth.userNotFound", params: {} });
       }
 
       const updatedUser = await storage.revokeAdminPermission(userId);
       res.json(updatedUser);
     } catch (error) {
       console.error("Error revoking admin permission:", error);
-      res.status(500).json({ message: "Failed to revoke admin permission" });
+      res.status(500).json({ messageKey: "server.error.revokeAdminPermission", params: {} });
     }
   });
 
@@ -442,14 +442,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { q: query } = req.query;
       if (!query || typeof query !== 'string') {
-        return res.status(400).json({ message: "Search query is required" });
+        return res.status(400).json({ messageKey: "server.validation.searchQueryRequired", params: {} });
       }
 
       const users = await storage.searchUsers(query);
       res.json(users);
     } catch (error) {
       console.error("Error searching users:", error);
-      res.status(500).json({ message: "Failed to search users" });
+      res.status(500).json({ messageKey: "server.error.searchUsers", params: {} });
     }
   });
 
@@ -459,7 +459,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(metrics);
     } catch (error) {
       console.error("Error fetching reports metrics:", error);
-      res.status(500).json({ message: "Failed to fetch reports metrics" });
+      res.status(500).json({ messageKey: "server.error.fetchReportsMetrics", params: {} });
     }
   });
 
@@ -469,7 +469,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { format, ...filters } = req.query;
 
       if (!['campaigns', 'crew', 'reviews', 'shipping'].includes(type)) {
-        return res.status(400).json({ message: "Invalid report type" });
+        return res.status(400).json({ messageKey: "server.validation.invalidReportType", params: {} });
       }
 
       const data = await storage.getReportsData(type as any, filters);
@@ -488,7 +488,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     } catch (error) {
       console.error(`Error fetching ${req.params.type} report:`, error);
-      res.status(500).json({ message: "Failed to fetch report data" });
+      res.status(500).json({ messageKey: "server.error.fetchReportData", params: {} });
     }
   });
 
@@ -497,7 +497,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { qrCodeId, ipAddress, userAgent } = req.body;
       
       if (!qrCodeId) {
-        return res.status(400).json({ message: "QR code ID is required" });
+        return res.status(400).json({ messageKey: "server.validation.qrCodeIdRequired", params: {} });
       }
 
       const usage = await storage.createQRCodeUsage({
@@ -512,7 +512,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(usage);
     } catch (error) {
       console.error("Error tracking QR code usage:", error);
-      res.status(400).json({ message: "Failed to track QR code usage" });
+      res.status(400).json({ messageKey: "server.error.trackQRCodeUsage", params: {} });
     }
   });
 
@@ -523,7 +523,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const qrCode = await storage.getQRCodeByCode(code);
       
       if (!qrCode) {
-        return res.status(404).json({ message: "QR code not found" });
+        return res.status(404).json({ messageKey: "server.auth.qrCodeNotFound", params: {} });
       }
 
       // Return only public information
@@ -539,7 +539,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Error fetching QR code:", error);
-      res.status(500).json({ message: "Failed to fetch QR code" });
+      res.status(500).json({ messageKey: "server.error.fetchQRCode", params: {} });
     }
   });
 
@@ -592,7 +592,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(assignmentsDTO);
     } catch (error) {
       console.error("Error fetching user campaigns:", error);
-      res.status(500).json({ message: "Failed to fetch campaigns" });
+      res.status(500).json({ messageKey: "server.error.fetchCampaigns", params: {} });
     }
   });
 
@@ -602,20 +602,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { assignmentId } = req.body;
 
       if (!assignmentId) {
-        return res.status(400).json({ message: "Assignment ID is required" });
+        return res.status(400).json({ messageKey: "server.validation.assignmentIdRequired", params: {} });
       }
 
       // Verify assignment ownership
       const isOwner = await storage.verifyAssignmentOwnership(assignmentId, userId);
       if (!isOwner) {
-        return res.status(403).json({ message: "Unauthorized: Assignment does not belong to user" });
+        return res.status(403).json({ messageKey: "server.auth.unauthorized", params: {} });
       }
 
       const assignment = await storage.updateCampaignAssignmentStatus(assignmentId, 'accepted');
       res.json(assignment);
     } catch (error) {
       console.error("Error accepting campaign:", error);
-      res.status(400).json({ message: "Failed to accept campaign" });
+      res.status(400).json({ messageKey: "server.error.acceptCampaign", params: {} });
     }
   });
 
@@ -626,20 +626,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const shippingData = shippingAddressSchema.parse(req.body.address);
 
       if (!assignmentId) {
-        return res.status(400).json({ message: "Assignment ID is required" });
+        return res.status(400).json({ messageKey: "server.validation.assignmentIdRequired", params: {} });
       }
 
       // Verify assignment ownership
       const isOwner = await storage.verifyAssignmentOwnership(assignmentId, userId);
       if (!isOwner) {
-        return res.status(403).json({ message: "Unauthorized: Assignment does not belong to user" });
+        return res.status(403).json({ messageKey: "server.auth.unauthorized", params: {} });
       }
 
       const assignment = await storage.updateShippingAddress(assignmentId, shippingData);
       res.json(assignment);
     } catch (error) {
       console.error("Error updating shipping address:", error);
-      res.status(400).json({ message: "Failed to update shipping address" });
+      res.status(400).json({ messageKey: "server.error.updateShippingAddress", params: {} });
     }
   });
 
@@ -650,13 +650,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const review = reviewSubmissionSchema.parse(reviewData);
 
       if (!assignmentId || !productId) {
-        return res.status(400).json({ message: "Assignment ID and Product ID are required" });
+        return res.status(400).json({ messageKey: "server.validation.assignmentProductRequired", params: {} });
       }
 
       // Verify assignment ownership
       const isOwner = await storage.verifyAssignmentOwnership(assignmentId, userId);
       if (!isOwner) {
-        return res.status(403).json({ message: "Unauthorized: Assignment does not belong to user" });
+        return res.status(403).json({ messageKey: "server.auth.unauthorized", params: {} });
       }
 
       const submittedReview = await storage.createReview({
@@ -673,7 +673,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(submittedReview);
     } catch (error) {
       console.error("Error submitting review:", error);
-      res.status(400).json({ message: "Failed to submit review" });
+      res.status(400).json({ messageKey: "server.error.submitReview", params: {} });
     }
   });
 
@@ -692,7 +692,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(status);
     } catch (error) {
       console.error("Error fetching gamification status:", error);
-      res.status(500).json({ message: "Failed to fetch gamification status" });
+      res.status(500).json({ messageKey: "server.error.fetchGamificationStatus", params: {} });
     }
   });
 
@@ -703,7 +703,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(leaderboard);
     } catch (error) {
       console.error("Error fetching leaderboard:", error);
-      res.status(500).json({ message: "Failed to fetch leaderboard" });
+      res.status(500).json({ messageKey: "server.error.fetchLeaderboard", params: {} });
     }
   });
 
@@ -720,7 +720,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(posts);
     } catch (error) {
       console.error("Error fetching community posts:", error);
-      res.status(500).json({ message: "Failed to fetch community posts" });
+      res.status(500).json({ messageKey: "server.error.fetchCommunityPosts", params: {} });
     }
   });
 
@@ -740,7 +740,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(post);
     } catch (error) {
       console.error("Error creating community post:", error);
-      res.status(400).json({ message: "Failed to create post" });
+      res.status(400).json({ messageKey: "server.error.createPost", params: {} });
     }
   });
 
@@ -752,7 +752,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(comments);
     } catch (error) {
       console.error("Error fetching comments:", error);
-      res.status(500).json({ message: "Failed to fetch comments" });
+      res.status(500).json({ messageKey: "server.error.fetchComments", params: {} });
     }
   });
 
@@ -774,7 +774,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(comment);
     } catch (error) {
       console.error("Error creating comment:", error);
-      res.status(400).json({ message: "Failed to create comment" });
+      res.status(400).json({ messageKey: "server.error.createComment", params: {} });
     }
   });
 
@@ -796,7 +796,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(result);
     } catch (error) {
       console.error("Error toggling post like:", error);
-      res.status(500).json({ message: "Failed to toggle like" });
+      res.status(500).json({ messageKey: "server.error.togglePostLike", params: {} });
     }
   });
 
@@ -818,7 +818,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(result);
     } catch (error) {
       console.error("Error toggling comment like:", error);
-      res.status(500).json({ message: "Failed to toggle like" });
+      res.status(500).json({ messageKey: "server.error.togglePostLike", params: {} });
     }
   });
 
@@ -900,7 +900,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(validatedResponse);
     } catch (error) {
       console.error("Error fetching campaigns:", error);
-      res.status(500).json({ message: "Failed to fetch campaigns" });
+      res.status(500).json({ messageKey: "server.error.fetchCampaigns", params: {} });
     }
   });
 
@@ -909,7 +909,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { id } = req.params;
       
       if (!id) {
-        return res.status(400).json({ message: "Campaign ID is required" });
+        return res.status(400).json({ messageKey: "server.validation.campaignIdRequired", params: {} });
       }
       
       // Get detailed campaign information with product details
@@ -917,7 +917,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const campaign = campaigns.find(c => c.id === id);
       
       if (!campaign) {
-        return res.status(404).json({ message: "Campaign not found" });
+        return res.status(404).json({ messageKey: "server.auth.campaignNotFound", params: {} });
       }
       
       // Check if campaign application window is open
@@ -955,7 +955,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(campaignDTO);
     } catch (error) {
       console.error("Error fetching campaign details:", error);
-      res.status(500).json({ message: "Failed to fetch campaign details" });
+      res.status(500).json({ messageKey: "server.error.fetchCampaignDetails", params: {} });
     }
   });
 
@@ -965,7 +965,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       
       if (!campaignId) {
-        return res.status(400).json({ message: "Campaign ID is required" });
+        return res.status(400).json({ messageKey: "server.validation.campaignIdRequired", params: {} });
       }
       
       // Apply to campaign (this handles validation, slot management, and duplicate prevention)
@@ -975,7 +975,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await gamificationService.awardPoints(userId, "APPLICATION_SUBMITTED", campaignId, "campaign_apply");
       
       res.json({
-        message: "Successfully applied to campaign",
+        messageKey: "server.success.appliedToCampaign",
         assignment,
       });
     } catch (error) {
@@ -984,20 +984,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Handle specific error cases
       if (error instanceof Error) {
         if (error.message.includes("already applied")) {
-          return res.status(409).json({ message: "You have already applied to this campaign" });
+          return res.status(409).json({ messageKey: "server.complex.duplicateApplication", params: {} });
         }
         if (error.message.includes("No remaining slots")) {
-          return res.status(409).json({ message: "This campaign is fully booked" });
+          return res.status(409).json({ messageKey: "server.complex.campaignFull", params: {} });
         }
         if (error.message.includes("Application window")) {
-          return res.status(409).json({ message: "Application window is not currently open" });
+          return res.status(409).json({ messageKey: "server.complex.applicationClosed", params: {} });
         }
         if (error.message.includes("not found")) {
-          return res.status(404).json({ message: "Campaign not found" });
+          return res.status(404).json({ messageKey: "server.auth.campaignNotFound", params: {} });
         }
       }
       
-      res.status(400).json({ message: "Failed to apply to campaign" });
+      res.status(400).json({ messageKey: "server.error.applyToCampaign", params: {} });
     }
   });
 
@@ -1008,7 +1008,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(brands);
     } catch (error) {
       console.error("Error fetching brands:", error);
-      res.status(500).json({ message: "Failed to fetch brands" });
+      res.status(500).json({ messageKey: "server.error.fetchBrands", params: {} });
     }
   });
 
@@ -1019,7 +1019,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(brands);
     } catch (error) {
       console.error("Error fetching brands for admin:", error);
-      res.status(500).json({ message: "Failed to fetch brands" });
+      res.status(500).json({ messageKey: "server.error.fetchBrands", params: {} });
     }
   });
 
@@ -1038,7 +1038,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(brand);
     } catch (error) {
       console.error("Error creating brand:", error);
-      res.status(400).json({ message: "Failed to create brand" });
+      res.status(400).json({ messageKey: "server.error.createBrand", params: {} });
     }
   });
 
@@ -1059,7 +1059,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(brand);
     } catch (error) {
       console.error("Error updating brand:", error);
-      res.status(400).json({ message: "Failed to update brand" });
+      res.status(400).json({ messageKey: "server.error.updateBrand", params: {} });
     }
   });
 
@@ -1073,16 +1073,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (brandProducts.length > 0) {
         return res.status(400).json({ 
-          message: "Cannot delete brand. It is being used by the following products.", 
-          dependencies: brandProducts.map(p => ({ id: p.id, name: p.name }))
+          messageKey: "server.complex.cannotDeleteBrand", 
+          params: { dependencies: brandProducts.map(p => ({ id: p.id, name: p.name })) }
         });
       }
 
       await storage.deleteBrand(id);
-      res.json({ message: "Brand deleted successfully" });
+      res.json({ messageKey: "server.success.deleteBrand", params: {} });
     } catch (error) {
       console.error("Error deleting brand:", error);
-      res.status(400).json({ message: "Failed to delete brand" });
+      res.status(400).json({ messageKey: "server.error.deleteBrand", params: {} });
     }
   });
 
@@ -1116,7 +1116,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ uploadURL });
     } catch (error) {
       console.error("Error getting upload URL:", error);
-      res.status(500).json({ error: "Failed to get upload URL" });
+      res.status(500).json({ messageKey: "server.error.getUploadUrl", params: {} });
     }
   });
 
@@ -1139,7 +1139,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(200).json({ objectPath });
     } catch (error) {
       console.error("Error setting photo ACL:", error);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ messageKey: "server.error.internalError", params: {} });
     }
   });
 

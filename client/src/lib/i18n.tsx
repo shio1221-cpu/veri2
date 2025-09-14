@@ -5,7 +5,7 @@ export type Language = 'en' | 'ko';
 interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
-  t: (key: string, fallback?: string) => string;
+  t: (key: string, params?: Record<string, any>, fallback?: string) => string;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
@@ -407,10 +407,23 @@ const enDict = {
   'admin.tabs.admins': 'Admin Management',
   'admin.crew.title': 'Crew Management',
   'admin.crew.subtitle': 'Manage crew members and their assignments',
-  'admin.crew.filters.country': 'Filter by Country',
-  'admin.crew.filters.skinType': 'Filter by Skin Type',
-  'admin.crew.filters.allCountries': 'All Countries',
-  'admin.crew.filters.allSkinTypes': 'All Skin Types',
+  'admin.filters.allCountries': 'All Countries',
+  'admin.filters.allSkinTypes': 'All Skin Types',
+  'admin.placeholders.selectReportType': 'Select report type',
+  'admin.placeholders.allStatuses': 'All statuses',
+  'admin.placeholders.optionalDescription': 'Optional description for this QR code',
+  'admin.placeholders.leaveEmptyUnlimited': 'Leave empty for unlimited',
+  'admin.status.active': 'Active',
+  'admin.status.inactive': 'Inactive',
+  'admin.status.unknown': 'Unknown',
+  'admin.text.noDescription': 'No description available',
+  'admin.text.noDetailedReview': 'No detailed review provided',
+  'admin.text.none': 'None',
+  'admin.buttons.downloading': 'Downloading...',
+  'admin.buttons.downloadCsv': 'Download CSV',
+  'admin.buttons.update': 'Update',
+  'admin.buttons.create': 'Create',
+  'admin.qr.generatedTitle': 'Generated QR Code',
   'admin.assignments.title': 'Manual Campaign Assignment',
   'admin.assignments.subtitle': 'Select products and assign them to suitable crew members',
   'admin.assignments.selectProduct': 'Select Product',
@@ -569,6 +582,79 @@ const enDict = {
   'msg.adminRevokeFailed.desc': 'Failed to revoke admin permissions.',
   'msg.searchFailed.title': 'Search Failed',
   'msg.searchFailed.desc': 'Failed to search users.',
+  
+  // Server API Error Messages
+  'server.error.fetchUser': 'Failed to fetch user',
+  'server.error.updateProfile': 'Failed to update profile',
+  'server.error.fetchCrewMembers': 'Failed to fetch crew members',
+  'server.error.fetchProducts': 'Failed to fetch products',
+  'server.error.createProduct': 'Failed to create product',
+  'server.error.updateProduct': 'Failed to update product',
+  'server.error.deleteProduct': 'Failed to delete product',
+  'server.error.createCampaign': 'Failed to create campaign',
+  'server.error.createCampaignAssignments': 'Failed to create campaign assignments',
+  'server.error.fetchSubmissionResults': 'Failed to fetch submission results',
+  'server.error.fetchCampaignMetrics': 'Failed to fetch campaign metrics',
+  'server.error.fetchCampaigns': 'Failed to fetch campaigns',
+  'server.error.createQRCode': 'Failed to create QR code',
+  'server.error.fetchQRCodes': 'Failed to fetch QR codes',
+  'server.error.validateQRCode': 'Failed to validate QR code',
+  'server.error.fetchAdminUsers': 'Failed to fetch admin users',
+  'server.error.grantAdminPermission': 'Failed to grant admin permission',
+  'server.error.revokeAdminPermission': 'Failed to revoke admin permission',
+  'server.error.searchUsers': 'Failed to search users',
+  'server.error.fetchReportsMetrics': 'Failed to fetch reports metrics',
+  'server.error.fetchReportData': 'Failed to fetch report data',
+  'server.error.trackQRCodeUsage': 'Failed to track QR code usage',
+  'server.error.fetchQRCode': 'Failed to fetch QR code',
+  'server.error.acceptCampaign': 'Failed to accept campaign',
+  'server.error.updateShippingAddress': 'Failed to update shipping address',
+  'server.error.submitReview': 'Failed to submit review',
+  'server.error.fetchGamificationStatus': 'Failed to fetch gamification status',
+  'server.error.fetchLeaderboard': 'Failed to fetch leaderboard',
+  'server.error.fetchCommunityPosts': 'Failed to fetch community posts',
+  'server.error.createPost': 'Failed to create post',
+  'server.error.fetchComments': 'Failed to fetch comments',
+  'server.error.createComment': 'Failed to create comment',
+  'server.error.togglePostLike': 'Failed to toggle post like',
+  'server.error.toggleCommentLike': 'Failed to toggle comment like',
+  'server.error.fetchCampaignDetails': 'Failed to fetch campaign details',
+  'server.error.applyToCampaign': 'Failed to apply to campaign',
+  'server.error.fetchBrands': 'Failed to fetch brands',
+  'server.error.createBrand': 'Failed to create brand',
+  'server.error.updateBrand': 'Failed to update brand',
+  'server.error.deleteBrand': 'Failed to delete brand',
+  'server.error.getUploadUrl': 'Failed to get upload URL',
+  'server.error.internalError': 'Internal server error',
+  
+  // Server API Success Messages
+  'server.success.deleteProduct': 'Product deleted successfully',
+  'server.success.deleteBrand': 'Brand deleted successfully',
+  'server.success.appliedToCampaign': 'Successfully applied to campaign',
+  
+  // Server API Validation Messages
+  'server.validation.campaignUserRequired': 'Campaign ID and user IDs are required',
+  'server.validation.assignmentIdRequired': 'Assignment ID is required',
+  'server.validation.userIdRequired': 'User ID is required',
+  'server.validation.searchQueryRequired': 'Search query is required',
+  'server.validation.qrCodeIdRequired': 'QR code ID is required',
+  'server.validation.assignmentProductRequired': 'Assignment ID and Product ID are required',
+  'server.validation.campaignIdRequired': 'Campaign ID is required',
+  'server.validation.invalidReportType': 'Invalid report type',
+  
+  // Server API Authorization Messages
+  'server.auth.unauthorized': 'Unauthorized: Assignment does not belong to user',
+  'server.auth.cannotRevokeSelf': 'Cannot revoke your own admin permissions',
+  'server.auth.userNotFound': 'User not found',
+  'server.auth.qrCodeNotFound': 'QR code not found',
+  'server.auth.campaignNotFound': 'Campaign not found',
+  
+  // Server API Complex Messages with Parameters
+  'server.complex.cannotDeleteProduct': 'Cannot delete product. It is being used in the following campaigns.',
+  'server.complex.cannotDeleteBrand': 'Cannot delete brand. It is being used by the following products.',
+  'server.complex.duplicateApplication': 'You have already applied to this campaign',
+  'server.complex.campaignFull': 'This campaign is fully booked',
+  'server.complex.applicationClosed': 'Application window is not currently open',
 };
 
 // Language dictionaries - Korean
@@ -1023,10 +1109,23 @@ const koDict = {
   'admin.admins.alreadyAdmin': '이미 관리자',
   'admin.admins.grantAdmin': '관리자 권한 부여',
   'admin.admins.revokeAdmin': '관리자 권한 취소',
-  'admin.general.noDescription': '설명이 없습니다',
-  'admin.general.unknown': '알 수 없음',
-  'admin.general.active': '활성',
-  'admin.general.inactive': '비활성',
+  'admin.filters.allCountries': '모든 국가',
+  'admin.filters.allSkinTypes': '모든 피부 타입',
+  'admin.placeholders.selectReportType': '리포트 유형 선택',
+  'admin.placeholders.allStatuses': '모든 상태',
+  'admin.placeholders.optionalDescription': 'QR 코드에 대한 선택적 설명',
+  'admin.placeholders.leaveEmptyUnlimited': '무제한으로 하려면 비워두세요',
+  'admin.status.active': '활성',
+  'admin.status.inactive': '비활성',
+  'admin.status.unknown': '알 수 없음',
+  'admin.text.noDescription': '설명이 없습니다',
+  'admin.text.noDetailedReview': '상세 리뷰가 제공되지 않았습니다',
+  'admin.text.none': '없음',
+  'admin.buttons.downloading': '다운로드 중...',
+  'admin.buttons.downloadCsv': 'CSV 다운로드',
+  'admin.buttons.update': '업데이트',
+  'admin.buttons.create': '생성',
+  'admin.qr.generatedTitle': '생성된 QR 코드',
 
   // Brand Management
   'brand.title': '브랜드 관리',
@@ -1132,6 +1231,79 @@ const koDict = {
   'msg.adminRevokeFailed.desc': '관리자 권한 취소에 실패했습니다.',
   'msg.searchFailed.title': '검색 실패',
   'msg.searchFailed.desc': '사용자 검색에 실패했습니다.',
+  
+  // Server API Error Messages
+  'server.error.fetchUser': '사용자 정보를 가져오는데 실패했습니다',
+  'server.error.updateProfile': '프로필 업데이트에 실패했습니다',
+  'server.error.fetchCrewMembers': '크루 멤버 정보를 가져오는데 실패했습니다',
+  'server.error.fetchProducts': '제품 정보를 가져오는데 실패했습니다',
+  'server.error.createProduct': '제품 생성에 실패했습니다',
+  'server.error.updateProduct': '제품 업데이트에 실패했습니다',
+  'server.error.deleteProduct': '제품 삭제에 실패했습니다',
+  'server.error.createCampaign': '캠페인 생성에 실패했습니다',
+  'server.error.createCampaignAssignments': '캠페인 배정 생성에 실패했습니다',
+  'server.error.fetchSubmissionResults': '제출 결과를 가져오는데 실패했습니다',
+  'server.error.fetchCampaignMetrics': '캠페인 지표를 가져오는데 실패했습니다',
+  'server.error.fetchCampaigns': '캠페인 정보를 가져오는데 실패했습니다',
+  'server.error.createQRCode': 'QR 코드 생성에 실패했습니다',
+  'server.error.fetchQRCodes': 'QR 코드 정보를 가져오는데 실패했습니다',
+  'server.error.validateQRCode': 'QR 코드 검증에 실패했습니다',
+  'server.error.fetchAdminUsers': '관리자 사용자 정보를 가져오는데 실패했습니다',
+  'server.error.grantAdminPermission': '관리자 권한 부여에 실패했습니다',
+  'server.error.revokeAdminPermission': '관리자 권한 취소에 실패했습니다',
+  'server.error.searchUsers': '사용자 검색에 실패했습니다',
+  'server.error.fetchReportsMetrics': '리포트 지표를 가져오는데 실패했습니다',
+  'server.error.fetchReportData': '리포트 데이터를 가져오는데 실패했습니다',
+  'server.error.trackQRCodeUsage': 'QR 코드 사용 추적에 실패했습니다',
+  'server.error.fetchQRCode': 'QR 코드 정보를 가져오는데 실패했습니다',
+  'server.error.acceptCampaign': '캠페인 수락에 실패했습니다',
+  'server.error.updateShippingAddress': '배송 주소 업데이트에 실패했습니다',
+  'server.error.submitReview': '리뷰 제출에 실패했습니다',
+  'server.error.fetchGamificationStatus': '게임화 상태를 가져오는데 실패했습니다',
+  'server.error.fetchLeaderboard': '리더보드를 가져오는데 실패했습니다',
+  'server.error.fetchCommunityPosts': '커뮤니티 게시글을 가져오는데 실패했습니다',
+  'server.error.createPost': '게시글 작성에 실패했습니다',
+  'server.error.fetchComments': '댓글을 가져오는데 실패했습니다',
+  'server.error.createComment': '댓글 작성에 실패했습니다',
+  'server.error.togglePostLike': '게시글 좋아요 처리에 실패했습니다',
+  'server.error.toggleCommentLike': '댓글 좋아요 처리에 실패했습니다',
+  'server.error.fetchCampaignDetails': '캠페인 상세 정보를 가져오는데 실패했습니다',
+  'server.error.applyToCampaign': '캠페인 지원에 실패했습니다',
+  'server.error.fetchBrands': '브랜드 정보를 가져오는데 실패했습니다',
+  'server.error.createBrand': '브랜드 생성에 실패했습니다',
+  'server.error.updateBrand': '브랜드 업데이트에 실패했습니다',
+  'server.error.deleteBrand': '브랜드 삭제에 실패했습니다',
+  'server.error.getUploadUrl': '업로드 URL을 가져오는데 실패했습니다',
+  'server.error.internalError': '내부 서버 오류',
+  
+  // Server API Success Messages
+  'server.success.deleteProduct': '제품이 성공적으로 삭제되었습니다',
+  'server.success.deleteBrand': '브랜드가 성공적으로 삭제되었습니다',
+  'server.success.appliedToCampaign': '캠페인에 성공적으로 지원되었습니다',
+  
+  // Server API Validation Messages
+  'server.validation.campaignUserRequired': '캠페인 ID와 사용자 ID가 필요합니다',
+  'server.validation.assignmentIdRequired': '배정 ID가 필요합니다',
+  'server.validation.userIdRequired': '사용자 ID가 필요합니다',
+  'server.validation.searchQueryRequired': '검색어가 필요합니다',
+  'server.validation.qrCodeIdRequired': 'QR 코드 ID가 필요합니다',
+  'server.validation.assignmentProductRequired': '배정 ID와 제품 ID가 필요합니다',
+  'server.validation.campaignIdRequired': '캠페인 ID가 필요합니다',
+  'server.validation.invalidReportType': '잘못된 리포트 유형입니다',
+  
+  // Server API Authorization Messages
+  'server.auth.unauthorized': '권한 없음: 배정이 사용자에게 속하지 않습니다',
+  'server.auth.cannotRevokeSelf': '자신의 관리자 권한은 취소할 수 없습니다',
+  'server.auth.userNotFound': '사용자를 찾을 수 없습니다',
+  'server.auth.qrCodeNotFound': 'QR 코드를 찾을 수 없습니다',
+  'server.auth.campaignNotFound': '캠페인을 찾을 수 없습니다',
+  
+  // Server API Complex Messages with Parameters
+  'server.complex.cannotDeleteProduct': '제품을 삭제할 수 없습니다. 다음 캠페인에서 사용 중입니다.',
+  'server.complex.cannotDeleteBrand': '브랜드를 삭제할 수 없습니다. 다음 제품에서 사용 중입니다.',
+  'server.complex.duplicateApplication': '이미 이 캠페인에 지원하셨습니다',
+  'server.complex.campaignFull': '이 캠페인은 모집이 완료되었습니다',
+  'server.complex.applicationClosed': '현재 지원 기간이 아닙니다',
 };
 
 const dictionaries = {
@@ -1153,9 +1325,17 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
     document.documentElement.lang = lang;
   };
 
-  const t = (key: string, fallback?: string): string => {
+  // Template formatter for parameter interpolation
+  const formatTemplate = (template: string, params: Record<string, any> = {}): string => {
+    return template.replace(/\{\{(\w+)\}\}/g, (match, paramName) => {
+      return params[paramName] !== undefined ? String(params[paramName]) : match;
+    });
+  };
+
+  const t = (key: string, params?: Record<string, any>, fallback?: string): string => {
     const dict = dictionaries[language];
-    return dict[key as keyof typeof dict] || fallback || key;
+    const template = dict[key as keyof typeof dict] || fallback || key;
+    return params ? formatTemplate(template, params) : template;
   };
 
   // Set initial document language
