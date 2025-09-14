@@ -5,9 +5,24 @@ export { ReviewSubmissionsChart } from './ReviewSubmissionsChart';
 export { RatingDistributionChart } from './RatingDistributionChart';
 export { CampaignCreationChart } from './CampaignCreationChart';
 
+// Basic Reusable Chart Components
+export { BasicLineChart } from './BasicLineChart';
+export { BasicPieChart } from './BasicPieChart';
+export { BasicBarChart } from './BasicBarChart';
+
+// Enhanced Chart Container
+export { EnhancedChartContainer } from './EnhancedChartContainer';
+
 // Re-export all chart components for convenience
 export * from './UserGrowthChart';
 export * from './CampaignStatusChart'; 
 export * from './ReviewSubmissionsChart';
 export * from './RatingDistributionChart';
 export * from './CampaignCreationChart';
+export * from './BasicLineChart';
+export * from './BasicPieChart';
+export * from './BasicBarChart';
+export * from './EnhancedChartContainer';
+
+// Chart utilities
+export * from '@/lib/chartUtils';
