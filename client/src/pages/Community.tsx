@@ -15,7 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "@/lib/i18n";
 import LanguageToggle from "@/components/LanguageToggle";
 import { Link, useLocation } from "wouter";
-import { Home, LogOut, Plus, Loader2, Send, MessageCircle, ArrowRight, MessageSquare, Reply } from "lucide-react";
+import { Home, LogOut, Plus, Loader2, Send, MessageCircle, ArrowRight, MessageSquare, Reply, Heart } from "lucide-react";
 import logoImage from "@assets/11_1757763754936.png";
 
 interface CommunityPost {
@@ -93,13 +93,13 @@ export default function Community() {
   });
 
   const categories = [
-    { value: "all", label: "All Posts", icon: "fas fa-th-large" },
-    { value: "general", label: "General Discussion", icon: "fas fa-comments" },
-    { value: "product-reviews", label: "Product Reviews", icon: "fas fa-star" },
-    { value: "skincare-tips", label: "Skincare Tips", icon: "fas fa-lightbulb" },
-    { value: "ingredients", label: "Ingredients", icon: "fas fa-leaf" },
-    { value: "beginner-tips", label: "Beginner Tips", icon: "fas fa-graduation-cap" },
-    { value: "troubleshooting", label: "Troubleshooting", icon: "fas fa-question-circle" }
+    { value: "all", label: "All Posts" },
+    { value: "general", label: "General Discussion" },
+    { value: "product-reviews", label: "Product Reviews" },
+    { value: "skincare-tips", label: "Skincare Tips" },
+    { value: "ingredients", label: "Ingredients" },
+    { value: "beginner-tips", label: "Beginner Tips" },
+    { value: "troubleshooting", label: "Troubleshooting" }
   ];
 
   const createPostMutation = useMutation({
@@ -423,7 +423,6 @@ export default function Community() {
                         </div>
                       </div>
                       <Badge variant="outline">
-                        <i className={`${categories.find(c => c.value === post.category)?.icon} mr-1`}></i>
                         {categories.find(c => c.value === post.category)?.label}
                       </Badge>
                     </div>
@@ -456,7 +455,7 @@ export default function Community() {
                           disabled={togglePostLikeMutation.isPending}
                           data-testid={`like-post-${post.id}`}
                         >
-                          <i className={`${post.isLiked ? "fas" : "far"} fa-heart`}></i>
+                          <Heart className={`h-4 w-4 ${post.isLiked ? "fill-red-600 text-red-600" : "text-muted-foreground"}`} />
                           <span>{post.likes}</span>
                         </button>
                         <button 
@@ -610,7 +609,7 @@ export default function Community() {
                             disabled={toggleCommentLikeMutation.isPending}
                             data-testid={`like-comment-${comment.id}`}
                           >
-                            <i className={`${comment.isLiked ? "fas" : "far"} fa-heart`}></i>
+                            <Heart className={`h-3 w-3 ${comment.isLiked ? "fill-red-600 text-red-600" : "text-muted-foreground"}`} />
                             <span>{comment.likes}</span>
                           </button>
                         </div>

@@ -666,7 +666,7 @@ export const achievements = pgTable("achievements", {
   key: varchar("key").unique().notNull(), // first_review, social_butterfly, streak_master, etc.
   name: varchar("name").notNull(),
   description: text("description").notNull(),
-  icon: varchar("icon").notNull(), // FontAwesome icon class
+  icon: varchar("icon").notNull(), // Icon identifier
   color: varchar("color").default("#3b82f6"), // badge color
   points: integer("points").default(0), // points awarded for earning this achievement
   category: varchar("category").notNull(), // engagement, milestone, social, streak

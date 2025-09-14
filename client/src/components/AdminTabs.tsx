@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QrCode, Download, Copy, Eye, Users, TrendingUp, FileText, BarChart3, Calendar, Filter, Plus, Package, Loader2, Send } from "lucide-react";
+import { QrCode, Download, Copy, Eye, Users, TrendingUp, FileText, BarChart3, Calendar, Filter, Plus, Package, Loader2, Send, Star } from "lucide-react";
 import type { User, Product, Review, QRCodeGeneration } from "@shared/schema";
 
 export default function AdminTabs() {
@@ -672,10 +672,10 @@ export default function AdminTabs() {
                       <div className="text-right">
                         <div className="flex items-center mb-1">
                           {[...Array(5)].map((_, i) => (
-                            <i 
+                            <Star 
                               key={i}
-                              className={`fas fa-star text-sm ${
-                                i < review.overallRating ? "text-yellow-400" : "text-gray-300"
+                              className={`h-4 w-4 ${
+                                i < review.overallRating ? "text-yellow-400 fill-yellow-400" : "text-gray-300"
                               }`}
                               data-testid={`star-${review.id}-${i}`}
                             />
