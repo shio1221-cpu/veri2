@@ -67,6 +67,7 @@ Preferred communication style: Simple, everyday language.
 2. **Admin Functions**: Crew management, product registration, manual campaign assignment
 3. **Crew Functions**: Campaign participation, shipping confirmation, review submission
 4. **Review System**: Multi-step review process with ratings, photos, and detailed feedback
+5. **Rewards Integration**: All gamification and rewards functionality consolidated into CrewDashboard for simplified UX
 
 ## External Dependencies
 

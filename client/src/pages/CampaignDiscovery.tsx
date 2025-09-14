@@ -141,7 +141,7 @@ export default function CampaignDiscovery() {
       now >= new Date(campaign.applicationStart) &&
       now <= new Date(campaign.applicationEnd);
     const canApply =
-      campaign.slotsRemaining > 0 &&
+      (campaign.slotsRemaining ?? 0) > 0 &&
       isApplicationOpen &&
       campaign.status === "active";
 
@@ -163,9 +163,9 @@ export default function CampaignDiscovery() {
       case "newest":
         return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
       case "slots":
-        return b.slotsRemaining - a.slotsRemaining;
+        return (b.slotsRemaining ?? 0) - (a.slotsRemaining ?? 0);
       case "brand":
-        return a.brand.localeCompare(b.brand);
+        return (a.brand ?? '').localeCompare(b.brand ?? '');
       default:
         return 0;
     }
@@ -324,6 +324,7 @@ export default function CampaignDiscovery() {
                     <span className="hidden sm:inline">{t('nav.community', 'Community')}</span>
                   </Button>
                   */}
+                  {/* Hidden per PRD v3.0 - Rewards integrated into Dashboard
                   <Button
                     variant="ghost"
                     onClick={() => setLocation("/rewards")}
@@ -332,6 +333,7 @@ export default function CampaignDiscovery() {
                     <Gift className="h-4 w-4 mr-2" />
                     <span className="hidden sm:inline">{t('nav.rewards', 'Rewards')}</span>
                   </Button>
+                  */}
                   <Button
                     variant="ghost"
                     onClick={() => setLocation("/crew")}
@@ -594,9 +596,9 @@ export default function CampaignDiscovery() {
                         <div className="absolute top-3 right-3">
                           <Badge
                             variant={
-                              campaign.slotsRemaining === 0
+                              (campaign.slotsRemaining ?? 0) === 0
                                 ? "destructive"
-                                : campaign.slotsRemaining <= 5
+                                : (campaign.slotsRemaining ?? 0) <= 5
                                 ? "secondary"
                                 : "outline"
                             }
