@@ -40,45 +40,79 @@ export default function Landing() {
   const [, setLocation] = useLocation();
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [selectedBrand, setSelectedBrand] = useState("");
 
   // Set page title and meta tags
   useEffect(() => {
-    document.title = t('landing.hero.title', 'VeriCrew - Validate Your K-Beauty Products with Real Users');
+    // Set page title and meta description
+    document.title = t('seo.landing.title', 'VeriCrew - Validate Your K-Beauty Products with Real Users');
+    
+    // Set HTML lang attribute
+    document.documentElement.lang = language === 'ko' ? 'ko' : 'en';
     
     // Create meta tags
     const metaDescription = document.querySelector('meta[name="description"]');
     if (metaDescription) {
-      metaDescription.setAttribute('content', t('landing.hero.subtitle', 'Connect with global beauty enthusiasts who test and review your products, creating authentic content that drives real engagement.'));
+      metaDescription.setAttribute('content', t('seo.landing.description', 'Connect with global beauty enthusiasts who test and review your products, creating authentic content that drives real engagement.'));
     } else {
       const meta = document.createElement('meta');
       meta.name = 'description';
-      meta.content = t('landing.hero.subtitle', 'Connect with global beauty enthusiasts who test and review your products, creating authentic content that drives real engagement.');
+      meta.content = t('seo.landing.description', 'Connect with global beauty enthusiasts who test and review your products, creating authentic content that drives real engagement.');
       document.head.appendChild(meta);
     }
 
     // Open Graph tags
     const ogTitle = document.querySelector('meta[property="og:title"]');
     if (ogTitle) {
-      ogTitle.setAttribute('content', 'VeriCrew - K-Beauty Product Testing Platform');
+      ogTitle.setAttribute('content', t('seo.og.title', 'VeriCrew - K-Beauty Product Testing Platform'));
     } else {
       const og = document.createElement('meta');
       og.setAttribute('property', 'og:title');
-      og.content = 'VeriCrew - K-Beauty Product Testing Platform';
+      og.content = t('seo.og.title', 'VeriCrew - K-Beauty Product Testing Platform');
       document.head.appendChild(og);
     }
 
     const ogDescription = document.querySelector('meta[property="og:description"]');
     if (ogDescription) {
-      ogDescription.setAttribute('content', 'Connect with leading beauty brands, test exclusive products, and earn rewards for authentic reviews and user-generated content.');
+      ogDescription.setAttribute('content', t('seo.og.description', 'Connect with leading beauty brands, test exclusive products, and earn rewards for authentic reviews and user-generated content.'));
     } else {
       const ogDesc = document.createElement('meta');
       ogDesc.setAttribute('property', 'og:description');
-      ogDesc.content = 'Connect with leading beauty brands, test exclusive products, and earn rewards for authentic reviews and user-generated content.';
+      ogDesc.content = t('seo.og.description', 'Connect with leading beauty brands, test exclusive products, and earn rewards for authentic reviews and user-generated content.');
       document.head.appendChild(ogDesc);
     }
-  }, []);
+
+    // Additional Open Graph tags (always update for SPA navigation)
+    const setOgTag = (property: string, content: string) => {
+      let tag = document.querySelector(`meta[property="${property}"]`) as HTMLMetaElement;
+      if (!tag) {
+        tag = document.createElement('meta');
+        tag.setAttribute('property', property);
+        document.head.appendChild(tag);
+      }
+      tag.setAttribute('content', content);
+    };
+    
+    setOgTag('og:type', 'website');
+    setOgTag('og:url', window.location.href);
+
+    // Twitter Card tags
+    const setTwitterTag = (name: string, content: string) => {
+      let tag = document.querySelector(`meta[name="${name}"]`) as HTMLMetaElement;
+      if (!tag) {
+        tag = document.createElement('meta');
+        tag.name = name;
+        document.head.appendChild(tag);
+      }
+      tag.content = content;
+    };
+    
+    setTwitterTag('twitter:card', 'summary_large_image');
+    setTwitterTag('twitter:title', t('seo.og.title', 'VeriCrew - K-Beauty Product Testing Platform'));
+    setTwitterTag('twitter:description', t('seo.og.description', 'Connect with leading beauty brands, test exclusive products, and earn rewards for authentic reviews and user-generated content.'));
+    setTwitterTag('twitter:image', heroImage);
+  }, [language, t]);
 
   const handleLogin = () => {
     window.location.href = "/api/login";
@@ -110,8 +144,8 @@ export default function Landing() {
   const handleApplyToCampaign = async (campaignId: string) => {
     if (!isAuthenticated) {
       toast({
-        title: t('msg.loginRequired', 'Authentication Required'),
-        description: t('msg.loginRequired', 'Please log in to apply for campaigns.'),
+        title: t('msg.loginRequired.title', 'Authentication Required'),
+        description: t('msg.loginRequired.desc', 'Please log in to apply for campaigns.'),
         variant: "destructive",
       });
       handleLogin();

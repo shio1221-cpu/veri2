@@ -275,6 +275,20 @@ const enDict = {
   'msg.generalError.title': 'Error',
   'msg.generalError.desc': 'An error occurred. Please try again.',
   
+  // SEO and Open Graph
+  'seo.landing.title': 'VeriCrew - Validate Your K-Beauty Products with Real Users',
+  'seo.landing.description': 'Connect with global beauty enthusiasts who test and review your products, creating authentic content that drives real engagement.',
+  'seo.og.title': 'VeriCrew - K-Beauty Product Testing Platform',
+  'seo.og.description': 'Connect with leading beauty brands, test exclusive products, and earn rewards for authentic reviews and user-generated content.',
+  'seo.discovery.title': 'Discover Beauty Campaigns | VeriCrew',
+  'seo.discovery.description': 'Join exclusive product testing campaigns from leading beauty brands. Test, review, and earn rewards for your authentic feedback.',
+  'seo.campaign.title': '{name} - Beauty Testing Campaign | VeriCrew',
+  'seo.campaign.description': 'Join this exclusive {brand} product testing campaign. Apply now to test {name} and share your authentic review.',
+  'seo.crew.title': 'Crew Dashboard | VeriCrew',
+  'seo.crew.description': 'Track your testing campaigns, submit reviews, and manage your VeriCrew activities from your personal dashboard.',
+  'seo.community.title': 'Beauty Community | VeriCrew',
+  'seo.community.description': 'Connect with fellow beauty enthusiasts, share tips, and discuss your favorite products in the VeriCrew community.',
+  
   // Campaign Dashboard
   'campaign.search.placeholder': 'Search campaigns by name or brand...',
   'campaign.filter.allStatus': 'All Status',
@@ -575,6 +589,20 @@ const koDict = {
   'msg.commentAdded.desc': '댓글이 성공적으로 추가되었습니다!',
   'msg.generalError.title': '오류',
   'msg.generalError.desc': '오류가 발생했습니다. 다시 시도해 주세요.',
+  
+  // SEO 및 Open Graph
+  'seo.landing.title': 'VeriCrew - 실제 사용자와 함께 K-뷰티 제품을 검증하세요',
+  'seo.landing.description': '전 세계 뷰티 애호가들과 연결하여 제품을 테스트하고 리뷰를 받아 진정한 참여를 이끌어내는 콘텐츠를 만들어보세요.',
+  'seo.og.title': 'VeriCrew - K-뷰티 제품 테스트 플랫폼',
+  'seo.og.description': '선도적인 뷰티 브랜드와 연결하고, 독점 제품을 테스트하며, 진정한 리뷰와 사용자 생성 콘텐츠로 리워드를 얻으세요.',
+  'seo.discovery.title': '뷰티 캠페인 찾기 | VeriCrew',
+  'seo.discovery.description': '선도적인 뷰티 브랜드의 독점 제품 테스트 캠페인에 참여하세요. 테스트하고, 리뷰하고, 진정한 피드백으로 리워드를 얻으세요.',
+  'seo.campaign.title': '{name} - 뷰티 테스트 캠페인 | VeriCrew',
+  'seo.campaign.description': '이 독점 {brand} 제품 테스트 캠페인에 참여하세요. 지금 지원하여 {name}을 테스트하고 진정한 리뷰를 공유하세요.',
+  'seo.crew.title': '크루 대시보드 | VeriCrew',
+  'seo.crew.description': '테스트 캠페인을 추적하고, 리뷰를 제출하고, 개인 대시보드에서 VeriCrew 활동을 관리하세요.',
+  'seo.community.title': '뷰티 커뮤니티 | VeriCrew',
+  'seo.community.description': '동료 뷰티 애호가들과 연결하고, 팁을 공유하고, VeriCrew 커뮤니티에서 좋아하는 제품에 대해 이야기하세요.',
   
   // Campaign Dashboard
   'campaign.search.placeholder': '캠페인 이름이나 브랜드로 검색...',

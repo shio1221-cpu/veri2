@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "@/lib/i18n";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { useEffect } from "react";
 import LanguageToggle from "@/components/LanguageToggle";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,12 +23,65 @@ import logoImage from "@assets/11_1757763754936.png";
 export default function CrewDashboard() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
   const [showShippingModal, setShowShippingModal] = useState(false);
   const [selectedAssignment, setSelectedAssignment] = useState<any>(null);
   const [showEditProfile, setShowEditProfile] = useState(false);
+  
+  // Set SEO meta tags
+  useEffect(() => {
+    // Set localized page title and meta description
+    document.title = t('seo.crew.title', 'Crew Dashboard | VeriCrew');
+    
+    // Set HTML lang attribute
+    document.documentElement.lang = language === 'ko' ? 'ko' : 'en';
+    
+    // Set meta description
+    const pageDesc = t('seo.crew.description', 'Track your testing campaigns, submit reviews, and manage your VeriCrew activities from your personal dashboard.');
+    const metaDescription = document.querySelector('meta[name="description"]');
+    if (metaDescription) {
+      metaDescription.setAttribute('content', pageDesc);
+    } else {
+      const meta = document.createElement('meta');
+      meta.name = 'description';
+      meta.content = pageDesc;
+      document.head.appendChild(meta);
+    }
+
+    // Set Open Graph tags
+    const setOgTag = (property: string, content: string) => {
+      let tag = document.querySelector(`meta[property="${property}"]`) as HTMLMetaElement;
+      if (!tag) {
+        tag = document.createElement('meta');
+        tag.setAttribute('property', property);
+        document.head.appendChild(tag);
+      }
+      tag.setAttribute('content', content);
+    };
+
+    setOgTag('og:title', t('seo.crew.title', 'Crew Dashboard | VeriCrew'));
+    setOgTag('og:description', pageDesc);
+    setOgTag('og:url', window.location.href);
+    setOgTag('og:type', 'website');
+    
+    // Twitter Card tags
+    const setTwitterTag = (name: string, content: string) => {
+      let tag = document.querySelector(`meta[name="${name}"]`) as HTMLMetaElement;
+      if (!tag) {
+        tag = document.createElement('meta');
+        tag.name = name;
+        document.head.appendChild(tag);
+      }
+      tag.content = content;
+    };
+    
+    setTwitterTag('twitter:card', 'summary_large_image');
+    setTwitterTag('twitter:title', t('seo.crew.title', 'Crew Dashboard | VeriCrew'));
+    setTwitterTag('twitter:description', pageDesc);
+    setTwitterTag('twitter:image', logoImage);
+  }, [language, t]);
   
   const form = useForm<ProfileSetup>({
     resolver: zodResolver(profileSetupSchema),

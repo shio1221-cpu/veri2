@@ -99,7 +99,7 @@ export default function CampaignDetail() {
   const { id } = useParams<{ id: string }>();
   const { user, isAuthenticated } = useAuth();
   const { toast } = useToast();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [, setLocation] = useLocation();
   
   // State management
@@ -361,14 +361,27 @@ export default function CampaignDetail() {
   // SEO Meta tags
   useEffect(() => {
     if (campaign) {
-      document.title = `${campaign.name} - ${campaign.brand} | VeriCrew`;
+      // Set localized page title and meta description
+      const campaignTitle = t('seo.campaign.title', '{name} - Beauty Testing Campaign | VeriCrew')
+        .replace('{name}', campaign.name);
+      document.title = campaignTitle;
+      
+      // Set HTML lang attribute
+      document.documentElement.lang = language === 'ko' ? 'ko' : 'en';
       
       // Set meta description
+      const campaignDesc = t('seo.campaign.description', 'Join this exclusive {brand} product testing campaign. Apply now to test {name} and share your authentic review.')
+        .replace('{brand}', campaign.brand)
+        .replace('{name}', campaign.name);
+      
       const metaDescription = document.querySelector('meta[name="description"]');
       if (metaDescription) {
-        metaDescription.setAttribute('content', 
-          `Join the ${campaign.name} testing campaign by ${campaign.brand}. ${campaign.description || ''} Apply now with ${campaign.slotsRemaining} slots remaining.`
-        );
+        metaDescription.setAttribute('content', campaignDesc);
+      } else {
+        const meta = document.createElement('meta');
+        meta.name = 'description';
+        meta.content = campaignDesc;
+        document.head.appendChild(meta);
       }
 
       // Set Open Graph tags
@@ -382,15 +395,33 @@ export default function CampaignDetail() {
         tag.setAttribute('content', content);
       };
 
-      setOgTag('og:title', `${campaign.name} - ${campaign.brand}`);
-      setOgTag('og:description', campaign.description || `Join the ${campaign.name} beauty testing campaign`);
+      setOgTag('og:title', campaignTitle);
+      setOgTag('og:description', campaign.description || campaignDesc);
       setOgTag('og:url', window.location.href);
       setOgTag('og:type', 'website');
       if (campaign.bannerImageUrl) {
         setOgTag('og:image', campaign.bannerImageUrl);
       }
+      
+      // Twitter Card tags
+      const setTwitterTag = (name: string, content: string) => {
+        let tag = document.querySelector(`meta[name="${name}"]`) as HTMLMetaElement;
+        if (!tag) {
+          tag = document.createElement('meta');
+          tag.name = name;
+          document.head.appendChild(tag);
+        }
+        tag.content = content;
+      };
+      
+      setTwitterTag('twitter:card', 'summary_large_image');
+      setTwitterTag('twitter:title', campaignTitle);
+      setTwitterTag('twitter:description', campaign.description || campaignDesc);
+      if (campaign.bannerImageUrl) {
+        setTwitterTag('twitter:image', campaign.bannerImageUrl);
+      }
     }
-  }, [campaign]);
+  }, [campaign, language, t]);
 
   if (!id) {
     return (

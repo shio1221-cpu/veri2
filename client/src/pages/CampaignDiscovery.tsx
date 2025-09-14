@@ -68,7 +68,7 @@ const useSortOptions = (t: (key: string, fallback?: string) => string) => [
 export default function CampaignDiscovery() {
   const { user, isAuthenticated } = useAuth();
   const { toast } = useToast();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [, setLocation] = useLocation();
   const searchParams = useSearch();
   const sortOptions = useSortOptions(t);
@@ -237,10 +237,59 @@ export default function CampaignDiscovery() {
 
   // SEO Meta tags (would be handled by document head in a real app)
   useEffect(() => {
-    document.title = searchFilters.query
-      ? `"${searchFilters.query}" Campaign Discovery - VeriCrew`
-      : "Discover Beauty Testing Campaigns - VeriCrew";
-  }, [searchFilters.query]);
+    // Set localized page title and meta description
+    const pageTitle = searchFilters.query
+      ? `"${searchFilters.query}" - ${t('seo.discovery.title', 'Discover Beauty Campaigns | VeriCrew')}`
+      : t('seo.discovery.title', 'Discover Beauty Campaigns | VeriCrew');
+    document.title = pageTitle;
+    
+    // Set HTML lang attribute
+    document.documentElement.lang = language === 'ko' ? 'ko' : 'en';
+    
+    // Set meta description
+    const metaDescription = document.querySelector('meta[name="description"]');
+    const pageDesc = t('seo.discovery.description', 'Join exclusive product testing campaigns from leading beauty brands. Test, review, and earn rewards for your authentic feedback.');
+    if (metaDescription) {
+      metaDescription.setAttribute('content', pageDesc);
+    } else {
+      const meta = document.createElement('meta');
+      meta.name = 'description';
+      meta.content = pageDesc;
+      document.head.appendChild(meta);
+    }
+
+    // Set Open Graph tags
+    const setOgTag = (property: string, content: string) => {
+      let tag = document.querySelector(`meta[property="${property}"]`) as HTMLMetaElement;
+      if (!tag) {
+        tag = document.createElement('meta');
+        tag.setAttribute('property', property);
+        document.head.appendChild(tag);
+      }
+      tag.setAttribute('content', content);
+    };
+
+    setOgTag('og:title', pageTitle);
+    setOgTag('og:description', pageDesc);
+    setOgTag('og:url', window.location.href);
+    setOgTag('og:type', 'website');
+    
+    // Twitter Card tags
+    const setTwitterTag = (name: string, content: string) => {
+      let tag = document.querySelector(`meta[name="${name}"]`) as HTMLMetaElement;
+      if (!tag) {
+        tag = document.createElement('meta');
+        tag.name = name;
+        document.head.appendChild(tag);
+      }
+      tag.content = content;
+    };
+    
+    setTwitterTag('twitter:card', 'summary_large_image');
+    setTwitterTag('twitter:title', pageTitle);
+    setTwitterTag('twitter:description', pageDesc);
+    setTwitterTag('twitter:image', logoImage);
+  }, [searchFilters, currentPage, sortBy, language, t]);
 
   return (
     <div className="min-h-screen bg-background">
