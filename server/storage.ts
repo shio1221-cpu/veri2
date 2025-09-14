@@ -12,6 +12,8 @@ import {
   communityCommentLikes,
   qrCodes,
   qrCodeUsage,
+  userPoints,
+  pointTransactions,
   type User,
   type UpsertUser,
   type Brand,
@@ -39,7 +41,7 @@ import {
   checkCampaignEligibility,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, sql, desc, gte, lte, like, inArray } from "drizzle-orm";
+import { eq, and, sql, desc, gte, lte, like, inArray, isNull, isNotNull, avg, count, sum } from "drizzle-orm";
 import { gamificationService } from "./gamificationService";
 
 export interface IStorage {
@@ -188,6 +190,67 @@ export interface IStorage {
   getReviewSubmissionsChart(startDate?: string, endDate?: string): Promise<{ date: string; count: number }[]>;
   getRatingDistributionChart(startDate?: string, endDate?: string): Promise<{ rating: string; count: number }[]>;
   getCampaignCreationChart(startDate?: string, endDate?: string): Promise<{ month: string; count: number }[]>;
+
+  // Advanced metrics operations
+  getTimeSeriesMetrics(startDate: Date, endDate: Date, interval: 'day' | 'week' | 'month'): Promise<{
+    date: string;
+    userCount: number;
+    reviewCount: number;
+    voteCount: number;
+    campaignCount: number;
+    applicationCount: number;
+  }[]>;
+  getUserTierDistribution(): Promise<{
+    tier: string;
+    count: number;
+    percentage: number;
+  }[]>;
+  getTopReviews(limit: number): Promise<{
+    reviewId: string;
+    userId: string;
+    userName: string;
+    productName: string;
+    helpfulVotes: number;
+    rating: number;
+    createdAt: string;
+    reviewText: string;
+  }[]>;
+  getInfluentialCrew(limit: number): Promise<{
+    userId: string;
+    userName: string;
+    tier: string;
+    verryPoints: number;
+    totalReviews: number;
+    totalHelpfulVotes: number;
+    averageRating: number;
+    influenceScore: number;
+  }[]>;
+  getCampaignPerformance(startDate?: Date, endDate?: Date): Promise<{
+    campaignId: string;
+    campaignName: string;
+    status: string;
+    applicationsCount: number;
+    reviewsCount: number;
+    averageRating: number;
+    completionRate: number;
+  }[]>;
+  getDashboardSummary(): Promise<{
+    totalUsers: number;
+    totalReviews: number;
+    totalVotes: number;
+    activeCampaigns: number;
+    pendingApplications: number;
+    recentActivity: {
+      type: string;
+      timestamp: string;
+      description: string;
+    }[];
+    trends: {
+      usersGrowth: number;
+      reviewsGrowth: number;
+      votesGrowth: number;
+    };
+  }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2080,6 +2143,469 @@ export class DatabaseStorage implements IStorage {
       month: row.month,
       count: row.count
     }));
+  }
+
+  // Advanced metrics operations
+  async getTimeSeriesMetrics(startDate: Date, endDate: Date, interval: 'day' | 'week' | 'month'): Promise<{
+    date: string;
+    userCount: number;
+    reviewCount: number;
+    voteCount: number;
+    campaignCount: number;
+    applicationCount: number;
+  }[]> {
+    const truncFunction = interval === 'day' ? 'day' : interval === 'week' ? 'week' : 'month';
+    
+    // Get user metrics with date truncation
+    const userMetrics = await db
+      .select({
+        date: sql<string>`TO_CHAR(DATE_TRUNC('${sql.raw(truncFunction)}', ${users.createdAt}), 'YYYY-MM-DD')`,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(users)
+      .where(and(
+        gte(users.createdAt, startDate),
+        lte(users.createdAt, endDate),
+        eq(users.profileCompleted, true)
+      ))
+      .groupBy(sql`DATE_TRUNC('${sql.raw(truncFunction)}', ${users.createdAt})`)
+      .orderBy(sql`DATE_TRUNC('${sql.raw(truncFunction)}', ${users.createdAt})`);
+
+    // Get review metrics
+    const reviewMetrics = await db
+      .select({
+        date: sql<string>`TO_CHAR(DATE_TRUNC('${sql.raw(truncFunction)}', ${reviews.createdAt}), 'YYYY-MM-DD')`,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(reviews)
+      .where(and(
+        gte(reviews.createdAt, startDate),
+        lte(reviews.createdAt, endDate)
+      ))
+      .groupBy(sql`DATE_TRUNC('${sql.raw(truncFunction)}', ${reviews.createdAt})`)
+      .orderBy(sql`DATE_TRUNC('${sql.raw(truncFunction)}', ${reviews.createdAt})`);
+
+    // Get vote metrics
+    const voteMetrics = await db
+      .select({
+        date: sql<string>`TO_CHAR(DATE_TRUNC('${sql.raw(truncFunction)}', ${reviewVotes.createdAt}), 'YYYY-MM-DD')`,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(reviewVotes)
+      .where(and(
+        gte(reviewVotes.createdAt, startDate),
+        lte(reviewVotes.createdAt, endDate)
+      ))
+      .groupBy(sql`DATE_TRUNC('${sql.raw(truncFunction)}', ${reviewVotes.createdAt})`)
+      .orderBy(sql`DATE_TRUNC('${sql.raw(truncFunction)}', ${reviewVotes.createdAt})`);
+
+    // Get campaign metrics
+    const campaignMetrics = await db
+      .select({
+        date: sql<string>`TO_CHAR(DATE_TRUNC('${sql.raw(truncFunction)}', ${campaigns.createdAt}), 'YYYY-MM-DD')`,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(campaigns)
+      .where(and(
+        gte(campaigns.createdAt, startDate),
+        lte(campaigns.createdAt, endDate)
+      ))
+      .groupBy(sql`DATE_TRUNC('${sql.raw(truncFunction)}', ${campaigns.createdAt})`)
+      .orderBy(sql`DATE_TRUNC('${sql.raw(truncFunction)}', ${campaigns.createdAt})`);
+
+    // Get application metrics
+    const applicationMetrics = await db
+      .select({
+        date: sql<string>`TO_CHAR(DATE_TRUNC('${sql.raw(truncFunction)}', ${campaignAssignments.createdAt}), 'YYYY-MM-DD')`,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(campaignAssignments)
+      .where(and(
+        gte(campaignAssignments.createdAt, startDate),
+        lte(campaignAssignments.createdAt, endDate)
+      ))
+      .groupBy(sql`DATE_TRUNC('${sql.raw(truncFunction)}', ${campaignAssignments.createdAt})`)
+      .orderBy(sql`DATE_TRUNC('${sql.raw(truncFunction)}', ${campaignAssignments.createdAt})`);
+
+    // Create a map of all dates to merge data
+    const dateMap = new Map<string, any>();
+    
+    // Initialize with all dates in range
+    const current = new Date(startDate);
+    while (current <= endDate) {
+      const dateStr = current.toISOString().split('T')[0];
+      dateMap.set(dateStr, {
+        date: dateStr,
+        userCount: 0,
+        reviewCount: 0,
+        voteCount: 0,
+        campaignCount: 0,
+        applicationCount: 0,
+      });
+      
+      if (interval === 'day') {
+        current.setDate(current.getDate() + 1);
+      } else if (interval === 'week') {
+        current.setDate(current.getDate() + 7);
+      } else {
+        current.setMonth(current.getMonth() + 1);
+      }
+    }
+
+    // Merge metrics data
+    userMetrics.forEach(m => {
+      const existing = dateMap.get(m.date);
+      if (existing) existing.userCount = m.count;
+    });
+
+    reviewMetrics.forEach(m => {
+      const existing = dateMap.get(m.date);
+      if (existing) existing.reviewCount = m.count;
+    });
+
+    voteMetrics.forEach(m => {
+      const existing = dateMap.get(m.date);
+      if (existing) existing.voteCount = m.count;
+    });
+
+    campaignMetrics.forEach(m => {
+      const existing = dateMap.get(m.date);
+      if (existing) existing.campaignCount = m.count;
+    });
+
+    applicationMetrics.forEach(m => {
+      const existing = dateMap.get(m.date);
+      if (existing) existing.applicationCount = m.count;
+    });
+
+    return Array.from(dateMap.values()).sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  async getUserTierDistribution(): Promise<{
+    tier: string;
+    count: number;
+    percentage: number;
+  }[]> {
+    const tierCounts = await db
+      .select({
+        tier: userPoints.tierLevel,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(userPoints)
+      .leftJoin(users, eq(userPoints.userId, users.id))
+      .where(eq(users.profileCompleted, true))
+      .groupBy(userPoints.tierLevel);
+
+    const total = tierCounts.reduce((sum, tier) => sum + tier.count, 0);
+
+    return tierCounts.map(tier => ({
+      tier: tier.tier || 'bronze',
+      count: tier.count,
+      percentage: total > 0 ? Math.round((tier.count / total) * 100) : 0,
+    })).sort((a, b) => {
+      // Sort by tier order: bronze, silver, gold, platinum, diamond
+      const tierOrder = { bronze: 1, silver: 2, gold: 3, platinum: 4, diamond: 5 };
+      return (tierOrder[a.tier as keyof typeof tierOrder] || 0) - (tierOrder[b.tier as keyof typeof tierOrder] || 0);
+    });
+  }
+
+  async getTopReviews(limit: number): Promise<{
+    reviewId: string;
+    userId: string;
+    userName: string;
+    productName: string;
+    helpfulVotes: number;
+    rating: number;
+    createdAt: string;
+    reviewText: string;
+  }[]> {
+    const topReviews = await db
+      .select({
+        reviewId: reviews.id,
+        userId: reviews.userId,
+        userName: sql<string>`CONCAT(${users.firstName}, ' ', ${users.lastName})`,
+        productName: products.name,
+        helpfulVotes: reviews.helpfulCount,
+        rating: reviews.overallRating,
+        createdAt: reviews.createdAt,
+        reviewText: reviews.overallReview,
+      })
+      .from(reviews)
+      .leftJoin(users, eq(reviews.userId, users.id))
+      .leftJoin(products, eq(reviews.productId, products.id))
+      .where(isNotNull(reviews.helpfulCount))
+      .orderBy(desc(reviews.helpfulCount), desc(reviews.createdAt))
+      .limit(limit);
+
+    return topReviews.map(review => ({
+      reviewId: review.reviewId,
+      userId: review.userId,
+      userName: review.userName || 'Anonymous',
+      productName: review.productName || 'Unknown Product',
+      helpfulVotes: review.helpfulVotes || 0,
+      rating: review.rating || 0,
+      createdAt: review.createdAt?.toISOString() || '',
+      reviewText: review.reviewText ? review.reviewText.substring(0, 100) + (review.reviewText.length > 100 ? '...' : '') : '',
+    }));
+  }
+
+  async getInfluentialCrew(limit: number): Promise<{
+    userId: string;
+    userName: string;
+    tier: string;
+    verryPoints: number;
+    totalReviews: number;
+    totalHelpfulVotes: number;
+    averageRating: number;
+    influenceScore: number;
+  }[]> {
+    const influentialCrew = await db
+      .select({
+        userId: users.id,
+        userName: sql<string>`CONCAT(${users.firstName}, ' ', ${users.lastName})`,
+        tier: userPoints.tierLevel,
+        verryPoints: userPoints.totalPoints,
+        totalReviews: sql<number>`count(${reviews.id})::int`,
+        totalHelpfulVotes: sql<number>`COALESCE(sum(${reviews.helpfulCount}), 0)::int`,
+        averageRating: sql<number>`COALESCE(avg(${reviews.overallRating}), 0)::numeric`,
+      })
+      .from(users)
+      .leftJoin(userPoints, eq(users.id, userPoints.userId))
+      .leftJoin(reviews, eq(users.id, reviews.userId))
+      .where(eq(users.profileCompleted, true))
+      .groupBy(users.id, users.firstName, users.lastName, userPoints.tierLevel, userPoints.totalPoints)
+      .orderBy(desc(userPoints.totalPoints))
+      .limit(limit);
+
+    return influentialCrew.map(crew => {
+      // Calculate influence score: weighted combination of points, reviews, and helpful votes
+      const pointsWeight = (crew.verryPoints || 0) * 0.4;
+      const reviewsWeight = (crew.totalReviews || 0) * 10;
+      const votesWeight = (crew.totalHelpfulVotes || 0) * 5;
+      const ratingWeight = (parseFloat(crew.averageRating?.toString() || '0')) * 20;
+      
+      const influenceScore = Math.round(pointsWeight + reviewsWeight + votesWeight + ratingWeight);
+
+      return {
+        userId: crew.userId,
+        userName: crew.userName || 'Anonymous',
+        tier: crew.tier || 'bronze',
+        verryPoints: crew.verryPoints || 0,
+        totalReviews: crew.totalReviews || 0,
+        totalHelpfulVotes: crew.totalHelpfulVotes || 0,
+        averageRating: parseFloat(crew.averageRating?.toString() || '0'),
+        influenceScore,
+      };
+    }).sort((a, b) => b.influenceScore - a.influenceScore);
+  }
+
+  async getCampaignPerformance(startDate?: Date, endDate?: Date): Promise<{
+    campaignId: string;
+    campaignName: string;
+    status: string;
+    applicationsCount: number;
+    reviewsCount: number;
+    averageRating: number;
+    completionRate: number;
+  }[]> {
+    let baseQuery = db
+      .select({
+        campaignId: campaigns.id,
+        campaignName: campaigns.name,
+        status: campaigns.status,
+        applicationsCount: sql<number>`count(${campaignAssignments.id})::int`,
+        reviewsCount: sql<number>`count(${reviews.id})::int`,
+        averageRating: sql<number>`COALESCE(avg(${reviews.overallRating}), 0)::numeric`,
+        completedAssignments: sql<number>`count(CASE WHEN ${campaignAssignments.status} = 'completed' THEN 1 END)::int`,
+      })
+      .from(campaigns)
+      .leftJoin(campaignAssignments, eq(campaigns.id, campaignAssignments.campaignId))
+      .leftJoin(reviews, eq(campaignAssignments.id, reviews.assignmentId))
+      .groupBy(campaigns.id, campaigns.name, campaigns.status);
+
+    if (startDate && endDate) {
+      baseQuery = baseQuery.where(and(
+        gte(campaigns.createdAt, startDate),
+        lte(campaigns.createdAt, endDate)
+      ));
+    }
+
+    const results = await baseQuery.orderBy(desc(sql`count(${campaignAssignments.id})`));
+
+    return results.map(result => ({
+      campaignId: result.campaignId,
+      campaignName: result.campaignName,
+      status: result.status,
+      applicationsCount: result.applicationsCount,
+      reviewsCount: result.reviewsCount,
+      averageRating: parseFloat(result.averageRating?.toString() || '0'),
+      completionRate: result.applicationsCount > 0 
+        ? Math.round((result.completedAssignments / result.applicationsCount) * 100)
+        : 0,
+    }));
+  }
+
+  async getDashboardSummary(): Promise<{
+    totalUsers: number;
+    totalReviews: number;
+    totalVotes: number;
+    activeCampaigns: number;
+    pendingApplications: number;
+    recentActivity: {
+      type: string;
+      timestamp: string;
+      description: string;
+    }[];
+    trends: {
+      usersGrowth: number;
+      reviewsGrowth: number;
+      votesGrowth: number;
+    };
+  }> {
+    // Get current totals
+    const [totalUsersResult] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(users)
+      .where(eq(users.profileCompleted, true));
+
+    const [totalReviewsResult] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(reviews);
+
+    const [totalVotesResult] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(reviewVotes);
+
+    const [activeCampaignsResult] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(campaigns)
+      .where(eq(campaigns.status, 'active'));
+
+    const [pendingApplicationsResult] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(campaignAssignments)
+      .where(eq(campaignAssignments.status, 'invited'));
+
+    // Calculate growth trends (last 30 days vs previous 30 days)
+    const now = new Date();
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const sixtyDaysAgo = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
+
+    // Current period (last 30 days)
+    const [currentUsersResult] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(users)
+      .where(and(
+        gte(users.createdAt, thirtyDaysAgo),
+        eq(users.profileCompleted, true)
+      ));
+
+    const [currentReviewsResult] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(reviews)
+      .where(gte(reviews.createdAt, thirtyDaysAgo));
+
+    const [currentVotesResult] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(reviewVotes)
+      .where(gte(reviewVotes.createdAt, thirtyDaysAgo));
+
+    // Previous period (30-60 days ago)
+    const [previousUsersResult] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(users)
+      .where(and(
+        gte(users.createdAt, sixtyDaysAgo),
+        lte(users.createdAt, thirtyDaysAgo),
+        eq(users.profileCompleted, true)
+      ));
+
+    const [previousReviewsResult] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(reviews)
+      .where(and(
+        gte(reviews.createdAt, sixtyDaysAgo),
+        lte(reviews.createdAt, thirtyDaysAgo)
+      ));
+
+    const [previousVotesResult] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(reviewVotes)
+      .where(and(
+        gte(reviewVotes.createdAt, sixtyDaysAgo),
+        lte(reviewVotes.createdAt, thirtyDaysAgo)
+      ));
+
+    // Calculate growth percentages
+    const calculateGrowth = (current: number, previous: number): number => {
+      if (previous === 0) return current > 0 ? 100 : 0;
+      return Math.round(((current - previous) / previous) * 100);
+    };
+
+    // Get recent activity
+    const recentActivity: any[] = [];
+
+    // Recent user joins
+    const recentUsers = await db
+      .select({
+        firstName: users.firstName,
+        lastName: users.lastName,
+        createdAt: users.createdAt,
+      })
+      .from(users)
+      .where(and(
+        gte(users.createdAt, new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)),
+        eq(users.profileCompleted, true)
+      ))
+      .orderBy(desc(users.createdAt))
+      .limit(3);
+
+    recentUsers.forEach(user => {
+      recentActivity.push({
+        type: 'user_joined',
+        timestamp: user.createdAt?.toISOString() || '',
+        description: `${user.firstName} ${user.lastName} joined the crew`,
+      });
+    });
+
+    // Recent reviews
+    const recentReviews = await db
+      .select({
+        userName: sql<string>`CONCAT(${users.firstName}, ' ', ${users.lastName})`,
+        productName: products.name,
+        createdAt: reviews.createdAt,
+      })
+      .from(reviews)
+      .leftJoin(users, eq(reviews.userId, users.id))
+      .leftJoin(products, eq(reviews.productId, products.id))
+      .where(gte(reviews.createdAt, new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)))
+      .orderBy(desc(reviews.createdAt))
+      .limit(3);
+
+    recentReviews.forEach(review => {
+      recentActivity.push({
+        type: 'review_created',
+        timestamp: review.createdAt?.toISOString() || '',
+        description: `${review.userName} reviewed ${review.productName}`,
+      });
+    });
+
+    // Sort recent activity by timestamp
+    recentActivity.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+    return {
+      totalUsers: totalUsersResult.count || 0,
+      totalReviews: totalReviewsResult.count || 0,
+      totalVotes: totalVotesResult.count || 0,
+      activeCampaigns: activeCampaignsResult.count || 0,
+      pendingApplications: pendingApplicationsResult.count || 0,
+      recentActivity: recentActivity.slice(0, 5),
+      trends: {
+        usersGrowth: calculateGrowth(currentUsersResult.count || 0, previousUsersResult.count || 0),
+        reviewsGrowth: calculateGrowth(currentReviewsResult.count || 0, previousReviewsResult.count || 0),
+        votesGrowth: calculateGrowth(currentVotesResult.count || 0, previousVotesResult.count || 0),
+      },
+    };
   }
 }
 

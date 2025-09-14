@@ -37,6 +37,22 @@ import { gamificationService } from "./gamificationService";
 import { broadcastMetricsUpdate } from "./websocket";
 import { z } from "zod";
 
+// Zod schemas for metrics validation
+const timeSeriesMetricsSchema = z.object({
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format (YYYY-MM-DD)'),
+  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format (YYYY-MM-DD)'),
+  interval: z.enum(['day', 'week', 'month']).default('day')
+});
+
+const limitQuerySchema = z.object({
+  limit: z.string().transform(Number).pipe(z.number().min(1).max(100)).default('10')
+});
+
+const campaignPerformanceSchema = z.object({
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format (YYYY-MM-DD)').optional(),
+  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format (YYYY-MM-DD)').optional()
+});
+
 // CSV conversion helper function
 function convertToCSV(data: any[], type: string): string {
   if (!data || data.length === 0) {
@@ -820,6 +836,165 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching campaign status chart data:", error);
       res.status(500).json({ messageKey: "server.error.fetchCampaignStatusChart", params: {} });
+    }
+  });
+
+  // Comprehensive Metrics API Endpoints for VeriCrew Admin Dashboard
+
+  // Time Series Metrics API - provides date-filtered aggregated data for dashboard charts
+  app.get('/api/admin/metrics/timeseries', loadUserRBAC, requirePermission(PERMISSIONS.ALL), async (req: any, res) => {
+    try {
+      const validatedQuery = timeSeriesMetricsSchema.parse(req.query);
+      const { startDate, endDate, interval } = validatedQuery;
+      
+      const start = new Date(startDate);
+      const end = new Date(endDate);
+      
+      if (start >= end) {
+        return res.status(400).json({ 
+          messageKey: "server.validation.dateRange", 
+          params: { message: "startDate must be before endDate" } 
+        });
+      }
+
+      // Maximum date range validation (1 year)
+      const maxRange = 365 * 24 * 60 * 60 * 1000; // 1 year in milliseconds
+      if (end.getTime() - start.getTime() > maxRange) {
+        return res.status(400).json({ 
+          messageKey: "server.validation.dateRange", 
+          params: { message: "Date range cannot exceed 1 year" } 
+        });
+      }
+
+      const data = await storage.getTimeSeriesMetrics(start, end, interval);
+      
+      // Calculate summary metrics
+      const totalUsers = data.reduce((sum, item) => sum + item.userCount, 0);
+      const totalReviews = data.reduce((sum, item) => sum + item.reviewCount, 0);
+      const totalVotes = data.reduce((sum, item) => sum + item.voteCount, 0);
+      const totalCampaigns = data.reduce((sum, item) => sum + item.campaignCount, 0);
+
+      res.json({
+        data,
+        summary: {
+          totalUsers,
+          totalReviews,
+          totalVotes,
+          totalCampaigns,
+          dateRange: { startDate, endDate }
+        }
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          messageKey: "server.validation.invalid", 
+          params: { errors: error.errors } 
+        });
+      }
+      console.error("Error fetching time series metrics:", error);
+      res.status(500).json({ messageKey: "server.error.fetchTimeSeriesMetrics", params: {} });
+    }
+  });
+
+  // User Tier Distribution API - shows distribution of users across Bronze/Silver/Gold/Diamond tiers
+  app.get('/api/admin/metrics/user-tiers', loadUserRBAC, requirePermission(PERMISSIONS.USER_READ), async (req: any, res) => {
+    try {
+      const data = await storage.getUserTierDistribution();
+      const total = data.reduce((sum, tier) => sum + tier.count, 0);
+
+      res.json({
+        data,
+        total
+      });
+    } catch (error) {
+      console.error("Error fetching user tier distribution:", error);
+      res.status(500).json({ messageKey: "server.error.fetchUserTierDistribution", params: {} });
+    }
+  });
+
+  // Top Reviews API - most helpful reviews for credibility metrics
+  app.get('/api/admin/metrics/top-reviews', loadUserRBAC, requirePermission(PERMISSIONS.REVIEW_READ), async (req: any, res) => {
+    try {
+      const validatedQuery = limitQuerySchema.parse(req.query);
+      const { limit } = validatedQuery;
+
+      const data = await storage.getTopReviews(limit);
+      res.json({ data });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          messageKey: "server.validation.invalid", 
+          params: { errors: error.errors } 
+        });
+      }
+      console.error("Error fetching top reviews:", error);
+      res.status(500).json({ messageKey: "server.error.fetchTopReviews", params: {} });
+    }
+  });
+
+  // Influential Crew API - top 10 most influential users based on various metrics
+  app.get('/api/admin/metrics/influential-crew', loadUserRBAC, requirePermission(PERMISSIONS.USER_READ), async (req: any, res) => {
+    try {
+      const validatedQuery = limitQuerySchema.parse(req.query);
+      const { limit } = validatedQuery;
+
+      const data = await storage.getInfluentialCrew(limit);
+      res.json({ data });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          messageKey: "server.validation.invalid", 
+          params: { errors: error.errors } 
+        });
+      }
+      console.error("Error fetching influential crew:", error);
+      res.status(500).json({ messageKey: "server.error.fetchInfluentialCrew", params: {} });
+    }
+  });
+
+  // Campaign Performance API - performance metrics for campaigns with optional date filtering
+  app.get('/api/admin/metrics/campaign-performance', loadUserRBAC, requirePermission(PERMISSIONS.CAMPAIGN_READ), async (req: any, res) => {
+    try {
+      const validatedQuery = campaignPerformanceSchema.parse(req.query);
+      const { startDate, endDate } = validatedQuery;
+
+      let start: Date | undefined;
+      let end: Date | undefined;
+
+      if (startDate && endDate) {
+        start = new Date(startDate);
+        end = new Date(endDate);
+        
+        if (start >= end) {
+          return res.status(400).json({ 
+            messageKey: "server.validation.dateRange", 
+            params: { message: "startDate must be before endDate" } 
+          });
+        }
+      }
+
+      const data = await storage.getCampaignPerformance(start, end);
+      res.json({ data });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          messageKey: "server.validation.invalid", 
+          params: { errors: error.errors } 
+        });
+      }
+      console.error("Error fetching campaign performance:", error);
+      res.status(500).json({ messageKey: "server.error.fetchCampaignPerformance", params: {} });
+    }
+  });
+
+  // Dashboard Summary API - real-time summary statistics for admin dashboard
+  app.get('/api/admin/metrics/dashboard-summary', loadUserRBAC, requirePermission(PERMISSIONS.ALL), async (req: any, res) => {
+    try {
+      const data = await storage.getDashboardSummary();
+      res.json(data);
+    } catch (error) {
+      console.error("Error fetching dashboard summary:", error);
+      res.status(500).json({ messageKey: "server.error.fetchDashboardSummary", params: {} });
     }
   });
 

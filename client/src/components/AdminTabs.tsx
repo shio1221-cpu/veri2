@@ -32,6 +32,7 @@ import {
   CampaignCreationChart 
 } from "@/components/charts";
 import WebSocketStatus from "@/components/WebSocketStatus";
+import { MetricsApiTest } from "@/components/MetricsApiTest";
 
 export default function AdminTabs() {
   const { toast } = useToast();
@@ -1381,6 +1382,12 @@ export default function AdminTabs() {
               onClick={setActiveTab} 
             />
           </PermissionGuard>
+          <TabButton 
+            tabId="metrics-test" 
+            label={t('admin.tabs.metricsTest', {}, 'API Test')} 
+            isActive={activeTab === "metrics-test"} 
+            onClick={setActiveTab} 
+          />
         </nav>
       </div>
 
@@ -3812,6 +3819,13 @@ export default function AdminTabs() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Metrics API Test Tab */}
+      {activeTab === "metrics-test" && (
+        <div className="space-y-6">
+          <MetricsApiTest />
+        </div>
+      )}
     </div>
   );
 }
