@@ -189,9 +189,15 @@ export default function Landing() {
               <LanguageToggle />
               <Button
                 variant="ghost"
-                onClick={() => setLocation('/about')}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  console.log("About button clicked! Navigating to /about");
+                  window.location.href = "/about";
+                }}
                 data-testid="button-about"
                 className="flex items-center text-sm font-medium hover:bg-muted/50 px-2 sm:px-3 py-2"
+                style={{ zIndex: 1000 }}
               >
                 {t('nav.about', 'About')}
               </Button>
