@@ -218,7 +218,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         testingPeriodDays: req.body.testingPeriodDays ?? null,
         perks: req.body.perks ?? null,
         slotsRemaining: parsedData.slotsRemaining ?? null,
-        bannerImageUrl: parsedData.bannerImageUrl ?? null
+        bannerImageUrl: parsedData.bannerImageUrl ?? null,
+        targetingConditions: parsedData.targetingConditions ?? null
       };
       const campaign = await storage.createCampaign(campaignData);
       res.json(campaign);
