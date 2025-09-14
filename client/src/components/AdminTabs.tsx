@@ -1775,21 +1775,13 @@ export default function AdminTabs() {
             
             <div>
               <Label htmlFor="product-brand">Brand *</Label>
-              <Select
+              <Input
+                id="product-brand"
                 value={productForm.brandId}
-                onValueChange={(value) => setProductForm(prev => ({ ...prev, brandId: value }))}
-              >
-                <SelectTrigger data-testid="select-product-brand">
-                  <SelectValue placeholder="Select a brand" />
-                </SelectTrigger>
-                <SelectContent>
-                  {brands.map((brand) => (
-                    <SelectItem key={brand.id} value={brand.id}>
-                      {brand.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onChange={(e) => setProductForm(prev => ({ ...prev, brandId: e.target.value }))}
+                placeholder="Enter brand name"
+                data-testid="input-product-brand"
+              />
             </div>
 
             <div>
