@@ -34,6 +34,7 @@ import {
 } from "@shared/schema";
 import QRCode from 'qrcode';
 import { gamificationService } from "./gamificationService";
+import { broadcastMetricsUpdate } from "./websocket";
 import { z } from "zod";
 
 // CSV conversion helper function
@@ -117,6 +118,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Award points for completing profile
       await gamificationService.awardPoints(userId, "PROFILE_COMPLETED", userId, "profile");
+      
+      // Broadcast metrics update after profile completion (affects active crew members)
+      await broadcastMetricsUpdate();
       
       res.json(user);
     } catch (error) {
@@ -232,6 +236,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         totalAccepted: parsedData.totalAccepted ?? null
       };
       const campaign = await storage.createCampaign(campaignData);
+      
+      // Broadcast metrics update after campaign creation (affects total campaigns)
+      await broadcastMetricsUpdate();
+      
       res.json(campaign);
     } catch (error) {
       console.error("Error creating campaign:", error);
@@ -262,6 +270,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
         assignments.push(assignment);
       }
+
+      // Broadcast metrics update after assignment creation (affects assignments and potentially invited counts)
+      await broadcastMetricsUpdate();
 
       res.json(assignments);
     } catch (error) {
@@ -311,6 +322,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const assignment = await storage.markAssignmentAsShipped(id, adminUserId);
+      
+      // Broadcast metrics update after shipping status update (affects pending shipments)
+      await broadcastMetricsUpdate();
+      
       res.json(assignment);
     } catch (error) {
       console.error("Error marking assignment as shipped:", error);
@@ -927,6 +942,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updateCampaignAssignmentStatus(assignmentId, 'completed');
       await gamificationService.awardPoints(userId, "CAMPAIGN_COMPLETED", assignmentId, "campaign_complete");
 
+      // Broadcast metrics update after review submission (affects total reviews and completion rates)
+      await broadcastMetricsUpdate();
+
       res.json(submittedReview);
     } catch (error) {
       console.error("Error submitting review:", error);
@@ -1230,6 +1248,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Award points for applying to campaign
       await gamificationService.awardPoints(userId, "APPLICATION_SUBMITTED", campaignId, "campaign_apply");
+      
+      // Broadcast metrics update after campaign application (affects total applicants)
+      await broadcastMetricsUpdate();
       
       res.json({
         messageKey: "server.success.appliedToCampaign",
