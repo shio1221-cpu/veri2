@@ -26,10 +26,20 @@ const enDict = {
   
   // Landing Page - Hero Section
   'landing.hero.title': 'Validate Your K-Beauty Products with Real Users',
-  'landing.hero.subtitle': 'Connect with global beauty enthusiasts who test and review your products, creating authentic content that drives real engagement.',
+  'landing.hero.subtitle': 'Join thousands of beauty enthusiasts discovering and testing the latest K-beauty innovations.',
   'landing.hero.cta.brands': 'For Brands',
   'landing.hero.cta.creators': 'Join as Creator',
   'landing.hero.search.placeholder': 'Search for campaigns, brands, or products...',
+  
+  // Landing Page - Benefits Section
+  'landing.benefits.title': 'Why Choose VeriCrew?',
+  'landing.benefits.free.title': 'Free Products',
+  'landing.benefits.free.desc': 'Test the latest K-beauty products before launch',
+  'landing.benefits.rewards.title': 'Earn Rewards',
+  'landing.benefits.rewards.desc': 'Get paid for authentic reviews and content creation',
+  'landing.benefits.community.title': 'Join Community',
+  'landing.benefits.community.desc': 'Connect with beauty enthusiasts worldwide',
+  'landing.benefits.learnMore': 'Learn More About Our Platform',
   
   // Landing Page - Why VeriCrew
   'landing.why.title': 'Why VeriCrew?',
@@ -403,10 +413,20 @@ const koDict = {
   
   // Landing Page - Hero Section
   'landing.hero.title': '실제 사용자와 함께 K-뷰티 제품을 검증하세요',
-  'landing.hero.subtitle': '전 세계 뷰티 애호가들과 연결하여 제품을 테스트하고 리뷰를 받아 진정한 참여를 이끌어내는 콘텐츠를 만들어보세요.',
+  'landing.hero.subtitle': '수천 명의 뷰티 애호가들과 함께 최신 K-뷰티 혁신 제품을 발견하고 테스트해보세요.',
   'landing.hero.cta.brands': '브랜드용',
   'landing.hero.cta.creators': '크리에이터 가입',
   'landing.hero.search.placeholder': '캠페인, 브랜드, 제품을 검색하세요...',
+  
+  // Landing Page - Benefits Section
+  'landing.benefits.title': '왜 VeriCrew를 선택해야 할까요?',
+  'landing.benefits.free.title': '무료 제품',
+  'landing.benefits.free.desc': '출시 전 최신 K-뷰티 제품을 테스트해보세요',
+  'landing.benefits.rewards.title': '리워드 획득',
+  'landing.benefits.rewards.desc': '진정한 리뷰와 콘텐츠 제작으로 보상을 받으세요',
+  'landing.benefits.community.title': '커뮤니티 참여',
+  'landing.benefits.community.desc': '전 세계 뷰티 애호가들과 소통하세요',
+  'landing.benefits.learnMore': '플랫폼에 대해 자세히 알아보기',
   
   // Landing Page - Why VeriCrew
   'landing.why.title': '왜 VeriCrew일까요?',

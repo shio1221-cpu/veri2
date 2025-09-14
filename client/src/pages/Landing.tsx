@@ -189,7 +189,6 @@ export default function Landing() {
               <Button
                 variant="ghost"
                 onClick={() => setLocation('/about')}
-                className="hidden sm:inline-flex"
                 data-testid="button-about"
               >
                 {t('nav.about', 'About')}
@@ -240,8 +239,8 @@ export default function Landing() {
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground leading-tight whitespace-nowrap" data-testid="text-hero-title">
                 {t('landing.hero.title', 'Validate Your K-Beauty Products with Real Users')}
               </h1>
-              <p className="text-lg lg:text-xl text-muted-foreground mt-6 whitespace-nowrap" data-testid="text-hero-subtitle">
-                {t('landing.hero.subtitle', 'Connect with global beauty enthusiasts who test and review your products, creating authentic content that drives real engagement.')}
+              <p className="text-lg lg:text-xl text-muted-foreground mt-6 max-w-4xl mx-auto" data-testid="text-hero-subtitle">
+                {t('landing.hero.subtitle', 'Join thousands of beauty enthusiasts discovering and testing the latest K-beauty innovations.')}
               </p>
             </div>
 
@@ -304,286 +303,91 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Why VeriCrew Section */}
-      <section className="py-16 bg-muted/30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl lg:text-4xl font-bold text-foreground mb-4" data-testid="text-benefits-title">
-              {t('landing.why.title', 'Why VeriCrew?')}
+      {/* Key Benefits Section */}
+      <section className="py-12 bg-muted/30">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-8">
+            <h2 className="text-2xl lg:text-3xl font-bold text-foreground mb-3" data-testid="text-benefits-title">
+              {t('landing.benefits.title', 'Why Choose VeriCrew?')}
             </h2>
-            <p className="text-xl text-muted-foreground max-w-3xl mx-auto" data-testid="text-benefits-subtitle">
-              We're transforming how beauty brands validate their products through authentic user feedback and data-driven insights.
-            </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {/* For Beauty Enthusiasts */}
-            <Card className="group hover:shadow-lg transition-all duration-300">
-              <CardContent className="p-6">
-                <div className="text-center">
-                  <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:bg-primary/30 transition-colors">
-                    <Users className="h-8 w-8 text-primary" data-testid="icon-authentic-reviews" />
-                  </div>
-                  <h3 className="text-xl font-semibold text-foreground mb-3" data-testid="text-feature-title-1">
-                    {t('landing.why.authentic.title', 'For Beauty Enthusiasts')}
-                  </h3>
-                  <p className="text-muted-foreground mb-4" data-testid="text-feature-desc-1">
-                    {t('landing.why.authentic.desc', 'Get first access to the latest K-beauty products, earn rewards for authentic reviews, and join a community of passionate beauty lovers.')}
-                  </p>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex items-center text-left">
-                      <CheckCircle className="h-4 w-4 text-primary mr-2 flex-shrink-0" />
-                      <span>{t('landing.features.freeProducts')}</span>
-                    </div>
-                    <div className="flex items-center text-left">
-                      <CheckCircle className="h-4 w-4 text-primary mr-2 flex-shrink-0" />
-                      <span>{t('landing.features.earnRewards')}</span>
-                    </div>
-                    <div className="flex items-center text-left">
-                      <CheckCircle className="h-4 w-4 text-primary mr-2 flex-shrink-0" />
-                      <span>{t('landing.features.connectCommunity')}</span>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="text-center">
+              <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                <Gift className="h-6 w-6 text-primary" data-testid="icon-free-products" />
+              </div>
+              <h3 className="text-lg font-semibold text-foreground mb-2" data-testid="text-benefit-1">
+                {t('landing.benefits.free.title', 'Free Products')}
+              </h3>
+              <p className="text-sm text-muted-foreground" data-testid="text-benefit-1-desc">
+                {t('landing.benefits.free.desc', 'Test the latest K-beauty products before launch')}
+              </p>
+            </div>
 
-            <Card className="group hover:shadow-lg transition-all duration-300">
-              <CardContent className="p-6">
-                <div className="text-center">
-                  <div className="w-16 h-16 bg-secondary/20 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:bg-secondary/30 transition-colors">
-                    <Camera className="h-8 w-8 text-secondary" data-testid="icon-ugc-content" />
-                  </div>
-                  <h3 className="text-xl font-semibold text-foreground mb-3" data-testid="text-feature-title-2">
-                    {t('landing.why.content.title', 'Premium UGC Creation')}
-                  </h3>
-                  <p className="text-muted-foreground mb-4" data-testid="text-feature-desc-2">
-                    {t('landing.why.content.desc', 'Create high-quality user-generated content including before/after photos, application videos, and detailed reviews.')}
-                  </p>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex items-center text-left">
-                      <CheckCircle className="h-4 w-4 text-secondary mr-2 flex-shrink-0" />
-                      <span>{t('landing.features.professionalGuidelines')}</span>
-                    </div>
-                    <div className="flex items-center text-left">
-                      <CheckCircle className="h-4 w-4 text-secondary mr-2 flex-shrink-0" />
-                      <span>{t('landing.features.beforeAfter')}</span>
-                    </div>
-                    <div className="flex items-center text-left">
-                      <CheckCircle className="h-4 w-4 text-secondary mr-2 flex-shrink-0" />
-                      <span>{t('landing.features.videoTutorials')}</span>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+            <div className="text-center">
+              <div className="w-12 h-12 bg-secondary/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                <Award className="h-6 w-6 text-secondary" data-testid="icon-earn-rewards" />
+              </div>
+              <h3 className="text-lg font-semibold text-foreground mb-2" data-testid="text-benefit-2">
+                {t('landing.benefits.rewards.title', 'Earn Rewards')}
+              </h3>
+              <p className="text-sm text-muted-foreground" data-testid="text-benefit-2-desc">
+                {t('landing.benefits.rewards.desc', 'Get paid for authentic reviews and content creation')}
+              </p>
+            </div>
 
-            <Card className="group hover:shadow-lg transition-all duration-300">
-              <CardContent className="p-6">
-                <div className="text-center">
-                  <div className="w-16 h-16 bg-accent/20 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:bg-accent/30 transition-colors">
-                    <BarChart3 className="h-8 w-8 text-accent" data-testid="icon-data-insights" />
-                  </div>
-                  <h3 className="text-xl font-semibold text-foreground mb-3" data-testid="text-feature-title-3">
-                    {t('landing.why.data.title', 'Data-Driven Insights')}
-                  </h3>
-                  <p className="text-muted-foreground mb-4" data-testid="text-feature-desc-3">
-                    {t('landing.why.data.desc', 'Transform subjective feedback into actionable insights for product development and marketing strategies.')}
-                  </p>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex items-center text-left">
-                      <CheckCircle className="h-4 w-4 text-accent mr-2 flex-shrink-0" />
-                      <span>{t('landing.features.analyticsReports')}</span>
-                    </div>
-                    <div className="flex items-center text-left">
-                      <CheckCircle className="h-4 w-4 text-accent mr-2 flex-shrink-0" />
-                      <span>{t('landing.features.behaviorInsights')}</span>
-                    </div>
-                    <div className="flex items-center text-left">
-                      <CheckCircle className="h-4 w-4 text-accent mr-2 flex-shrink-0" />
-                      <span>{t('landing.features.validationData')}</span>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+            <div className="text-center">
+              <div className="w-12 h-12 bg-accent/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                <Heart className="h-6 w-6 text-accent" data-testid="icon-community" />
+              </div>
+              <h3 className="text-lg font-semibold text-foreground mb-2" data-testid="text-benefit-3">
+                {t('landing.benefits.community.title', 'Join Community')}
+              </h3>
+              <p className="text-sm text-muted-foreground" data-testid="text-benefit-3-desc">
+                {t('landing.benefits.community.desc', 'Connect with beauty enthusiasts worldwide')}
+              </p>
+            </div>
+          </div>
+
+          <div className="text-center mt-6">
+            <Button 
+              variant="ghost" 
+              onClick={() => setLocation('/about')}
+              className="text-primary hover:text-primary/80"
+              data-testid="button-learn-more"
+            >
+              {t('landing.benefits.learnMore', 'Learn More About Our Platform')}
+              <ChevronRight className="h-4 w-4 ml-1" />
+            </Button>
           </div>
         </div>
       </section>
 
-      {/* Social Proof Section */}
-      <section className="py-16 bg-background">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl lg:text-4xl font-bold text-foreground mb-4" data-testid="text-testimonials-title">
-              Trusted by Beauty Enthusiasts Worldwide
-            </h2>
-            <p className="text-xl text-muted-foreground max-w-3xl mx-auto" data-testid="text-testimonials-subtitle">
-              Join thousands of beauty lovers who are already discovering and testing the latest K-beauty innovations.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <Card className="bg-gradient-to-br from-primary/5 to-primary/10">
-              <CardContent className="p-6">
-                <div className="flex items-start space-x-4">
-                  <div className="flex-shrink-0">
-                    <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center">
-                      <MessageCircle className="h-6 w-6 text-primary" />
-                    </div>
-                  </div>
-                  <div>
-                    <p className="text-foreground mb-3 italic" data-testid="testimonial-1">
-                      "I've discovered so many amazing K-beauty products through VeriCrew. The testing process is thorough and the rewards are fantastic!"
-                    </p>
-                    <div className="flex items-center space-x-2">
-                      <div className="flex text-yellow-400">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <Star key={i} className="h-4 w-4 fill-current" />
-                        ))}
-                      </div>
-                      <span className="text-sm text-muted-foreground">- Sarah K., Beauty Enthusiast</span>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="bg-gradient-to-br from-secondary/5 to-secondary/10">
-              <CardContent className="p-6">
-                <div className="flex items-start space-x-4">
-                  <div className="flex-shrink-0">
-                    <div className="w-12 h-12 bg-secondary/20 rounded-full flex items-center justify-center">
-                      <Award className="h-6 w-6 text-secondary" />
-                    </div>
-                  </div>
-                  <div>
-                    <p className="text-foreground mb-3 italic" data-testid="testimonial-2">
-                      "As a content creator, VeriCrew has helped me build authentic relationships with brands and create genuine reviews my audience loves."
-                    </p>
-                    <div className="flex items-center space-x-2">
-                      <div className="flex text-yellow-400">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <Star key={i} className="h-4 w-4 fill-current" />
-                        ))}
-                      </div>
-                      <span className="text-sm text-muted-foreground">- Maya L., Content Creator</span>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="bg-gradient-to-br from-accent/5 to-accent/10">
-              <CardContent className="p-6">
-                <div className="flex items-start space-x-4">
-                  <div className="flex-shrink-0">
-                    <div className="w-12 h-12 bg-accent/20 rounded-full flex items-center justify-center">
-                      <TrendingUp className="h-6 w-6 text-accent" />
-                    </div>
-                  </div>
-                  <div>
-                    <p className="text-foreground mb-3 italic" data-testid="testimonial-3">
-                      "The platform is intuitive and the community is amazing. I love being part of the product development process from the early stages."
-                    </p>
-                    <div className="flex items-center space-x-2">
-                      <div className="flex text-yellow-400">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <Star key={i} className="h-4 w-4 fill-current" />
-                        ))}
-                      </div>
-                      <span className="text-sm text-muted-foreground">- Jessica M., Skincare Expert</span>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+      {/* Quick Social Proof */}
+      <section className="py-8 bg-background">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <div className="flex flex-wrap justify-center items-center gap-8 text-sm text-muted-foreground">
+            <div className="flex items-center">
+              <div className="flex text-yellow-400 mr-2">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Star key={i} className="h-4 w-4 fill-current" />
+                ))}
+              </div>
+              <span>10,000+ Happy Users</span>
+            </div>
+            <div className="flex items-center">
+              <Award className="h-4 w-4 text-primary mr-2" />
+              <span>Trusted by 50+ Brands</span>
+            </div>
+            <div className="flex items-center">
+              <TrendingUp className="h-4 w-4 text-secondary mr-2" />
+              <span>25,000+ Reviews Created</span>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* How It Works Section */}
-      <section className="py-16 bg-muted/30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl lg:text-4xl font-bold text-foreground mb-4" data-testid="text-how-it-works-title">
-              {t('landing.how.title', 'How It Works')}
-            </h2>
-            <p className="text-xl text-muted-foreground max-w-3xl mx-auto" data-testid="text-how-it-works-subtitle">
-              Get started with VeriCrew in just a few simple steps and begin your beauty testing journey today.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 relative">
-            {/* Step 1 */}
-            <div className="text-center relative">
-              <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center mx-auto mb-4">
-                <Search className="h-8 w-8 text-white" />
-              </div>
-              <div className="absolute -top-2 -right-2 w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center text-sm font-bold">
-                1
-              </div>
-              <h3 className="text-lg font-semibold text-foreground mb-2" data-testid="step-1-title">
-                {t('landing.how.step1.title', 'Discover Campaigns')}
-              </h3>
-              <p className="text-muted-foreground text-sm" data-testid="step-1-desc">
-                {t('landing.how.step1.desc', 'Browse and search through hundreds of active testing campaigns from top beauty brands.')}
-              </p>
-            </div>
-
-            {/* Step 2 */}
-            <div className="text-center relative">
-              <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mx-auto mb-4">
-                <Target className="h-8 w-8 text-white" />
-              </div>
-              <div className="absolute -top-2 -right-2 w-8 h-8 bg-secondary text-white rounded-full flex items-center justify-center text-sm font-bold">
-                2
-              </div>
-              <h3 className="text-lg font-semibold text-foreground mb-2" data-testid="step-2-title">
-                {t('landing.how.step2.title', 'Apply & Get Selected')}
-              </h3>
-              <p className="text-muted-foreground text-sm" data-testid="step-2-desc">
-                Apply for campaigns that match your profile and preferences. Get selected based on your expertise.
-              </p>
-            </div>
-
-            {/* Step 3 */}
-            <div className="text-center relative">
-              <div className="w-16 h-16 bg-accent rounded-full flex items-center justify-center mx-auto mb-4">
-                <Gift className="h-8 w-8 text-white" />
-              </div>
-              <div className="absolute -top-2 -right-2 w-8 h-8 bg-accent text-white rounded-full flex items-center justify-center text-sm font-bold">
-                3
-              </div>
-              <h3 className="text-lg font-semibold text-foreground mb-2" data-testid="step-3-title">
-                Test & Document
-              </h3>
-              <p className="text-muted-foreground text-sm" data-testid="step-3-desc">
-                Receive products to test, document your experience, and create authentic content.
-              </p>
-            </div>
-
-            {/* Step 4 */}
-            <div className="text-center relative">
-              <div className="w-16 h-16 bg-purple-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Award className="h-8 w-8 text-white" />
-              </div>
-              <div className="absolute -top-2 -right-2 w-8 h-8 bg-purple-500 text-white rounded-full flex items-center justify-center text-sm font-bold">
-                4
-              </div>
-              <h3 className="text-lg font-semibold text-foreground mb-2" data-testid="step-4-title">
-                Earn Rewards
-              </h3>
-              <p className="text-muted-foreground text-sm" data-testid="step-4-desc">
-                Submit reviews, earn points, unlock exclusive perks, and build your reputation in the community.
-              </p>
-            </div>
-
-            {/* Connecting Lines (Hidden on Mobile) */}
-            <div className="hidden md:block absolute top-8 left-1/4 w-1/2 h-0.5 bg-gradient-to-r from-primary via-secondary via-accent to-purple-500 opacity-30"></div>
-          </div>
-        </div>
-      </section>
 
       {/* Final CTA Section */}
       <section className="py-20 bg-gradient-to-r from-primary/10 via-accent/10 to-secondary/10">
