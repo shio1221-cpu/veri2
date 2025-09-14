@@ -163,12 +163,16 @@ export class GamificationService {
     userId: string, 
     reason: string, 
     referenceId?: string, 
-    referenceType?: string
+    referenceType?: string,
+    customPointValue?: number
   ): Promise<void> {
     try {
       await this.initializeUserPoints(userId);
       
-      const pointsToAward = POINT_VALUES[reason as keyof typeof POINT_VALUES];
+      // Use custom point value if provided (for achievements), otherwise use predefined values
+      const pointsToAward = customPointValue !== undefined 
+        ? customPointValue 
+        : POINT_VALUES[reason as keyof typeof POINT_VALUES];
       
       if (pointsToAward === undefined) {
         console.error(`Gamification Error: Unknown point type "${reason}" for user ${userId}. Available types: ${Object.keys(POINT_VALUES).join(', ')}`);
@@ -179,22 +183,52 @@ export class GamificationService {
         return;
       }
 
-      // Check for idempotency on one-time actions
-      const oneTimeActions = ["PROFILE_COMPLETED", "FIRST_REVIEW"];
-      if (oneTimeActions.includes(reason)) {
-        const existingTransaction = await db
-          .select()
-          .from(pointTransactions)
-          .where(and(eq(pointTransactions.userId, userId), eq(pointTransactions.reason, reason)))
-          .limit(1);
-        
-        if (existingTransaction.length > 0) {
-          console.log(`Gamification: Skipping duplicate one-time action "${reason}" for user ${userId}`);
-          return; // Already awarded, skip
+      // Enhanced duplicate prevention logic
+      let duplicateCheckConditions = [
+        eq(pointTransactions.userId, userId),
+        eq(pointTransactions.reason, reason)
+      ];
+
+      // Add reference-based duplicate prevention for campaign/review related events
+      const referenceBasedActions = [
+        "APPLICATION_SUBMITTED", 
+        "CAMPAIGN_ACCEPTED", 
+        "SHIPPING_CONFIRMED", 
+        "CAMPAIGN_COMPLETED",
+        "REVIEW_SUBMITTED",
+        "ACHIEVEMENT_EARNED"
+      ];
+
+      if (referenceBasedActions.includes(reason) && referenceId) {
+        duplicateCheckConditions.push(eq(pointTransactions.referenceId, referenceId));
+        if (referenceType) {
+          duplicateCheckConditions.push(eq(pointTransactions.referenceType, referenceType));
         }
       }
 
+      // Check for existing transaction
+      const existingTransaction = await db
+        .select()
+        .from(pointTransactions)
+        .where(and(...duplicateCheckConditions))
+        .limit(1);
+      
+      if (existingTransaction.length > 0) {
+        console.log(`Gamification: Skipping duplicate transaction "${reason}" for user ${userId} (ref: ${referenceId}, type: ${referenceType})`);
+        return; // Already awarded, skip
+      }
+
       console.log(`Gamification: Awarding ${pointsToAward} points to user ${userId} for "${reason}" (ref: ${referenceId}, type: ${referenceType})`);
+
+      // Validate transaction before creating
+      if (pointsToAward < 0) {
+        console.error(`Gamification Error: Cannot award negative points (${pointsToAward}) to user ${userId} for "${reason}"`);
+        return;
+      }
+
+      if (pointsToAward > 10000) {
+        console.warn(`Gamification Warning: Large point award (${pointsToAward}) to user ${userId} for "${reason}" - this might be a bug`);
+      }
 
       // Create point transaction
       await db.insert(pointTransactions).values({
@@ -357,9 +391,9 @@ export class GamificationService {
       achievementId: achievement.id,
     });
 
-    // Award bonus points for achievement
+    // Award achievement points
     if (achievement.points && achievement.points > 0) {
-      await this.awardPoints(userId, "ACHIEVEMENT_EARNED", achievement.id, "achievement");
+      await this.awardPoints(userId, "ACHIEVEMENT_EARNED", achievement.id, "achievement", achievement.points);
     }
   }
 
@@ -543,6 +577,62 @@ export class GamificationService {
     const tiers = ["bronze", "silver", "gold", "platinum", "diamond"];
     const currentIndex = tiers.indexOf(currentTier);
     return currentIndex < tiers.length - 1 ? tiers[currentIndex + 1] : null;
+  }
+
+  // Validate user points integrity
+  async validateUserPointsIntegrity(userId: string): Promise<{
+    isValid: boolean;
+    calculatedTotal: number;
+    storedTotal: number;
+    discrepancy: number;
+    issues: string[];
+  }> {
+    const issues: string[] = [];
+    
+    // Get all transactions for the user
+    const transactions = await db
+      .select()
+      .from(pointTransactions)
+      .where(eq(pointTransactions.userId, userId))
+      .orderBy(pointTransactions.createdAt);
+
+    // Calculate total from transactions
+    const calculatedTotal = transactions.reduce((sum, tx) => sum + (tx.points || 0), 0);
+
+    // Get stored total
+    const [userPointsRecord] = await db
+      .select()
+      .from(userPoints)
+      .where(eq(userPoints.userId, userId));
+
+    const storedTotal = userPointsRecord?.totalPoints || 0;
+    const discrepancy = Math.abs(calculatedTotal - storedTotal);
+
+    // Check for duplicate transactions
+    const duplicateCheck = new Map<string, number>();
+    for (const tx of transactions) {
+      const key = `${tx.reason}-${tx.referenceId || 'no-ref'}-${tx.referenceType || 'no-type'}`;
+      duplicateCheck.set(key, (duplicateCheck.get(key) || 0) + 1);
+    }
+
+    for (const [key, count] of Array.from(duplicateCheck.entries())) {
+      if (count > 1) {
+        const [reason, refId, refType] = key.split('-');
+        if (['APPLICATION_SUBMITTED', 'CAMPAIGN_ACCEPTED', 'SHIPPING_CONFIRMED', 'CAMPAIGN_COMPLETED', 'REVIEW_SUBMITTED', 'ACHIEVEMENT_EARNED'].includes(reason)) {
+          issues.push(`Potential duplicate transactions for ${reason} (ref: ${refId}, type: ${refType}) - count: ${count}`);
+        }
+      }
+    }
+
+    const isValid = discrepancy === 0 && issues.length === 0;
+
+    return {
+      isValid,
+      calculatedTotal,
+      storedTotal,
+      discrepancy,
+      issues
+    };
   }
 }
 
