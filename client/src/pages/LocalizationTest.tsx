@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Globe, Calendar, DollarSign, Percent, Hash, Trophy } from 'lucide-react';
+import { Globe, Calendar, DollarSign, Percent, Hash, Trophy, Wifi } from 'lucide-react';
 
 /**
  * LocalizationTest Page
@@ -89,6 +89,7 @@ export function LocalizationTest() {
             { key: 'currency', label: 'Currency', icon: DollarSign },
             { key: 'charts', label: 'Chart Data', icon: Trophy },
             { key: 'admin', label: 'Admin UI Keys', icon: Percent },
+            { key: 'websocket', label: 'WebSocket Status', icon: Wifi },
           ].map(({ key, label, icon: Icon }) => (
             <Button
               key={key}
@@ -573,6 +574,90 @@ export function LocalizationTest() {
                     All 57 missing Admin UI translation keys have been added to Korean dictionary. 
                     Switch to Korean (한국어) to verify all admin interface text displays in Korean.
                   </p>
+                </div>
+
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* WebSocket Status Section */}
+        {currentSection === 'websocket' && (
+          <div className="space-y-6">
+            <Card data-testid="card-websocket-status">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Wifi className="h-5 w-5" />
+                  {t('localization.test.websocketStatus.title', {}, 'WebSocket Status Messages')}
+                </CardTitle>
+                <CardDescription>
+                  {t('localization.test.websocketStatus.description', {}, 'Testing WebSocket connection status messages in both languages')}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  
+                  <div className="space-y-2 p-4 border rounded-lg bg-orange-50 dark:bg-orange-950/30">
+                    <h4 className="font-semibold text-sm text-muted-foreground">Reconnecting Status</h4>
+                    <div className="space-y-1">
+                      <div className="text-lg font-medium" data-testid="text-websocket-reconnecting-title">
+                        {t('websocket.reconnecting.title')}
+                      </div>
+                      <div className="text-sm text-muted-foreground" data-testid="text-websocket-reconnecting-desc">
+                        {t('websocket.reconnecting.desc')}
+                      </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground font-mono">
+                      Keys: websocket.reconnecting.title, websocket.reconnecting.desc
+                    </p>
+                  </div>
+                  
+                  <div className="space-y-2 p-4 border rounded-lg bg-green-50 dark:bg-green-950/30">
+                    <h4 className="font-semibold text-sm text-muted-foreground">Connected Status</h4>
+                    <div className="space-y-1">
+                      <div className="text-lg font-medium" data-testid="text-websocket-reconnected-title">
+                        {t('websocket.reconnected.title')}
+                      </div>
+                      <div className="text-sm text-muted-foreground" data-testid="text-websocket-reconnected-desc">
+                        {t('websocket.reconnected.desc')}
+                      </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground font-mono">
+                      Keys: websocket.reconnected.title, websocket.reconnected.desc
+                    </p>
+                  </div>
+                  
+                  <div className="space-y-2 p-4 border rounded-lg bg-red-50 dark:bg-red-950/30">
+                    <h4 className="font-semibold text-sm text-muted-foreground">Connection Error</h4>
+                    <div className="space-y-1">
+                      <div className="text-lg font-medium" data-testid="text-websocket-error-title">
+                        {t('websocket.error.title')}
+                      </div>
+                      <div className="text-sm text-muted-foreground" data-testid="text-websocket-error-desc">
+                        {t('websocket.error.desc', {}, 'Unable to establish connection')}
+                      </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground font-mono">
+                      Keys: websocket.error.title, websocket.error.desc
+                    </p>
+                  </div>
+                  
+                </div>
+                
+                {/* Summary */}
+                <div className="mt-8 p-4 bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-950/50 dark:to-blue-950/50 rounded-lg border">
+                  <h4 className="font-semibold text-lg mb-2">✅ WebSocket i18n Summary</h4>
+                  <p className="text-sm text-muted-foreground">
+                    All 5 missing WebSocket translation keys have been added to both English and Korean dictionaries. 
+                    Switch to Korean (한국어) to verify all WebSocket status messages display in Korean.
+                  </p>
+                  <div className="flex flex-wrap gap-2 mt-3">
+                    <Badge variant="outline" className="text-xs">websocket.reconnecting.title</Badge>
+                    <Badge variant="outline" className="text-xs">websocket.reconnecting.desc</Badge>
+                    <Badge variant="outline" className="text-xs">websocket.reconnected.title</Badge>
+                    <Badge variant="outline" className="text-xs">websocket.reconnected.desc</Badge>
+                    <Badge variant="outline" className="text-xs">websocket.error.title</Badge>
+                  </div>
                 </div>
 
               </CardContent>

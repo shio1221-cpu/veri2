@@ -992,6 +992,14 @@ const enDict = {
   'onboarding.skincare.concerns.texture.tooltip': 'When skin color is blotchy or the surface feels rough and bumpy.',
   'onboarding.skincare.concerns.dehydration.label': 'Dehydration / Dry Patches',
   'onboarding.skincare.concerns.dehydration.tooltip': 'When skin feels tight on the inside, even if oily on the surface, or has flaky spots.',
+  
+  // WebSocket - Connection Status
+  'websocket.reconnecting.title': 'Reconnecting...',
+  'websocket.reconnecting.desc': 'Attempting to restore connection',
+  'websocket.reconnected.title': 'Connected',
+  'websocket.reconnected.desc': 'Connection restored successfully',
+  'websocket.error.title': 'Connection Error',
+  'websocket.error.desc': 'Unable to establish connection',
 };
 
 // Language dictionaries - Korean
@@ -1489,6 +1497,14 @@ const koDict = {
   'admin.campaign.cancel': '취소',
   'admin.campaign.confirmDelete': '정말로 이 캠페인을 삭제하시겠습니까?',
   'admin.campaign.deleteConfirmation': '이 작업은 되돌릴 수 없습니다.',
+  
+  // WebSocket - 연결 상태
+  'websocket.reconnecting.title': '재연결 중...',
+  'websocket.reconnecting.desc': '연결을 복구하려고 시도 중입니다',
+  'websocket.reconnected.title': '연결됨',
+  'websocket.reconnected.desc': '연결이 성공적으로 복구되었습니다',
+  'websocket.error.title': '연결 오류',
+  'websocket.error.desc': '연결을 설정할 수 없습니다',
 };
 
 const dictionaries = {
