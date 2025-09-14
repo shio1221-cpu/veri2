@@ -14,7 +14,6 @@ import CampaignDashboard from "@/pages/CampaignDashboard";
 import CrewDashboard from "@/pages/CrewDashboard";
 import ReviewSystem from "@/pages/ReviewSystem";
 // import Community from "@/pages/Community"; // Hidden per PRD v3.0
-import GamificationDashboard from "@/pages/GamificationDashboard";
 import CampaignDiscovery from "@/pages/CampaignDiscovery";
 import CampaignDetail from "@/pages/CampaignDetail";
 
@@ -53,7 +52,6 @@ function Router() {
               <Route path="/admin/campaigns" component={CampaignDashboard} />
               <Route path="/crew" component={CrewDashboard} />
               {/* <Route path="/community" component={Community} /> */} {/* Hidden per PRD v3.0 */}
-              <Route path="/rewards" component={GamificationDashboard} />
               <Route path="/review/:assignmentId" component={ReviewSystem} />
             </>
           )}

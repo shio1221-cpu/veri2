@@ -5,8 +5,11 @@ import { useTranslation } from "@/lib/i18n";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { useEffect } from "react";
 import LanguageToggle from "@/components/LanguageToggle";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,6 +22,50 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { profileSetupSchema, type ProfileSetup } from "@shared/schema";
 import logoImage from "@assets/11_1757763754936.png";
+
+// Gamification interfaces
+interface GamificationStatus {
+  totalPoints: number;
+  currentTier: string;
+  tierInfo: {
+    min: number;
+    max: number | null;
+    name: string;
+    color: string;
+    icon: string;
+  };
+  nextTier: string | null;
+  nextTierInfo: {
+    min: number;
+    max: number | null;
+    name: string;
+    color: string;
+    icon: string;
+  } | null;
+  progressToNextTier: number;
+  currentStreak: number;
+  longestStreak: number;
+  achievements: Array<{
+    achievement: {
+      id: string;
+      key: string;
+      name: string;
+      description: string;
+      icon: string;
+      color: string;
+      points: number;
+      category: string;
+    };
+    earnedAt: string;
+  }>;
+  recentTransactions: Array<{
+    id: string;
+    points: number;
+    reason: string;
+    referenceType: string;
+    createdAt: string;
+  }>;
+}
 
 export default function CrewDashboard() {
   const { user } = useAuth();
@@ -130,6 +177,11 @@ export default function CrewDashboard() {
     retry: false,
   });
 
+  const { data: gamificationStatus, isLoading: gamificationLoading } = useQuery<GamificationStatus>({
+    queryKey: ["/api/gamification/status"],
+    retry: false,
+  });
+
   const handleShippingConfirm = (assignmentId: string) => {
     setSelectedAssignment(assignmentId);
     setShowShippingModal(true);
@@ -139,7 +191,35 @@ export default function CrewDashboard() {
     setLocation(`/review/${assignmentId}`);
   };
 
-  if (isLoading) {
+  // Helper functions for gamification
+  const getTierColor = (tier: string) => {
+    const colors: { [key: string]: string } = {
+      bronze: "bg-amber-100 text-amber-800 border-amber-300",
+      silver: "bg-gray-100 text-gray-800 border-gray-300",
+      gold: "bg-yellow-100 text-yellow-800 border-yellow-300",
+      platinum: "bg-slate-100 text-slate-800 border-slate-300",
+      diamond: "bg-blue-100 text-blue-800 border-blue-300",
+    };
+    return colors[tier] || colors.bronze;
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString();
+  };
+
+  const getPointReasonText = (reason: string) => {
+    const reasons: { [key: string]: string } = {
+      PROFILE_COMPLETED: t('gamification.points.profileCompleted'),
+      REVIEW_SUBMITTED: t('gamification.points.reviewSubmitted'),
+      COMMUNITY_POST: t('gamification.points.communityPost'),
+      COMMUNITY_COMMENT: t('gamification.points.communityComment'),
+      DAILY_LOGIN: t('gamification.points.dailyLogin'),
+      ACHIEVEMENT_EARNED: t('gamification.points.achievementEarned'),
+    };
+    return reasons[reason] || reason;
+  };
+
+  if (isLoading || gamificationLoading) {
     return (
       <div className="min-h-screen bg-background">
         <nav className="bg-card border-b border-border">
@@ -185,14 +265,6 @@ export default function CrewDashboard() {
                 {t('nav.community', 'Community')}
               </Button>
               */}
-              <Button 
-                variant="outline"
-                onClick={() => setLocation("/rewards")}
-                data-testid="button-rewards"
-              >
-                <i className="fas fa-trophy mr-2"></i>
-                {t('nav.rewards', 'Rewards')}
-              </Button>
               <Button 
                 variant="outline" 
                 onClick={() => setLocation("/")}
@@ -362,6 +434,84 @@ export default function CrewDashboard() {
           </div>
         </div>
 
+        {/* Rewards Summary */}
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2" data-testid="text-rewards-title">
+              <i className="fas fa-trophy text-primary"></i>
+              <span>{t('gamification.title', 'Rewards & Progress')}</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* Points & Tier */}
+              <div className="md:col-span-2">
+                <div className="flex items-center justify-between mb-6">
+                  <div>
+                    <h3 className="text-2xl font-bold text-foreground mb-2" data-testid="text-total-points">
+                      {gamificationStatus?.totalPoints?.toLocaleString() || 0} {t('gamification.totalPoints', 'Points')}
+                    </h3>
+                    <div className="flex items-center space-x-2">
+                      <Badge className={getTierColor(gamificationStatus?.currentTier || "bronze")} data-testid="badge-current-tier">
+                        <i className={`${gamificationStatus?.tierInfo?.icon} mr-2`}></i>
+                        {gamificationStatus?.tierInfo?.name || t('gamification.tier.bronze', 'Bronze Explorer')}
+                      </Badge>
+                      {gamificationStatus?.nextTierInfo && (
+                        <>
+                          <i className="fas fa-arrow-right text-muted-foreground"></i>
+                          <Badge variant="outline" className="text-muted-foreground" data-testid="badge-next-tier">
+                            <i className={`${gamificationStatus.nextTierInfo.icon} mr-2`}></i>
+                            {gamificationStatus.nextTierInfo.name}
+                          </Badge>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-center">
+                    <i 
+                      className={`${gamificationStatus?.tierInfo?.icon || 'fas fa-medal'} text-4xl`}
+                      style={{ color: gamificationStatus?.tierInfo?.color || '#cd7f32' }}
+                    ></i>
+                  </div>
+                </div>
+                
+                {gamificationStatus?.nextTierInfo && (
+                  <div className="mb-4">
+                    <div className="flex justify-between text-sm text-muted-foreground mb-2">
+                      <span>{t('gamification.progressTo', 'Progress to')} {gamificationStatus.nextTierInfo.name}</span>
+                      <span data-testid="text-tier-progress">
+                        {gamificationStatus.totalPoints}/{gamificationStatus.nextTierInfo.min}
+                      </span>
+                    </div>
+                    <Progress 
+                      value={gamificationStatus.progressToNextTier} 
+                      className="h-3" 
+                      data-testid="progress-tier"
+                    />
+                    <div className="text-xs text-muted-foreground mt-2">
+                      {Math.max(0, gamificationStatus.nextTierInfo.min - gamificationStatus.totalPoints)} {t('gamification.pointsToGo', 'points to go')}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Streak */}
+              <div className="text-center">
+                <div className="mb-4">
+                  <i className="fas fa-fire text-4xl text-orange-500"></i>
+                </div>
+                <h3 className="text-2xl font-bold text-foreground mb-1" data-testid="text-current-streak">
+                  {gamificationStatus?.currentStreak || 0} Days
+                </h3>
+                <p className="text-sm text-muted-foreground mb-3">{t('gamification.currentStreak', 'Current Streak')}</p>
+                <div className="text-xs text-muted-foreground">
+                  {t('gamification.bestStreak', 'Best')}: {gamificationStatus?.longestStreak || 0} {t('gamification.days', 'days')}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Campaign Status Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <Card>
@@ -461,6 +611,99 @@ export default function CrewDashboard() {
               </div>
             )}
           </div>
+        </Card>
+
+        {/* Achievements & Activity */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2" data-testid="text-achievements-title">
+              <i className="fas fa-star text-secondary"></i>
+              <span>{t('gamification.achievements', 'Achievements & Activity')}</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Tabs defaultValue="achievements" className="space-y-6">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="achievements">{t('gamification.achievements', 'Achievements')}</TabsTrigger>
+                <TabsTrigger value="activity">{t('gamification.recentActivity', 'Recent Activity')}</TabsTrigger>
+              </TabsList>
+
+              {/* Achievements Tab */}
+              <TabsContent value="achievements" className="space-y-4">
+                {gamificationStatus?.achievements && gamificationStatus.achievements.length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {gamificationStatus.achievements.slice(0, 6).map((userAchievement) => (
+                      <div key={userAchievement.achievement.id} className="flex items-center space-x-3 p-4 border border-border rounded-lg hover:shadow-md transition-shadow" data-testid={`achievement-${userAchievement.achievement.key}`}>
+                        <div 
+                          className="w-12 h-12 rounded-full flex items-center justify-center text-white"
+                          style={{ backgroundColor: userAchievement.achievement.color }}
+                        >
+                          <i className={`${userAchievement.achievement.icon} text-lg`}></i>
+                        </div>
+                        <div className="flex-1">
+                          <h4 className="font-semibold text-foreground" data-testid={`achievement-name-${userAchievement.achievement.key}`}>
+                            {userAchievement.achievement.name}
+                          </h4>
+                          <p className="text-sm text-muted-foreground mb-1">
+                            {userAchievement.achievement.description}
+                          </p>
+                          <div className="flex items-center space-x-2">
+                            <Badge variant="secondary" className="text-xs">
+                              +{userAchievement.achievement.points} pts
+                            </Badge>
+                            <span className="text-xs text-muted-foreground">
+                              {formatDate(userAchievement.earnedAt)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <i className="fas fa-trophy text-4xl text-muted-foreground mb-4"></i>
+                    <h3 className="text-xl font-semibold text-foreground mb-2">{t('gamification.noAchievements', 'No Achievements Yet')}</h3>
+                    <p className="text-muted-foreground mb-4" data-testid="text-no-achievements">
+                      {t('gamification.achievementsDesc', 'Complete campaigns and engage with the community to earn achievements!')}
+                    </p>
+                  </div>
+                )}
+              </TabsContent>
+
+              {/* Recent Activity Tab */}
+              <TabsContent value="activity" className="space-y-4">
+                {gamificationStatus?.recentTransactions && gamificationStatus.recentTransactions.length > 0 ? (
+                  <div className="space-y-3">
+                    {gamificationStatus.recentTransactions.slice(0, 8).map((transaction) => (
+                      <div key={transaction.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg" data-testid={`transaction-${transaction.id}`}>
+                        <div>
+                          <p className="font-medium text-foreground" data-testid={`transaction-reason-${transaction.id}`}>
+                            {getPointReasonText(transaction.reason)}
+                          </p>
+                          <p className="text-sm text-muted-foreground" data-testid={`transaction-date-${transaction.id}`}>
+                            {formatDate(transaction.createdAt)}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className={`font-bold ${transaction.points > 0 ? 'text-green-600' : 'text-red-600'}`} data-testid={`transaction-points-${transaction.id}`}>
+                            {transaction.points > 0 ? '+' : ''}{transaction.points} pts
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <i className="fas fa-history text-4xl text-muted-foreground mb-4"></i>
+                    <h3 className="text-xl font-semibold text-foreground mb-2">{t('gamification.noActivity', 'No Recent Activity')}</h3>
+                    <p className="text-muted-foreground" data-testid="text-no-activity">
+                      {t('gamification.activityDesc', 'Your recent point activities will appear here.')}
+                    </p>
+                  </div>
+                )}
+              </TabsContent>
+            </Tabs>
+          </CardContent>
         </Card>
       </div>
 
