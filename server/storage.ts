@@ -90,6 +90,17 @@ export interface IStorage {
   getCampaignMetrics(): Promise<any>;
   getAdminCampaigns(filters?: any): Promise<any>;
   
+  // Admin assignment operations
+  getAdminCampaignAssignments(filters?: { 
+    status?: string; 
+    campaignId?: string; 
+    userId?: string; 
+    search?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<any>;
+  markAssignmentAsShipped(assignmentId: string, adminUserId: string): Promise<CampaignAssignment>;
+  
   // Admin management operations
   getAdminUsers(): Promise<User[]>;
   grantAdminPermission(userId: string): Promise<User>;
@@ -1373,7 +1384,7 @@ export class DatabaseStorage implements IStorage {
     const [reviewMetrics] = await db
       .select({
         totalReviews: sql<number>`count(*)`,
-        avgRating: sql<number>`round(avg(rating), 2)`,
+        avgRating: sql<number>`round(avg(overall_rating), 2)`,
       })
       .from(reviews);
 
@@ -1399,6 +1410,131 @@ export class DatabaseStorage implements IStorage {
       completionRate,
       pendingShipments: assignmentMetrics.pendingShipments || 0,
     };
+  }
+
+  // Admin assignment operations
+  async getAdminCampaignAssignments(filters?: { 
+    status?: string; 
+    campaignId?: string; 
+    userId?: string; 
+    search?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<any> {
+    const limit = filters?.limit || 50;
+    const offset = filters?.offset || 0;
+
+    const baseQuery = db
+      .select({
+        id: campaignAssignments.id,
+        campaignId: campaignAssignments.campaignId,
+        userId: campaignAssignments.userId,
+        status: campaignAssignments.status,
+        shippingAddress: campaignAssignments.shippingAddress,
+        assignedAt: campaignAssignments.assignedAt,
+        acceptedAt: campaignAssignments.acceptedAt,
+        shippingConfirmedAt: campaignAssignments.shippingConfirmedAt,
+        reviewSubmittedAt: campaignAssignments.reviewSubmittedAt,
+        completedAt: campaignAssignments.completedAt,
+        createdAt: campaignAssignments.createdAt,
+        updatedAt: campaignAssignments.updatedAt,
+        // User details
+        userFirstName: users.firstName,
+        userLastName: users.lastName,
+        userEmail: users.email,
+        userCountry: users.country,
+        userState: users.state,
+        userCity: users.city,
+        userSkinType: users.skinType,
+        // Campaign details
+        campaignName: campaigns.name,
+        campaignStatus: campaigns.status,
+        campaignRegion: campaigns.region,
+        campaignTestingPeriodDays: campaigns.testingPeriodDays,
+        // Product details
+        productName: products.name,
+        productCategory: products.category,
+        productImageUrl: products.imageUrl,
+        // Brand details
+        brandName: brands.name,
+      })
+      .from(campaignAssignments)
+      .leftJoin(users, eq(campaignAssignments.userId, users.id))
+      .leftJoin(campaigns, eq(campaignAssignments.campaignId, campaigns.id))
+      .leftJoin(products, eq(campaigns.productId, products.id))
+      .leftJoin(brands, eq(products.brandId, brands.id));
+
+    const whereConditions: any[] = [];
+    
+    if (filters?.status && filters.status !== 'all') {
+      whereConditions.push(eq(campaignAssignments.status, filters.status));
+    }
+    
+    if (filters?.campaignId) {
+      whereConditions.push(eq(campaignAssignments.campaignId, filters.campaignId));
+    }
+    
+    if (filters?.userId) {
+      whereConditions.push(eq(campaignAssignments.userId, filters.userId));
+    }
+    
+    if (filters?.search) {
+      whereConditions.push(
+        sql`(${users.firstName} ILIKE ${'%' + filters.search + '%'} OR 
+            ${users.lastName} ILIKE ${'%' + filters.search + '%'} OR 
+            ${users.email} ILIKE ${'%' + filters.search + '%'} OR
+            ${campaigns.name} ILIKE ${'%' + filters.search + '%'} OR
+            ${products.name} ILIKE ${'%' + filters.search + '%'} OR
+            ${brands.name} ILIKE ${'%' + filters.search + '%'})`
+      );
+    }
+
+    let query = whereConditions.length > 0 
+      ? baseQuery.where(and(...whereConditions))
+      : baseQuery;
+
+    // Get total count for pagination
+    const countQuery = whereConditions.length > 0 
+      ? db.select({ count: sql<number>`count(*)` }).from(campaignAssignments)
+          .leftJoin(users, eq(campaignAssignments.userId, users.id))
+          .leftJoin(campaigns, eq(campaignAssignments.campaignId, campaigns.id))
+          .leftJoin(products, eq(campaigns.productId, products.id))
+          .leftJoin(brands, eq(products.brandId, brands.id))
+          .where(and(...whereConditions))
+      : db.select({ count: sql<number>`count(*)` }).from(campaignAssignments);
+
+    const [countResult] = await countQuery;
+    const total = countResult?.count || 0;
+
+    // Apply ordering, limit and offset
+    const assignments = await query
+      .orderBy(desc(campaignAssignments.createdAt))
+      .limit(limit)
+      .offset(offset);
+
+    return {
+      assignments,
+      total,
+      limit,
+      offset,
+    };
+  }
+
+  async markAssignmentAsShipped(assignmentId: string, adminUserId: string): Promise<CampaignAssignment> {
+    const [assignment] = await db
+      .update(campaignAssignments)
+      .set({
+        status: 'shipped',
+        updatedAt: new Date(),
+      })
+      .where(eq(campaignAssignments.id, assignmentId))
+      .returning();
+    
+    if (!assignment) {
+      throw new Error('Assignment not found');
+    }
+    
+    return assignment;
   }
 }
 

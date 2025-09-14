@@ -278,6 +278,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin assignment management endpoints
+  app.get('/api/admin/campaign-assignments', isAdmin, async (req: any, res) => {
+    try {
+      const { status, campaignId, userId, search, limit = 50, offset = 0 } = req.query;
+      
+      const filters: any = {};
+      if (status && status !== 'all') filters.status = status as string;
+      if (campaignId) filters.campaignId = campaignId as string;
+      if (userId) filters.userId = userId as string;
+      if (search) filters.search = search as string;
+      filters.limit = parseInt(limit as string) || 50;
+      filters.offset = parseInt(offset as string) || 0;
+
+      const result = await storage.getAdminCampaignAssignments(filters);
+      res.json(result);
+    } catch (error) {
+      console.error("Error fetching admin campaign assignments:", error);
+      res.status(500).json({ messageKey: "server.error.fetchCampaignAssignments", params: {} });
+    }
+  });
+
+  app.post('/api/admin/campaign-assignments/:id/ship', isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const adminUserId = req.adminUser?.id || req.user?.claims?.sub;
+      
+      if (!adminUserId) {
+        return res.status(401).json({ messageKey: "server.error.unauthorized", params: {} });
+      }
+
+      const assignment = await storage.markAssignmentAsShipped(id, adminUserId);
+      res.json(assignment);
+    } catch (error) {
+      console.error("Error marking assignment as shipped:", error);
+      res.status(400).json({ messageKey: "server.error.markAssignmentShipped", params: {} });
+    }
+  });
+
   // Campaign Dashboard endpoints
   app.get('/api/admin/campaign-metrics', isAdmin, async (req: any, res) => {
     try {

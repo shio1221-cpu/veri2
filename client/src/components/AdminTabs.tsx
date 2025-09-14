@@ -51,6 +51,16 @@ export default function AdminTabs() {
   const [userSearchResults, setUserSearchResults] = useState<User[]>([]);
   const [searchingUsers, setSearchingUsers] = useState(false);
 
+  // Assignment management state
+  const [assignmentFilters, setAssignmentFilters] = useState({
+    status: "all",
+    search: "",
+    campaignId: "",
+    limit: 50,
+    offset: 0,
+  });
+  const [selectedAssignments, setSelectedAssignments] = useState<string[]>([]);
+
   // Product management state
   const [showProductDialog, setShowProductDialog] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -137,6 +147,18 @@ export default function AdminTabs() {
     queryKey: ["/api/admin/admins"],
     retry: false,
     enabled: activeTab === "admins",
+  });
+
+  // Assignment management queries
+  const { data: assignmentsData, isLoading: assignmentsLoading, refetch: refetchAssignments } = useQuery<{
+    assignments: any[];
+    total: number;
+    limit: number;
+    offset: number;
+  }>({
+    queryKey: ["/api/admin/campaign-assignments", assignmentFilters],
+    retry: false,
+    enabled: activeTab === "assignments",
   });
 
   // Mutations
@@ -266,6 +288,35 @@ export default function AdminTabs() {
       toast({
         title: t('msg.adminRevokeFailed.title', 'Revoke Failed'),
         description: t('msg.adminRevokeFailed.desc', 'Failed to revoke admin permissions.'),
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Assignment management mutations
+  const shipAssignmentMutation = useMutation({
+    mutationFn: async (assignmentId: string) => {
+      return await apiRequest("POST", `/api/admin/campaign-assignments/${assignmentId}/ship`);
+    },
+    onSuccess: () => {
+      toast({
+        title: t('msg.shipSuccess.title', 'Shipped'),
+        description: t('msg.shipSuccess.desc', 'Assignment marked as shipped successfully!'),
+      });
+      refetchAssignments();
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: t('msg.unauthorized.title', 'Unauthorized'),
+          description: t('msg.unauthorized.desc', 'Admin access required.'),
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: t('msg.shipFailed.title', 'Ship Failed'),
+        description: t('msg.shipFailed.desc', 'Failed to mark assignment as shipped.'),
         variant: "destructive",
       });
     },
@@ -695,6 +746,70 @@ export default function AdminTabs() {
         ? prev.filter(id => id !== memberId)
         : [...prev, memberId]
     );
+  };
+
+  // Assignment status helper functions
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'invited': return 'bg-gray-100 text-gray-800';
+      case 'accepted': return 'bg-blue-100 text-blue-800';
+      case 'shipping_confirmed': return 'bg-orange-100 text-orange-800';
+      case 'shipped': return 'bg-green-100 text-green-800';
+      case 'in_progress': return 'bg-yellow-100 text-yellow-800';
+      case 'review_submitted': return 'bg-purple-100 text-purple-800';
+      case 'completed': return 'bg-emerald-100 text-emerald-800';
+      case 'declined': return 'bg-red-100 text-red-800';
+      case 'cancelled': return 'bg-gray-100 text-gray-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case 'invited': return 'Invited';
+      case 'accepted': return 'Accepted';
+      case 'shipping_confirmed': return 'Address Confirmed';
+      case 'shipped': return 'Shipped';
+      case 'in_progress': return 'In Progress';
+      case 'review_submitted': return 'Review Submitted';
+      case 'completed': return 'Completed';
+      case 'declined': return 'Declined';
+      case 'cancelled': return 'Cancelled';
+      default: return status;
+    }
+  };
+
+  const StatusBadge = ({ status }: { status: string }) => (
+    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(status)}`}>
+      {getStatusLabel(status)}
+    </span>
+  );
+
+  // Assignment filter handlers
+  const handleAssignmentFilterChange = (key: string, value: string | number) => {
+    setAssignmentFilters(prev => ({
+      ...prev,
+      [key]: value,
+      offset: key === 'offset' ? value : 0, // Reset offset when other filters change
+    }));
+  };
+
+  const handleAssignmentSearch = (search: string) => {
+    setAssignmentFilters(prev => ({
+      ...prev,
+      search,
+      offset: 0,
+    }));
+  };
+
+  const resetAssignmentFilters = () => {
+    setAssignmentFilters({
+      status: "all",
+      search: "",
+      campaignId: "",
+      limit: 50,
+      offset: 0,
+    });
   };
 
   const handleAssignCampaign = () => {
@@ -1142,126 +1257,249 @@ export default function AdminTabs() {
 
       {/* Campaign Assignments Tab */}
       {activeTab === "assignments" && (
-        <Card>
-          <div className="p-6 border-b border-border">
-            <h2 className="text-xl font-semibold text-foreground" data-testid="text-assignments-title">
-              Manual Campaign Assignment
-            </h2>
-            <p className="text-muted-foreground mt-1">Select products and assign them to suitable crew members</p>
-          </div>
-          <div className="p-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {/* Product Selection */}
-              <div>
-                <h3 className="font-medium text-foreground mb-4" data-testid="text-select-product">
-                  Select Product
-                </h3>
-                <div className="space-y-3">
-                  {products && products.length > 0 ? (
-                    products.map((product: any) => (
-                      <label 
-                        key={product.id}
-                        className="flex items-center p-4 border border-input rounded-lg cursor-pointer hover:bg-muted/25"
-                        data-testid={`product-option-${product.id}`}
-                      >
-                        <input
-                          type="radio"
-                          name="selectedProduct"
-                          value={product.id}
-                          checked={selectedProduct === product.id}
-                          onChange={(e) => setSelectedProduct(e.target.value)}
-                          className="mr-4"
-                        />
-                        <div className="flex-1">
-                          <div className="font-medium text-foreground" data-testid={`product-option-name-${product.id}`}>
-                            {product.name}
-                          </div>
-                          <div className="text-sm text-muted-foreground" data-testid={`product-option-description-${product.id}`}>
-                            {product.description || "Beauty product for testing"}
-                          </div>
-                        </div>
-                        <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-primary/20 text-primary">
-                          {product.category}
-                        </span>
-                      </label>
-                    ))
-                  ) : (
-                    <p className="text-muted-foreground text-center py-4" data-testid="text-no-products-assignment">
-                      No products available
-                    </p>
-                  )}
+        <div className="space-y-6">
+          {/* Header with Stats */}
+          <Card>
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-6">
+                <div>
+                  <h2 className="text-xl font-semibold text-foreground" data-testid="text-assignments-title">
+                    Assignment Status Management
+                  </h2>
+                  <p className="text-muted-foreground mt-1">Monitor and manage all campaign assignments</p>
                 </div>
+                <Button
+                  variant="outline"
+                  onClick={resetAssignmentFilters}
+                  data-testid="button-reset-filters"
+                >
+                  <Filter className="h-4 w-4 mr-2" />
+                  Reset Filters
+                </Button>
               </div>
 
-              {/* Crew Member Selection */}
-              <div>
-                <h3 className="font-medium text-foreground mb-4" data-testid="text-select-crew">
-                  Assign to Crew Members
-                </h3>
-                <div className="space-y-3">
-                  {crewMembers && crewMembers.length > 0 ? (
-                    crewMembers.map((member: any) => (
-                      <label 
-                        key={member.id}
-                        className="flex items-center p-4 border border-input rounded-lg cursor-pointer hover:bg-muted/25"
-                        data-testid={`crew-option-${member.id}`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={selectedCrewMembers.includes(member.id)}
-                          onChange={() => handleCrewMemberSelect(member.id)}
-                          className="mr-4"
-                        />
-                        <div className="flex-1">
-                          <div className="flex items-center">
-                            <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center mr-3">
-                              <span className="text-xs font-medium text-primary">
-                                {member.firstName?.[0]}{member.lastName?.[0]}
-                              </span>
-                            </div>
+              {/* Status Summary Cards */}
+              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-6">
+                {[
+                  { status: 'all', label: 'Total', color: 'bg-gray-100 text-gray-800' },
+                  { status: 'invited', label: 'Invited', color: 'bg-gray-100 text-gray-800' },
+                  { status: 'accepted', label: 'Accepted', color: 'bg-blue-100 text-blue-800' },
+                  { status: 'shipped', label: 'Shipped', color: 'bg-green-100 text-green-800' },
+                  { status: 'review_submitted', label: 'Reviews', color: 'bg-purple-100 text-purple-800' },
+                  { status: 'completed', label: 'Completed', color: 'bg-emerald-100 text-emerald-800' },
+                ].map((statusCard) => {
+                  const count = statusCard.status === 'all' 
+                    ? assignmentsData?.total || 0
+                    : assignmentsData?.assignments?.filter((a: any) => a.status === statusCard.status).length || 0;
+                  
+                  return (
+                    <Card 
+                      key={statusCard.status}
+                      className={`p-4 cursor-pointer transition-all hover:shadow-md ${
+                        assignmentFilters.status === statusCard.status ? 'ring-2 ring-primary' : ''
+                      }`}
+                      onClick={() => handleAssignmentFilterChange('status', statusCard.status)}
+                      data-testid={`status-card-${statusCard.status}`}
+                    >
+                      <div className="text-center">
+                        <div className="text-2xl font-bold text-foreground">{count}</div>
+                        <div className={`text-xs font-medium rounded-full px-2 py-1 mt-1 ${statusCard.color}`}>
+                          {statusCard.label}
+                        </div>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+
+              {/* Filters */}
+              <div className="flex flex-col sm:flex-row gap-4">
+                <div className="flex-1">
+                  <div className="relative">
+                    <Search className="h-4 w-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      placeholder="Search crew, campaign, or product..."
+                      value={assignmentFilters.search}
+                      onChange={(e) => handleAssignmentSearch(e.target.value)}
+                      className="pl-10"
+                      data-testid="input-assignment-search"
+                    />
+                  </div>
+                </div>
+                <Select 
+                  value={assignmentFilters.status} 
+                  onValueChange={(value) => handleAssignmentFilterChange('status', value)}
+                >
+                  <SelectTrigger className="w-48" data-testid="select-status-filter">
+                    <SelectValue placeholder="Filter by status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Statuses</SelectItem>
+                    <SelectItem value="invited">Invited</SelectItem>
+                    <SelectItem value="accepted">Accepted</SelectItem>
+                    <SelectItem value="shipping_confirmed">Address Confirmed</SelectItem>
+                    <SelectItem value="shipped">Shipped</SelectItem>
+                    <SelectItem value="in_progress">In Progress</SelectItem>
+                    <SelectItem value="review_submitted">Review Submitted</SelectItem>
+                    <SelectItem value="completed">Completed</SelectItem>
+                    <SelectItem value="declined">Declined</SelectItem>
+                    <SelectItem value="cancelled">Cancelled</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </Card>
+
+          {/* Assignments Table */}
+          <Card>
+            <div className="p-6">
+              {assignmentsLoading ? (
+                <div className="space-y-4">
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <div key={i} className="flex items-center space-x-4 p-4 border border-input rounded-lg">
+                      <Skeleton className="h-10 w-10 rounded-full" />
+                      <div className="flex-1 space-y-2">
+                        <Skeleton className="h-4 w-1/4" />
+                        <Skeleton className="h-3 w-1/3" />
+                      </div>
+                      <Skeleton className="h-6 w-20" />
+                      <Skeleton className="h-8 w-16" />
+                    </div>
+                  ))}
+                </div>
+              ) : assignmentsData?.assignments && assignmentsData.assignments.length > 0 ? (
+                <div className="space-y-4">
+                  {assignmentsData.assignments.map((assignment: any) => (
+                    <div 
+                      key={assignment.id} 
+                      className="flex items-center justify-between p-4 border border-input rounded-lg hover:bg-muted/25 transition-colors"
+                      data-testid={`assignment-row-${assignment.id}`}
+                    >
+                      <div className="flex items-center space-x-4 flex-1">
+                        {/* User Avatar */}
+                        <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center">
+                          <span className="text-sm font-medium text-primary">
+                            {assignment.userFirstName?.[0]}{assignment.userLastName?.[0]}
+                          </span>
+                        </div>
+
+                        {/* User & Campaign Info */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-4">
                             <div>
-                              <div className="font-medium text-foreground" data-testid={`crew-option-name-${member.id}`}>
-                                {member.firstName} {member.lastName}
-                              </div>
-                              <div className="text-sm text-muted-foreground" data-testid={`crew-option-details-${member.id}`}>
-                                {member.city}, {member.state} • {member.skinType} skin
-                              </div>
+                              <h4 className="font-medium text-foreground" data-testid={`assignment-user-${assignment.id}`}>
+                                {assignment.userFirstName} {assignment.userLastName}
+                              </h4>
+                              <p className="text-sm text-muted-foreground" data-testid={`assignment-user-details-${assignment.id}`}>
+                                {assignment.userEmail} • {assignment.userCity}, {assignment.userCountry}
+                              </p>
+                            </div>
+                            <div className="hidden md:block">
+                              <p className="font-medium text-foreground" data-testid={`assignment-campaign-${assignment.id}`}>
+                                {assignment.campaignName}
+                              </p>
+                              <p className="text-sm text-muted-foreground" data-testid={`assignment-product-${assignment.id}`}>
+                                {assignment.productName} • {assignment.brandName}
+                              </p>
                             </div>
                           </div>
                         </div>
-                      </label>
-                    ))
-                  ) : (
-                    <p className="text-muted-foreground text-center py-4" data-testid="text-no-crew-assignment">
-                      No crew members available
-                    </p>
+
+                        {/* Status Badge */}
+                        <div className="flex items-center gap-3">
+                          <StatusBadge status={assignment.status} />
+                          {/* Timestamps */}
+                          <div className="hidden lg:block text-xs text-muted-foreground text-right">
+                            <div>Assigned: {new Date(assignment.assignedAt).toLocaleDateString()}</div>
+                            {assignment.acceptedAt && (
+                              <div>Accepted: {new Date(assignment.acceptedAt).toLocaleDateString()}</div>
+                            )}
+                            {assignment.shippingConfirmedAt && (
+                              <div>Shipped: {new Date(assignment.shippingConfirmedAt).toLocaleDateString()}</div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Actions */}
+                        <div className="flex items-center gap-2">
+                          {assignment.status === 'accepted' && (
+                            <Button
+                              size="sm"
+                              onClick={() => shipAssignmentMutation.mutate(assignment.id)}
+                              disabled={shipAssignmentMutation.isPending}
+                              data-testid={`button-ship-${assignment.id}`}
+                            >
+                              {shipAssignmentMutation.isPending ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <>
+                                  <Send className="h-3 w-3 mr-1" />
+                                  Ship
+                                </>
+                              )}
+                            </Button>
+                          )}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            data-testid={`button-view-${assignment.id}`}
+                          >
+                            <Eye className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+
+                  {/* Pagination */}
+                  {assignmentsData.total > assignmentFilters.limit && (
+                    <div className="flex items-center justify-between border-t border-border pt-4">
+                      <div className="text-sm text-muted-foreground">
+                        Showing {assignmentFilters.offset + 1}-{Math.min(assignmentFilters.offset + assignmentFilters.limit, assignmentsData.total)} of {assignmentsData.total} assignments
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleAssignmentFilterChange('offset', Math.max(0, assignmentFilters.offset - assignmentFilters.limit))}
+                          disabled={assignmentFilters.offset === 0}
+                          data-testid="button-prev-page"
+                        >
+                          Previous
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleAssignmentFilterChange('offset', assignmentFilters.offset + assignmentFilters.limit)}
+                          disabled={assignmentFilters.offset + assignmentFilters.limit >= assignmentsData.total}
+                          data-testid="button-next-page"
+                        >
+                          Next
+                        </Button>
+                      </div>
+                    </div>
                   )}
                 </div>
-              </div>
+              ) : (
+                <div className="text-center py-12" data-testid="text-no-assignments">
+                  <Users className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold text-foreground mb-2">No assignments found</h3>
+                  <p className="text-muted-foreground mb-4">
+                    {assignmentFilters.status !== 'all' || assignmentFilters.search
+                      ? 'Try adjusting your filters to see more assignments'
+                      : 'No campaign assignments have been created yet'
+                    }
+                  </p>
+                  {(assignmentFilters.status !== 'all' || assignmentFilters.search) && (
+                    <Button variant="outline" onClick={resetAssignmentFilters} data-testid="button-clear-filters">
+                      Clear Filters
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
-            
-            <div className="mt-8 pt-6 border-t border-border">
-              <Button
-                onClick={handleAssignCampaign}
-                disabled={assignmentMutation.isPending || !selectedProduct || selectedCrewMembers.length === 0}
-                className="bg-primary text-primary-foreground"
-                data-testid="button-assign-campaign"
-              >
-                {assignmentMutation.isPending ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Assigning...
-                  </>
-                ) : (
-                  <>
-                    <Send className="h-4 w-4 mr-2" />
-                    Assign Campaign
-                  </>
-                )}
-              </Button>
-            </div>
-          </div>
-        </Card>
+          </Card>
+        </div>
       )}
 
       {/* Submission Results Tab */}
