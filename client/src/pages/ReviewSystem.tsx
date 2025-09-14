@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ObjectUploader } from "@/components/ObjectUploader";
+import { ArrowLeft, Package, Star, Upload, Loader2, Send } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -193,7 +194,7 @@ export default function ReviewSystem() {
               className="mr-4"
               data-testid="button-back"
             >
-              <i className="fas fa-arrow-left mr-2"></i>
+              <ArrowLeft className="h-4 w-4 mr-2" />
               Back
             </Button>
             <div>
@@ -217,7 +218,7 @@ export default function ReviewSystem() {
             <CardContent className="p-6">
               <div className="flex items-center space-x-4">
                 <div className="w-16 h-16 bg-primary/20 rounded-lg flex items-center justify-center">
-                  <i className="fas fa-box text-primary text-2xl"></i>
+                  <Package className="h-8 w-8 text-primary" />
                 </div>
                 <div>
                   <h2 className="text-xl font-semibold text-foreground" data-testid="text-product-name">
@@ -249,12 +250,12 @@ export default function ReviewSystem() {
                       key={star}
                       type="button"
                       onClick={() => handleStarClick(star)}
-                      className={`text-3xl transition-colors ${
+                      className={`transition-colors ${
                         star <= rating ? "text-yellow-400" : "text-gray-300"
                       } hover:text-yellow-400`}
                       data-testid={`star-${star}`}
                     >
-                      <i className="fas fa-star"></i>
+                      <Star className="h-8 w-8" fill={star <= rating ? "currentColor" : "none"} />
                     </button>
                   ))}
                   <span className="ml-4 text-muted-foreground" data-testid="rating-text">
@@ -408,7 +409,7 @@ export default function ReviewSystem() {
                       data-testid="uploader-before-after"
                     >
                       <div className="flex items-center gap-2">
-                        <i className="fas fa-cloud-upload-alt"></i>
+                        <Upload className="h-4 w-4" />
                         <span>Upload Before/After Photos</span>
                       </div>
                     </ObjectUploader>
@@ -423,7 +424,7 @@ export default function ReviewSystem() {
                       data-testid="uploader-product"
                     >
                       <div className="flex items-center gap-2">
-                        <i className="fas fa-cloud-upload-alt"></i>
+                        <Upload className="h-4 w-4" />
                         <span>Upload Product Photos</span>
                       </div>
                     </ObjectUploader>
@@ -459,12 +460,12 @@ export default function ReviewSystem() {
                 >
                   {reviewMutation.isPending ? (
                     <>
-                      <i className="fas fa-spinner fa-spin mr-2"></i>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                       Submitting...
                     </>
                   ) : (
                     <>
-                      <i className="fas fa-paper-plane mr-2"></i>
+                      <Send className="h-4 w-4 mr-2" />
                       Submit Review
                     </>
                   )}

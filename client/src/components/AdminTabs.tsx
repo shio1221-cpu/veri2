@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QrCode, Download, Copy, Eye, Users, TrendingUp, FileText, BarChart3, Calendar, Filter } from "lucide-react";
+import { QrCode, Download, Copy, Eye, Users, TrendingUp, FileText, BarChart3, Calendar, Filter, Plus, Package, Loader2, Send } from "lucide-react";
 import type { User, Product, Review, QRCodeGeneration } from "@shared/schema";
 
 export default function AdminTabs() {
@@ -445,7 +445,7 @@ export default function AdminTabs() {
                 Beauty Products
               </h2>
               <Button className="bg-primary text-primary-foreground" data-testid="button-add-product">
-                <i className="fas fa-plus mr-2"></i>Add Product
+                <Plus className="h-4 w-4 mr-2" />Add Product
               </Button>
             </div>
           </div>
@@ -468,7 +468,7 @@ export default function AdminTabs() {
                 {products.map((product: any) => (
                   <Card key={product.id} className="bg-muted/25 hover:shadow-md transition-shadow" data-testid={`product-card-${product.id}`}>
                     <div className="h-48 bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
-                      <i className="fas fa-box text-6xl text-muted-foreground"></i>
+                      <Package className="h-16 w-16 text-muted-foreground" />
                     </div>
                     <div className="p-4">
                       <h3 className="font-semibold text-foreground mb-2" data-testid={`product-name-${product.id}`}>
@@ -604,12 +604,12 @@ export default function AdminTabs() {
               >
                 {assignmentMutation.isPending ? (
                   <>
-                    <i className="fas fa-spinner fa-spin mr-2"></i>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                     Assigning...
                   </>
                 ) : (
                   <>
-                    <i className="fas fa-paper-plane mr-2"></i>
+                    <Send className="h-4 w-4 mr-2" />
                     Assign Campaign
                   </>
                 )}
@@ -628,7 +628,7 @@ export default function AdminTabs() {
                 Submission Results
               </h2>
               <Button variant="outline" data-testid="button-export-results">
-                <i className="fas fa-download mr-2"></i>Export Report
+                <Download className="h-4 w-4 mr-2" />Export Report
               </Button>
             </div>
           </div>
@@ -813,7 +813,7 @@ export default function AdminTabs() {
                     >
                       {qrCodeMutation.isPending ? (
                         <>
-                          <i className="fas fa-spinner fa-spin mr-2"></i>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                           Generating...
                         </>
                       ) : (

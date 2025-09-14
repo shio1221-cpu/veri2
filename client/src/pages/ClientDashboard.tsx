@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from "recharts";
+import { LogOut, Megaphone, Star, Eye, ThumbsUp, ArrowUp, Trophy, Users, CheckCircle } from "lucide-react";
 import logoImage from "@assets/11_1757763754936.png";
 
 export default function ClientDashboard() {
@@ -113,7 +114,7 @@ export default function ClientDashboard() {
                 onClick={() => window.location.href = "/api/logout"}
                 data-testid="button-logout"
               >
-                <i className="fas fa-sign-out-alt mr-2"></i>
+                <LogOut className="h-4 w-4 mr-2" />
                 Logout
               </Button>
             </div>
@@ -138,7 +139,7 @@ export default function ClientDashboard() {
             <CardContent className="p-6">
               <div className="flex items-center">
                 <div className="p-2 bg-primary/10 rounded-full mr-4">
-                  <i className="fas fa-bullhorn text-primary text-lg"></i>
+                  <Megaphone className="h-5 w-5 text-primary" />
                 </div>
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Total Campaigns</p>
@@ -154,7 +155,7 @@ export default function ClientDashboard() {
             <CardContent className="p-6">
               <div className="flex items-center">
                 <div className="p-2 bg-accent/10 rounded-full mr-4">
-                  <i className="fas fa-star text-accent text-lg"></i>
+                  <Star className="h-5 w-5 text-accent" />
                 </div>
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Total Reviews</p>
@@ -170,7 +171,7 @@ export default function ClientDashboard() {
             <CardContent className="p-6">
               <div className="flex items-center">
                 <div className="p-2 bg-secondary/10 rounded-full mr-4">
-                  <i className="fas fa-eye text-secondary text-lg"></i>
+                  <Eye className="h-5 w-5 text-secondary" />
                 </div>
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Total Reach</p>
@@ -186,7 +187,7 @@ export default function ClientDashboard() {
             <CardContent className="p-6">
               <div className="flex items-center">
                 <div className="p-2 bg-emerald-100 rounded-full mr-4">
-                  <i className="fas fa-thumbs-up text-emerald-600 text-lg"></i>
+                  <ThumbsUp className="h-5 w-5 text-emerald-600" />
                 </div>
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Avg Rating</p>
@@ -291,7 +292,7 @@ export default function ClientDashboard() {
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg border border-green-200">
                 <div className="flex items-center">
-                  <i className="fas fa-arrow-up text-green-600 mr-3"></i>
+                  <ArrowUp className="h-5 w-5 text-green-600 mr-3" />
                   <div>
                     <p className="font-semibold text-green-800">Reviews Up 40%</p>
                     <p className="text-sm text-green-600">Compared to last month</p>
@@ -302,7 +303,7 @@ export default function ClientDashboard() {
 
               <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg border border-blue-200">
                 <div className="flex items-center">
-                  <i className="fas fa-star text-blue-600 mr-3"></i>
+                  <Star className="h-5 w-5 text-blue-600 mr-3" />
                   <div>
                     <p className="font-semibold text-blue-800">High Satisfaction</p>
                     <p className="text-sm text-blue-600">86% gave 4+ stars</p>
@@ -313,7 +314,7 @@ export default function ClientDashboard() {
 
               <div className="flex items-center justify-between p-3 bg-amber-50 rounded-lg border border-amber-200">
                 <div className="flex items-center">
-                  <i className="fas fa-trophy text-amber-600 mr-3"></i>
+                  <Trophy className="h-5 w-5 text-amber-600 mr-3" />
                   <div>
                     <p className="font-semibold text-amber-800">Top Campaign</p>
                     <p className="text-sm text-amber-600">Vitamin C Toner (4.7★)</p>
@@ -324,7 +325,7 @@ export default function ClientDashboard() {
 
               <div className="flex items-center justify-between p-3 bg-purple-50 rounded-lg border border-purple-200">
                 <div className="flex items-center">
-                  <i className="fas fa-users text-purple-600 mr-3"></i>
+                  <Users className="h-5 w-5 text-purple-600 mr-3" />
                   <div>
                     <p className="font-semibold text-purple-800">Engagement Rate</p>
                     <p className="text-sm text-purple-600">6.7% interaction rate</p>
@@ -364,7 +365,7 @@ export default function ClientDashboard() {
                       </td>
                       <td className="p-3">
                         <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 text-green-800">
-                          <i className="fas fa-check-circle mr-1"></i>
+                          <CheckCircle className="h-4 w-4 mr-1" />
                           Completed
                         </span>
                       </td>
@@ -372,13 +373,13 @@ export default function ClientDashboard() {
                       <td className="p-3">
                         <div className="flex items-center">
                           <span className="font-medium mr-1">{campaign.rating}</span>
-                          <i className="fas fa-star text-amber-400"></i>
+                          <Star className="h-4 w-4 text-amber-400" fill="currentColor" />
                         </div>
                       </td>
                       <td className="p-3 font-medium">{campaign.reach.toLocaleString()}</td>
                       <td className="p-3">
                         <Button variant="ghost" size="sm" data-testid={`button-view-campaign-${index}`}>
-                          <i className="fas fa-eye mr-2"></i>
+                          <Eye className="h-4 w-4 mr-2" />
                           View Details
                         </Button>
                       </td>

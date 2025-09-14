@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "@/lib/i18n";
 import LanguageToggle from "@/components/LanguageToggle";
 import { Link, useLocation } from "wouter";
+import { Home, LogOut, Plus, Loader2, Send, MessageCircle, ArrowRight, MessageSquare, Reply } from "lucide-react";
 import logoImage from "@assets/11_1757763754936.png";
 
 interface CommunityPost {
@@ -237,7 +238,7 @@ export default function Community() {
                 onClick={() => setLocation("/crew")}
                 data-testid="button-dashboard"
               >
-                <i className="fas fa-tachometer-alt mr-2"></i>
+                <Home className="h-4 w-4 mr-2" />
                 Dashboard
               </Button>
               <Button 
@@ -245,7 +246,7 @@ export default function Community() {
                 onClick={() => window.location.href = "/api/logout"}
                 data-testid="button-logout"
               >
-                <i className="fas fa-sign-out-alt mr-2"></i>
+                <LogOut className="h-4 w-4 mr-2" />
                 Logout
               </Button>
             </div>
@@ -267,7 +268,7 @@ export default function Community() {
           <Dialog open={showNewPost} onOpenChange={setShowNewPost}>
             <DialogTrigger asChild>
               <Button className="bg-primary text-primary-foreground" data-testid="button-new-post">
-                <i className="fas fa-plus mr-2"></i>
+                <Plus className="h-4 w-4 mr-2" />
                 New Post
               </Button>
             </DialogTrigger>
@@ -324,12 +325,12 @@ export default function Community() {
                   <Button type="submit" disabled={createPostMutation.isPending}>
                     {createPostMutation.isPending ? (
                       <>
-                        <i className="fas fa-spinner fa-spin mr-2"></i>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                         Posting...
                       </>
                     ) : (
                       <>
-                        <i className="fas fa-paper-plane mr-2"></i>
+                        <Send className="h-4 w-4 mr-2" />
                         Post
                       </>
                     )}
@@ -394,7 +395,7 @@ export default function Community() {
             {/* Posts */}
             {postsLoading ? (
               <div className="text-center py-12">
-                <i className="fas fa-spinner fa-spin text-3xl text-muted-foreground mb-4"></i>
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground mb-4 mx-auto" />
                 <p className="text-muted-foreground">Loading community posts...</p>
               </div>
             ) : (
@@ -463,7 +464,7 @@ export default function Community() {
                           onClick={() => setSelectedPost(post)}
                           data-testid={`comment-post-${post.id}`}
                         >
-                          <i className="far fa-comment"></i>
+                          <MessageCircle className="h-4 w-4" />
                           <span>{post.comments}</span>
                         </button>
                       </div>
@@ -474,7 +475,7 @@ export default function Community() {
                         data-testid={`view-post-${post.id}`}
                       >
                         Read More
-                        <i className="fas fa-arrow-right ml-2"></i>
+                        <ArrowRight className="h-4 w-4 ml-2" />
                       </Button>
                     </div>
                   </CardContent>
@@ -484,13 +485,13 @@ export default function Community() {
               {filteredPosts.length === 0 && (
                 <Card>
                   <CardContent className="p-12 text-center">
-                    <i className="fas fa-comments text-4xl text-muted-foreground mb-4"></i>
+                    <MessageSquare className="h-16 w-16 text-muted-foreground mb-4 mx-auto" />
                     <h3 className="text-xl font-semibold text-foreground mb-2">No posts yet</h3>
                     <p className="text-muted-foreground mb-4">
                       Be the first to start a conversation in this category!
                     </p>
                     <Button onClick={() => setShowNewPost(true)}>
-                      <i className="fas fa-plus mr-2"></i>
+                      <Plus className="h-4 w-4 mr-2" />
                       Create First Post
                     </Button>
                   </CardContent>
@@ -569,7 +570,7 @@ export default function Community() {
                       disabled={!newComment.trim() || createCommentMutation.isPending}
                       data-testid="button-submit-comment"
                     >
-                      <i className="fas fa-reply mr-2"></i>
+                      <Reply className="h-4 w-4 mr-2" />
                       {createCommentMutation.isPending ? "Posting..." : "Reply"}
                     </Button>
                   </div>
@@ -578,7 +579,7 @@ export default function Community() {
                 {/* Comments List */}
                 {commentsLoading ? (
                   <div className="text-center py-8">
-                    <i className="fas fa-spinner fa-spin text-xl text-muted-foreground"></i>
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground mx-auto" />
                     <p className="text-muted-foreground mt-2">Loading comments...</p>
                   </div>
                 ) : (

@@ -3,6 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "@/lib/i18n";
 import AdminTabs from "@/components/AdminTabs";
+import { Home, LogOut } from "lucide-react";
 import logoImage from "@assets/11_1757763754936.png";
 
 export default function AdminDashboard() {
@@ -58,7 +59,7 @@ export default function AdminDashboard() {
                 className="text-muted-foreground hover:text-foreground"
                 data-testid="button-crew-dashboard"
               >
-                <i className="fas fa-home mr-2"></i>
+                <Home className="h-4 w-4 mr-2" />
                 Crew View
               </button>
               <button 
@@ -66,7 +67,7 @@ export default function AdminDashboard() {
                 className="text-muted-foreground hover:text-foreground"
                 data-testid="button-logout"
               >
-                <i className="fas fa-sign-out-alt mr-2"></i>
+                <LogOut className="h-4 w-4 mr-2" />
                 Logout
               </button>
             </div>

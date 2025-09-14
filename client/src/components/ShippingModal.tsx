@@ -7,6 +7,7 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { shippingAddressSchema, type ShippingAddress } from "@shared/schema";
@@ -207,7 +208,7 @@ export default function ShippingModal({ isOpen, onClose, assignmentId }: Shippin
               >
                 {shippingMutation.isPending ? (
                   <>
-                    <i className="fas fa-spinner fa-spin mr-2"></i>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                     Confirming...
                   </>
                 ) : (

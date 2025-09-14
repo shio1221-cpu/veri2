@@ -285,7 +285,7 @@ export default function CrewDashboard() {
                 onClick={() => setLocation("/community")}
                 data-testid="button-community"
               >
-                <i className="fas fa-users mr-2"></i>
+                <Users className="h-4 w-4 mr-2" />
                 {t('nav.community', 'Community')}
               </Button>
               */}

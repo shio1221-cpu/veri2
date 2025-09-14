@@ -327,7 +327,6 @@ export default function QRCodeOnboarding() {
                     onClick={handleGoogleLogin}
                     data-testid="button-get-started"
                   >
-                    <i className="fab fa-google mr-3"></i>
                     {t('qr.cta.getStarted', 'Get Started with Google')}
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>

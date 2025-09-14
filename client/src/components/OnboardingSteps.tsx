@@ -7,7 +7,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { profileSetupSchema, type ProfileSetup } from "@shared/schema";
-import { HelpCircle } from "lucide-react";
+import { HelpCircle, Check, Loader2, Mail, UserCheck, Star } from "lucide-react";
 
 interface OnboardingStepsProps {
   currentStep: number;
@@ -61,14 +61,14 @@ export default function OnboardingSteps({
         <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${
           currentStep >= 1 ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground"
         }`} data-testid="progress-step-1">
-          {currentStep > 1 ? <i className="fas fa-check"></i> : "1"}
+          {currentStep > 1 ? <Check className="h-4 w-4" /> : "1"}
         </div>
         <div className={`w-12 h-1 ${currentStep > 1 ? "bg-accent" : "bg-muted"}`}></div>
         <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${
           currentStep === 2 ? "bg-primary text-primary-foreground" : 
           currentStep > 2 ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground"
         }`} data-testid="progress-step-2">
-          {currentStep > 2 ? <i className="fas fa-check"></i> : "2"}
+          {currentStep > 2 ? <Check className="h-4 w-4" /> : "2"}
         </div>
         <div className={`w-12 h-1 ${currentStep > 2 ? "bg-accent" : "bg-muted"}`}></div>
         <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${
@@ -130,7 +130,6 @@ export default function OnboardingSteps({
                 onClick={onGoogleLogin}
                 data-testid="button-google-login"
               >
-                <i className="fab fa-google mr-3"></i>
                 Continue with Google
               </Button>
             </div>
@@ -299,7 +298,7 @@ export default function OnboardingSteps({
               >
                 {isLoading ? (
                   <>
-                    <i className="fas fa-spinner fa-spin mr-2"></i>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                     Saving...
                   </>
                 ) : (
@@ -319,7 +318,7 @@ export default function OnboardingSteps({
       <CardContent className="p-8">
         <div className="text-center mb-8">
           <div className="w-16 h-16 bg-accent text-accent-foreground rounded-full flex items-center justify-center mx-auto mb-4">
-            <i className="fas fa-check text-2xl" data-testid="icon-success"></i>
+            <Check className="h-8 w-8" data-testid="icon-success" />
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-2" data-testid="text-step-title">Welcome to VeriCrew!</h2>
           <p className="text-muted-foreground" data-testid="text-step-description">You're all set to start receiving campaign invitations</p>
@@ -333,15 +332,15 @@ export default function OnboardingSteps({
               <h3 className="font-semibold text-foreground mb-3" data-testid="text-what-next">What happens next?</h3>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li className="flex items-center" data-testid="text-step-email">
-                  <i className="fas fa-envelope text-secondary mr-3"></i>
+                  <Mail className="h-4 w-4 text-secondary mr-3" />
                   We'll send you campaign invitations via email
                 </li>
                 <li className="flex items-center" data-testid="text-step-dashboard">
-                  <i className="fas fa-user-check text-secondary mr-3"></i>
+                  <UserCheck className="h-4 w-4 text-secondary mr-3" />
                   Check your dashboard for assigned campaigns
                 </li>
                 <li className="flex items-center" data-testid="text-step-reviews">
-                  <i className="fas fa-star text-secondary mr-3"></i>
+                  <Star className="h-4 w-4 text-secondary mr-3" />
                   Test products and submit authentic reviews
                 </li>
               </ul>
