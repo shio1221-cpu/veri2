@@ -9,6 +9,7 @@ import {
   shippingAddressSchema,
   reviewSubmissionSchema,
   insertProductSchema,
+  insertBrandSchema,
   insertCampaignSchema,
   insertCommunityPostSchema,
   insertCommunityCommentSchema,
@@ -219,7 +220,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         perks: req.body.perks ?? null,
         slotsRemaining: parsedData.slotsRemaining ?? null,
         bannerImageUrl: parsedData.bannerImageUrl ?? null,
-        targetingConditions: parsedData.targetingConditions ?? null
+        targetingConditions: parsedData.targetingConditions ?? null,
+        totalApplicants: parsedData.totalApplicants ?? null,
+        totalInvited: parsedData.totalInvited ?? null,
+        totalCompleted: parsedData.totalCompleted ?? null,
+        totalAccepted: parsedData.totalAccepted ?? null
       };
       const campaign = await storage.createCampaign(campaignData);
       res.json(campaign);
@@ -996,6 +1001,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Public brands endpoint for dropdowns/carousels
   app.get('/api/brands', async (req, res) => {
     try {
       const brands = await storage.listBrands();
@@ -1003,6 +1009,80 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching brands:", error);
       res.status(500).json({ message: "Failed to fetch brands" });
+    }
+  });
+
+  // Admin-only brand management endpoints
+  app.get('/api/admin/brands', isAdmin, async (req: any, res) => {
+    try {
+      const brands = await storage.getBrands();
+      res.json(brands);
+    } catch (error) {
+      console.error("Error fetching brands for admin:", error);
+      res.status(500).json({ message: "Failed to fetch brands" });
+    }
+  });
+
+  app.post('/api/admin/brands', isAdmin, async (req: any, res) => {
+    try {
+      const parsedData = insertBrandSchema.parse(req.body);
+      const brandData = {
+        ...parsedData,
+        description: req.body.description ?? null,
+        logoUrl: req.body.logoUrl ?? null,
+        website: req.body.website ?? null,
+        country: req.body.country ?? "South Korea",
+        isActive: req.body.isActive ?? true
+      };
+      const brand = await storage.createBrand(brandData);
+      res.json(brand);
+    } catch (error) {
+      console.error("Error creating brand:", error);
+      res.status(400).json({ message: "Failed to create brand" });
+    }
+  });
+
+  app.put('/api/admin/brands/:id', isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const parsedData = insertBrandSchema.partial().parse(req.body);
+      
+      const brandData = {
+        ...parsedData,
+        description: req.body.description ?? null,
+        logoUrl: req.body.logoUrl ?? null,
+        website: req.body.website ?? null,
+        country: req.body.country ?? null
+      };
+      
+      const brand = await storage.updateBrand(id, brandData);
+      res.json(brand);
+    } catch (error) {
+      console.error("Error updating brand:", error);
+      res.status(400).json({ message: "Failed to update brand" });
+    }
+  });
+
+  app.delete('/api/admin/brands/:id', isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Check if brand can be deleted (no dependencies)
+      const products = await storage.getProducts();
+      const brandProducts = products.filter(product => product.brandId === id);
+      
+      if (brandProducts.length > 0) {
+        return res.status(400).json({ 
+          message: "Cannot delete brand. It is being used by the following products.", 
+          dependencies: brandProducts.map(p => ({ id: p.id, name: p.name }))
+        });
+      }
+
+      await storage.deleteBrand(id);
+      res.json({ message: "Brand deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting brand:", error);
+      res.status(400).json({ message: "Failed to delete brand" });
     }
   });
 

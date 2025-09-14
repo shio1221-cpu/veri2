@@ -66,6 +66,19 @@ export default function AdminTabs() {
     imageUrl: ""
   });
 
+  // Brand management state
+  const [showBrandDialog, setShowBrandDialog] = useState(false);
+  const [editingBrand, setEditingBrand] = useState<any | null>(null);
+  const [showBrandDeleteDialog, setShowBrandDeleteDialog] = useState(false);
+  const [deletingBrand, setDeletingBrand] = useState<any | null>(null);
+  const [brandForm, setBrandForm] = useState({
+    name: "",
+    description: "",
+    logoUrl: "",
+    website: "",
+    country: "South Korea"
+  });
+
   // Fetch data
   const { data: crewMembers = [], isLoading: crewLoading } = useQuery<User[]>({
     queryKey: ["/api/admin/crew-members", filters],
@@ -377,6 +390,174 @@ export default function AdminTabs() {
     },
   });
 
+  // Brand CRUD mutations
+  const createBrandMutation = useMutation({
+    mutationFn: async (brandData: any) => {
+      return await apiRequest("POST", "/api/admin/brands", brandData);
+    },
+    onSuccess: () => {
+      toast({
+        title: t('msg.createSuccess.title', 'Success'),
+        description: t('msg.createSuccess.desc', 'Brand created successfully!'),
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/brands"] });
+      setShowBrandDialog(false);
+      setBrandForm({
+        name: "",
+        description: "",
+        logoUrl: "",
+        website: "",
+        country: "South Korea"
+      });
+    },
+    onError: (error: any) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "Admin access required.",
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: t('msg.createFailed.title', 'Creation Failed'),
+        description: t('msg.createFailed.desc', 'Failed to create brand.'),
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateBrandMutation = useMutation({
+    mutationFn: async ({ id, brandData }: { id: string; brandData: any }) => {
+      return await apiRequest("PUT", `/api/admin/brands/${id}`, brandData);
+    },
+    onSuccess: () => {
+      toast({
+        title: t('msg.updateSuccess.title', 'Success'),
+        description: t('msg.updateSuccess.desc', 'Brand updated successfully!'),
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/brands"] });
+      setShowBrandDialog(false);
+      setEditingBrand(null);
+    },
+    onError: (error: any) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "Admin access required.",
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: t('msg.updateFailed.title', 'Update Failed'),
+        description: t('msg.updateFailed.desc', 'Failed to update brand.'),
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteBrandMutation = useMutation({
+    mutationFn: async (brandId: string) => {
+      return await apiRequest("DELETE", `/api/admin/brands/${brandId}`);
+    },
+    onSuccess: () => {
+      toast({
+        title: t('msg.deleteSuccess.title', 'Success'),
+        description: t('msg.deleteSuccess.desc', 'Brand deleted successfully!'),
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/brands"] });
+      setShowBrandDeleteDialog(false);
+      setDeletingBrand(null);
+    },
+    onError: (error: any) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "Admin access required.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      // Handle dependency errors
+      if (error.response?.data?.dependencies) {
+        toast({
+          title: "Cannot Delete Brand",
+          description: `Brand is being used by products: ${error.response.data.dependencies.map((p: any) => p.name).join(", ")}`,
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      toast({
+        title: t('msg.deleteFailed.title', 'Delete Failed'),
+        description: t('msg.deleteFailed.desc', 'Failed to delete brand.'),
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Brand handler functions
+  const handleCreateBrand = () => {
+    setEditingBrand(null);
+    setBrandForm({
+      name: "",
+      description: "",
+      logoUrl: "",
+      website: "",
+      country: "South Korea"
+    });
+    setShowBrandDialog(true);
+  };
+
+  const handleEditBrand = (brand: any) => {
+    setEditingBrand(brand);
+    setBrandForm({
+      name: brand.name,
+      description: brand.description || "",
+      logoUrl: brand.logoUrl || "",
+      website: brand.website || "",
+      country: brand.country || "South Korea"
+    });
+    setShowBrandDialog(true);
+  };
+
+  const handleDeleteBrand = (brand: any) => {
+    setDeletingBrand(brand);
+    setShowBrandDeleteDialog(true);
+  };
+
+  const confirmDeleteBrand = () => {
+    if (deletingBrand) {
+      deleteBrandMutation.mutate(deletingBrand.id);
+    }
+  };
+
+  const handleBrandSubmit = () => {
+    if (!brandForm.name.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Please fill in the brand name.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const brandData = {
+      ...brandForm,
+      description: brandForm.description.trim() || null,
+      logoUrl: brandForm.logoUrl.trim() || null,
+      website: brandForm.website.trim() || null
+    };
+
+    if (editingBrand) {
+      updateBrandMutation.mutate({ id: editingBrand.id, brandData });
+    } else {
+      createBrandMutation.mutate(brandData);
+    }
+  };
+
   // Product handler functions
   const handleCreateProduct = () => {
     setEditingProduct(null);
@@ -616,6 +797,12 @@ export default function AdminTabs() {
             onClick={setActiveTab} 
           />
           <TabButton 
+            tabId="brands" 
+            label="Brand Management" 
+            isActive={activeTab === "brands"} 
+            onClick={setActiveTab} 
+          />
+          <TabButton 
             tabId="assignments" 
             label="Campaign Assignments" 
             isActive={activeTab === "assignments"} 
@@ -841,6 +1028,112 @@ export default function AdminTabs() {
             ) : (
               <div className="text-center py-8" data-testid="text-no-products">
                 <p className="text-muted-foreground">No products found</p>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+
+      {/* Brand Management Tab */}
+      {activeTab === "brands" && (
+        <Card>
+          <div className="p-6 border-b border-border">
+            <div className="flex justify-between items-center">
+              <h2 className="text-xl font-semibold text-foreground" data-testid="text-brands-title">
+                Brand Management
+              </h2>
+              <Button 
+                onClick={handleCreateBrand}
+                className="bg-primary text-primary-foreground" 
+                data-testid="button-add-brand"
+              >
+                <Plus className="h-4 w-4 mr-2" />Add Brand
+              </Button>
+            </div>
+          </div>
+          <div className="p-6">
+            {brandsLoading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {[1, 2, 3].map((i) => (
+                  <Card key={i} className="bg-muted/25">
+                    <Skeleton className="h-32 w-full" />
+                    <div className="p-4 space-y-3">
+                      <Skeleton className="h-4 w-3/4" />
+                      <Skeleton className="h-3 w-full" />
+                      <Skeleton className="h-3 w-1/2" />
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            ) : brands && brands.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {brands.map((brand: any) => (
+                  <Card key={brand.id} className="bg-muted/25 hover:shadow-md transition-shadow" data-testid={`brand-card-${brand.id}`}>
+                    <div className="h-32 bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
+                      {brand.logoUrl ? (
+                        <img 
+                          src={brand.logoUrl} 
+                          alt={brand.name}
+                          className="h-16 w-16 object-contain"
+                        />
+                      ) : (
+                        <div className="text-2xl font-bold text-primary">
+                          {brand.name.charAt(0)}
+                        </div>
+                      )}
+                    </div>
+                    <div className="p-4">
+                      <h3 className="font-semibold text-foreground mb-2" data-testid={`brand-name-${brand.id}`}>
+                        {brand.name}
+                      </h3>
+                      <p className="text-sm text-muted-foreground mb-3" data-testid={`brand-description-${brand.id}`}>
+                        {brand.description || "No description available"}
+                      </p>
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-primary/20 text-primary" data-testid={`brand-country-${brand.id}`}>
+                          {brand.country || "Unknown"}
+                        </span>
+                        <Badge variant={brand.isActive ? "default" : "secondary"} data-testid={`brand-status-${brand.id}`}>
+                          {brand.isActive ? "Active" : "Inactive"}
+                        </Badge>
+                      </div>
+                      {brand.website && (
+                        <p className="text-xs text-muted-foreground mb-3 truncate" data-testid={`brand-website-${brand.id}`}>
+                          🌐 {brand.website}
+                        </p>
+                      )}
+                      <div className="flex space-x-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleEditBrand(brand)}
+                          className="flex-1"
+                          data-testid={`button-edit-brand-${brand.id}`}
+                        >
+                          <Edit className="h-3 w-3 mr-1" />Edit
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleDeleteBrand(brand)}
+                          className="text-destructive hover:text-destructive"
+                          data-testid={`button-delete-brand-${brand.id}`}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12" data-testid="text-no-brands">
+                <Package className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-foreground mb-2">No brands found</h3>
+                <p className="text-muted-foreground mb-4">Get started by adding your first brand</p>
+                <Button onClick={handleCreateBrand} data-testid="button-add-first-brand">
+                  <Plus className="h-4 w-4 mr-2" />Add Brand
+                </Button>
               </div>
             )}
           </div>
@@ -1879,6 +2172,146 @@ export default function AdminTabs() {
               data-testid="button-confirm-delete"
             >
               {deleteProductMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <Trash2 className="h-4 w-4 mr-2" />
+              )}
+              Delete
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Brand Creation/Editing Modal */}
+      <Dialog open={showBrandDialog} onOpenChange={setShowBrandDialog}>
+        <DialogContent className="max-w-md" data-testid="modal-brand-form">
+          <DialogHeader>
+            <DialogTitle>
+              {editingBrand ? "Edit Brand" : "Create New Brand"}
+            </DialogTitle>
+            <DialogDescription>
+              {editingBrand ? "Update the brand information below." : "Fill in the details to create a new brand."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="brand-name">Brand Name *</Label>
+              <Input
+                id="brand-name"
+                value={brandForm.name}
+                onChange={(e) => setBrandForm(prev => ({ ...prev, name: e.target.value }))}
+                placeholder="Enter brand name"
+                data-testid="input-brand-name"
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="brand-description">Description</Label>
+              <Textarea
+                id="brand-description"
+                value={brandForm.description}
+                onChange={(e) => setBrandForm(prev => ({ ...prev, description: e.target.value }))}
+                placeholder="Enter brand description"
+                rows={3}
+                data-testid="input-brand-description"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="brand-logo">Logo URL</Label>
+              <Input
+                id="brand-logo"
+                value={brandForm.logoUrl}
+                onChange={(e) => setBrandForm(prev => ({ ...prev, logoUrl: e.target.value }))}
+                placeholder="https://example.com/logo.png"
+                data-testid="input-brand-logo"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="brand-website">Website</Label>
+              <Input
+                id="brand-website"
+                value={brandForm.website}
+                onChange={(e) => setBrandForm(prev => ({ ...prev, website: e.target.value }))}
+                placeholder="https://example.com"
+                data-testid="input-brand-website"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="brand-country">Country</Label>
+              <Select
+                value={brandForm.country}
+                onValueChange={(value) => setBrandForm(prev => ({ ...prev, country: value }))}
+              >
+                <SelectTrigger data-testid="select-brand-country">
+                  <SelectValue placeholder="Select a country" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="South Korea">South Korea</SelectItem>
+                  <SelectItem value="Japan">Japan</SelectItem>
+                  <SelectItem value="China">China</SelectItem>
+                  <SelectItem value="United States">United States</SelectItem>
+                  <SelectItem value="France">France</SelectItem>
+                  <SelectItem value="Germany">Germany</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="flex gap-2 pt-4">
+            <Button
+              onClick={() => setShowBrandDialog(false)}
+              variant="outline"
+              className="flex-1"
+              data-testid="button-cancel-brand"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleBrandSubmit}
+              disabled={createBrandMutation.isPending || updateBrandMutation.isPending}
+              className="flex-1"
+              data-testid="button-save-brand"
+            >
+              {(createBrandMutation.isPending || updateBrandMutation.isPending) ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <Save className="h-4 w-4 mr-2" />
+              )}
+              {editingBrand ? "Update" : "Create"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Brand Deletion Confirmation Dialog */}
+      <Dialog open={showBrandDeleteDialog} onOpenChange={setShowBrandDeleteDialog}>
+        <DialogContent className="max-w-md" data-testid="modal-delete-brand">
+          <DialogHeader>
+            <DialogTitle>Delete Brand</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete "{deletingBrand?.name}"? This action cannot be undone and will remove all associated data.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-2 pt-4">
+            <Button
+              onClick={() => setShowBrandDeleteDialog(false)}
+              variant="outline"
+              className="flex-1"
+              data-testid="button-cancel-brand-delete"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={confirmDeleteBrand}
+              disabled={deleteBrandMutation.isPending}
+              variant="destructive"
+              className="flex-1"
+              data-testid="button-confirm-brand-delete"
+            >
+              {deleteBrandMutation.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin mr-2" />
               ) : (
                 <Trash2 className="h-4 w-4 mr-2" />
