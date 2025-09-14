@@ -162,6 +162,13 @@ export interface IStorage {
     completionRate: number;
     pendingShipments: number;
   }>;
+
+  // Chart data operations
+  getUserGrowthChart(startDate?: string, endDate?: string): Promise<{ date: string; count: number }[]>;
+  getCampaignStatusChart(startDate?: string, endDate?: string): Promise<{ status: string; count: number; label: string }[]>;
+  getReviewSubmissionsChart(startDate?: string, endDate?: string): Promise<{ date: string; count: number }[]>;
+  getRatingDistributionChart(startDate?: string, endDate?: string): Promise<{ rating: string; count: number }[]>;
+  getCampaignCreationChart(startDate?: string, endDate?: string): Promise<{ month: string; count: number }[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1579,6 +1586,148 @@ export class DatabaseStorage implements IStorage {
     }
     
     return assignment;
+  }
+
+  // Chart data operations
+  async getUserGrowthChart(startDate?: string, endDate?: string): Promise<{ date: string; count: number }[]> {
+    const baseQuery = db
+      .select({
+        date: sql<string>`DATE_TRUNC('day', ${users.createdAt})::date`,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(users);
+
+    let query = baseQuery;
+    if (startDate && endDate) {
+      query = query.where(and(
+        gte(users.createdAt, new Date(startDate)),
+        lte(users.createdAt, new Date(endDate + 'T23:59:59.999Z'))
+      ));
+    }
+
+    const result = await query
+      .groupBy(sql`DATE_TRUNC('day', ${users.createdAt})`)
+      .orderBy(sql`DATE_TRUNC('day', ${users.createdAt})`);
+
+    return result.map(row => ({
+      date: row.date,
+      count: row.count
+    }));
+  }
+
+  async getCampaignStatusChart(startDate?: string, endDate?: string): Promise<{ status: string; count: number; label: string }[]> {
+    const baseQuery = db
+      .select({
+        status: campaigns.status,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(campaigns);
+
+    let query = baseQuery;
+    if (startDate && endDate) {
+      query = query.where(and(
+        gte(campaigns.createdAt, new Date(startDate)),
+        lte(campaigns.createdAt, new Date(endDate + 'T23:59:59.999Z'))
+      ));
+    }
+
+    const result = await query
+      .groupBy(campaigns.status)
+      .orderBy(campaigns.status);
+
+    // Add localized labels for campaign statuses
+    const statusLabels: Record<string, string> = {
+      'draft': '초안',
+      'active': '진행중',
+      'paused': '일시정지',
+      'completed': '완료',
+      'urgent': '긴급',
+      'cancelled': '취소됨'
+    };
+
+    return result.map(row => ({
+      status: row.status || 'unknown',
+      count: row.count,
+      label: statusLabels[row.status || ''] || row.status || 'Unknown'
+    }));
+  }
+
+  async getReviewSubmissionsChart(startDate?: string, endDate?: string): Promise<{ date: string; count: number }[]> {
+    const baseQuery = db
+      .select({
+        date: sql<string>`DATE_TRUNC('day', ${reviews.createdAt})::date`,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(reviews);
+
+    let query = baseQuery;
+    if (startDate && endDate) {
+      query = query.where(and(
+        gte(reviews.createdAt, new Date(startDate)),
+        lte(reviews.createdAt, new Date(endDate + 'T23:59:59.999Z'))
+      ));
+    }
+
+    const result = await query
+      .groupBy(sql`DATE_TRUNC('day', ${reviews.createdAt})`)
+      .orderBy(sql`DATE_TRUNC('day', ${reviews.createdAt})`);
+
+    return result.map(row => ({
+      date: row.date,
+      count: row.count
+    }));
+  }
+
+  async getRatingDistributionChart(startDate?: string, endDate?: string): Promise<{ rating: string; count: number }[]> {
+    const baseQuery = db
+      .select({
+        rating: reviews.overallRating,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(reviews);
+
+    let query = baseQuery;
+    if (startDate && endDate) {
+      query = query.where(and(
+        gte(reviews.createdAt, new Date(startDate)),
+        lte(reviews.createdAt, new Date(endDate + 'T23:59:59.999Z'))
+      ));
+    }
+
+    const result = await query
+      .groupBy(reviews.overallRating)
+      .orderBy(reviews.overallRating);
+
+    return result.map(row => ({
+      rating: row.rating?.toString() || '0',
+      count: row.count
+    }));
+  }
+
+  async getCampaignCreationChart(startDate?: string, endDate?: string): Promise<{ month: string; count: number }[]> {
+    const baseQuery = db
+      .select({
+        month: sql<string>`TO_CHAR(DATE_TRUNC('month', ${campaigns.createdAt}), 'YYYY-MM')`,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(campaigns);
+
+    let query = baseQuery;
+    if (startDate && endDate) {
+      query = query.where(and(
+        gte(campaigns.createdAt, new Date(startDate)),
+        lte(campaigns.createdAt, new Date(endDate + 'T23:59:59.999Z'))
+      ));
+    }
+
+    const result = await query
+      .groupBy(sql`DATE_TRUNC('month', ${campaigns.createdAt})`)
+      .orderBy(sql`DATE_TRUNC('month', ${campaigns.createdAt})`);
+
+    return result.map(row => ({
+      month: row.month,
+      count: row.count
+    }));
   }
 }
 

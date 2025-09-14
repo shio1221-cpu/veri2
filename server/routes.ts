@@ -740,6 +740,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Chart data endpoints for admin dashboard visualizations
+  app.get('/api/reports/charts/user-growth', loadUserRBAC, requirePermission(PERMISSIONS.USER_READ), async (req: any, res) => {
+    try {
+      const { startDate, endDate } = req.query;
+      const data = await storage.getUserGrowthChart(startDate, endDate);
+      res.json(data);
+    } catch (error) {
+      console.error("Error fetching user growth chart data:", error);
+      res.status(500).json({ messageKey: "server.error.fetchUserGrowthChart", params: {} });
+    }
+  });
+
+  app.get('/api/reports/charts/campaign-status', loadUserRBAC, requirePermission(PERMISSIONS.CAMPAIGN_READ), async (req: any, res) => {
+    try {
+      const { startDate, endDate } = req.query;
+      const data = await storage.getCampaignStatusChart(startDate, endDate);
+      res.json(data);
+    } catch (error) {
+      console.error("Error fetching campaign status chart data:", error);
+      res.status(500).json({ messageKey: "server.error.fetchCampaignStatusChart", params: {} });
+    }
+  });
+
+  app.get('/api/reports/charts/review-submissions', loadUserRBAC, requirePermission(PERMISSIONS.REVIEW_READ), async (req: any, res) => {
+    try {
+      const { startDate, endDate } = req.query;
+      const data = await storage.getReviewSubmissionsChart(startDate, endDate);
+      res.json(data);
+    } catch (error) {
+      console.error("Error fetching review submissions chart data:", error);
+      res.status(500).json({ messageKey: "server.error.fetchReviewSubmissionsChart", params: {} });
+    }
+  });
+
+  app.get('/api/reports/charts/rating-distribution', loadUserRBAC, requirePermission(PERMISSIONS.REVIEW_READ), async (req: any, res) => {
+    try {
+      const { startDate, endDate } = req.query;
+      const data = await storage.getRatingDistributionChart(startDate, endDate);
+      res.json(data);
+    } catch (error) {
+      console.error("Error fetching rating distribution chart data:", error);
+      res.status(500).json({ messageKey: "server.error.fetchRatingDistributionChart", params: {} });
+    }
+  });
+
+  app.get('/api/reports/charts/campaign-creation', loadUserRBAC, requirePermission(PERMISSIONS.CAMPAIGN_READ), async (req: any, res) => {
+    try {
+      const { startDate, endDate } = req.query;
+      const data = await storage.getCampaignCreationChart(startDate, endDate);
+      res.json(data);
+    } catch (error) {
+      console.error("Error fetching campaign creation chart data:", error);
+      res.status(500).json({ messageKey: "server.error.fetchCampaignCreationChart", params: {} });
+    }
+  });
+
   // DEPRECATED: This endpoint has race condition vulnerabilities - use /consume instead
   // This endpoint is kept for backward compatibility but should not be used
   app.post('/api/qr-codes/track', async (req, res) => {
