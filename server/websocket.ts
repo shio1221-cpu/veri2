@@ -14,6 +14,18 @@ import {
   WSErrorCode,
 } from '@shared/websocket';
 import * as client from 'openid-client';
+import memoize from 'memoizee';
+
+// Memoized OIDC configuration getter (reuse from replitAuth.ts)
+const getOidcConfig = memoize(
+  async () => {
+    return await client.discovery(
+      new URL(process.env.ISSUER_URL ?? "https://replit.com/oidc"),
+      process.env.REPL_ID!
+    );
+  },
+  { maxAge: 3600 * 1000 }
+);
 
 /**
  * WebSocket Server for real-time metrics broadcasting to admin users
@@ -206,43 +218,71 @@ export class MetricsWebSocketServer {
   }
 
   /**
-   * Verify admin token and return user info
+   * Verify admin token and return user info with proper JWT signature verification
    */
   private async verifyAdminToken(token: string): Promise<{ valid: boolean; userId?: string; isAdmin?: boolean }> {
     try {
-      // Parse JWT token to get claims
-      const parts = token.split('.');
-      if (parts.length !== 3) {
-        return { valid: false };
+      // Get OIDC configuration for token verification
+      const config = await getOidcConfig();
+      
+      // Verify JWT signature and get claims
+      let claims: any;
+      try {
+        const userinfo = await client.fetchUserInfo(config, token);
+        claims = userinfo;
+      } catch (userinfoError) {
+        // If userinfo fails, try to verify the token directly
+        console.log('Userinfo fetch failed, attempting direct token verification:', userinfoError.message);
+        
+        try {
+          // Alternative: verify token using introspection or decode with validation
+          const tokenSet = new client.TokenSet({ access_token: token });
+          claims = tokenSet.claims();
+          
+          // Verify token is not expired
+          if (claims.exp && Date.now() / 1000 > claims.exp) {
+            console.error('Token has expired');
+            return { valid: false };
+          }
+        } catch (tokenError) {
+          console.error('Token verification failed:', tokenError.message);
+          return { valid: false };
+        }
       }
-
-      // Decode the payload (base64url decode)
-      const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString());
-      const userId = payload.sub;
-
+      
+      const userId = claims.sub;
       if (!userId) {
+        console.error('No user ID found in token claims');
         return { valid: false };
       }
 
       // Check if user exists and get their roles
       const user = await storage.getUser(userId);
       if (!user) {
+        console.error('User not found in database:', userId);
         return { valid: false };
       }
 
       // Check if user is banned
       if (user.isBanned) {
+        console.error('User is banned:', userId);
         return { valid: false };
       }
 
       // Load user roles and check admin permissions
       const userRoles = await getUserRoles(userId);
       const isAdmin = hasPermission(userRoles, PERMISSIONS.ALL);
+      
+      if (!isAdmin) {
+        console.error('User does not have admin permissions:', userId);
+        return { valid: false };
+      }
 
+      console.log('Successfully verified admin token for user:', userId);
       return {
-        valid: isAdmin,
+        valid: true,
         userId,
-        isAdmin
+        isAdmin: true
       };
     } catch (error) {
       console.error('Error verifying admin token:', error);

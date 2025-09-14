@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslation } from '@/lib/i18n';
 import { isUnauthorizedError } from '@/lib/authUtils';
+import { useAuth } from '@/hooks/useAuth';
+import { useIsAdmin } from '@/lib/rbac';
 import {
   type MetricsData,
   type ServerMessage,
@@ -39,6 +41,10 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   
+  // Authentication hooks - as specified in Korean requirements
+  const { user, isAuthenticated } = useAuth();
+  const isAdmin = useIsAdmin();
+  
   // WebSocket connection states
   const [metricsData, setMetricsData] = useState<MetricsData | null>(null);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('disconnected');
@@ -54,11 +60,11 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
   const reconnectAttemptRef = useRef(0);
   const accessTokenRef = useRef<string | null>(null);
 
-  // Get auth token for WebSocket authentication
+  // Get auth token for WebSocket authentication - enabled for authenticated admins
   const { data: tokenData, error: tokenError, refetch: refetchToken } = useQuery<{token: string; expiresAt: number}>({
     queryKey: ['/api/auth/ws-token'],
     retry: false,
-    enabled: connectionStatus === 'connecting',
+    enabled: !!user && isAdmin, // Fixed deadlock: enabled immediately when user is admin
     refetchOnWindowFocus: false,
     staleTime: 0, // Always fetch fresh token
   });
@@ -73,8 +79,13 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
   // Get WebSocket URL based on environment
   const getWebSocketUrl = useCallback(() => {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const host = window.location.host;
-    return `${protocol}//${host}/ws/admin/metrics`;
+    const hostname = window.location.hostname;
+    const port = window.location.port || (protocol === 'wss:' ? '443' : '80');
+    
+    // For development, ensure we use the correct port
+    const wsPort = import.meta.env.DEV ? '5000' : port;
+    
+    return `${protocol}//${hostname}:${wsPort}/ws/admin/metrics`;
   }, []);
 
   // Clear all timeouts
@@ -142,16 +153,21 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
           console.log('WebSocket subscription confirmed:', message.message);
           setConnectionStatus('connected');
           setError(null);
-          reconnectAttemptRef.current = 0;
-          setupPingInterval();
           
-          // Show success toast only on initial connection or after reconnect
+          // Clear error flags on successful connection
+          sessionStorage.removeItem('ws-auth-error-shown');
+          sessionStorage.removeItem('ws-unauthorized-shown');
+          
+          // Show success toast only on reconnect, not initial connection
           if (reconnectAttemptRef.current > 0) {
             toast({
               title: t('websocket.reconnected.title', {}, 'Reconnected'),
               description: t('websocket.reconnected.desc', {}, 'Real-time updates restored'),
             });
           }
+          
+          reconnectAttemptRef.current = 0;
+          setupPingInterval();
           break;
 
         case 'ERROR':
@@ -162,13 +178,23 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
             // Token might be expired, try to get new token
             console.log('WebSocket unauthorized, refreshing token...');
             refetchToken();
+            
+            // Only show unauthorized toast once
+            if (!sessionStorage.getItem('ws-unauthorized-shown')) {
+              toast({
+                title: t('websocket.error.title', {}, 'Connection Error'),
+                description: 'Session expired - attempting to reconnect...',
+                variant: 'destructive',
+              });
+              sessionStorage.setItem('ws-unauthorized-shown', 'true');
+            }
+          } else {
+            toast({
+              title: t('websocket.error.title', {}, 'Connection Error'),
+              description: message.message,
+              variant: 'destructive',
+            });
           }
-          
-          toast({
-            title: t('websocket.error.title', {}, 'Connection Error'),
-            description: message.message,
-            variant: 'destructive',
-          });
           break;
 
         case 'PONG':
@@ -183,17 +209,36 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
     }
   }, [queryClient, setupPingInterval, toast, t, refetchToken]);
 
-  // Connect to WebSocket
-  const connect = useCallback(() => {
+  // Connect to WebSocket - Korean requirement: separate token fetching and connection logic
+  const connect = useCallback(async () => {
     if (wsRef.current?.readyState === WebSocket.CONNECTING || 
         wsRef.current?.readyState === WebSocket.OPEN) {
       return; // Already connecting or connected
     }
 
+    // Korean requirement: Set connecting status immediately, even without token
+    setConnectionStatus('connecting');
+    setError(null);
+
+    // Korean requirement: If no token available, try to fetch it
     if (!accessTokenRef.current) {
-      console.error('No access token available for WebSocket connection');
-      setError('Authentication token required');
-      return;
+      console.log('No access token available, attempting to fetch...');
+      try {
+        const { data: newTokenData } = await refetchToken();
+        if (!newTokenData?.token) {
+          console.error('Failed to obtain authentication token after refetch');
+          setError('Failed to obtain authentication token');
+          setConnectionStatus('error');
+          return;
+        }
+        // Update the token ref immediately
+        accessTokenRef.current = newTokenData.token;
+      } catch (error) {
+        console.error('Failed to fetch WebSocket token:', error);
+        setError('Authentication failed');
+        setConnectionStatus('error');
+        return;
+      }
     }
 
     try {
@@ -323,14 +368,22 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
     });
   }, [connect, refetchToken]);
 
-  // Start connection when token is available
+  // Start connection when user is authenticated admin - Korean requirement
   useEffect(() => {
-    if (tokenData?.token && connectionStatus === 'connecting') {
+    if (isAuthenticated && isAdmin && !isManualDisconnect) {
+      console.log('User is authenticated admin, attempting WebSocket connection...');
       connect();
+    } else if (isAuthenticated && !isAdmin) {
+      console.log('User is authenticated but not admin, WebSocket connection not available');
+      setError('Admin privileges required for real-time metrics');
+      setConnectionStatus('error');
+    } else if (!isAuthenticated) {
+      console.log('User not authenticated, WebSocket connection not available');
+      setConnectionStatus('disconnected');
     }
-  }, [tokenData, connectionStatus, connect]);
+  }, [isAuthenticated, isAdmin, connect, isManualDisconnect]);
 
-  // Handle token errors
+  // Handle token errors with better user feedback
   useEffect(() => {
     if (tokenError) {
       console.error('Failed to get WebSocket token:', tokenError);
@@ -338,21 +391,43 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
       
       if (isUnauthorizedError(tokenError as Error)) {
         setError('Authentication required for real-time updates');
-        toast({
-          title: t('websocket.authRequired.title', {}, 'Authentication Required'),
-          description: t('websocket.authRequired.desc', {}, 'Please refresh the page to restore real-time updates'),
-          variant: 'destructive',
-        });
+        // Only show toast once to avoid spam
+        if (!sessionStorage.getItem('ws-auth-error-shown')) {
+          toast({
+            title: t('websocket.authRequired.title', {}, 'Authentication Required'),
+            description: t('websocket.authRequired.desc', {}, 'Please refresh the page to restore real-time updates'),
+            variant: 'destructive',
+          });
+          sessionStorage.setItem('ws-auth-error-shown', 'true');
+        }
       } else {
         setError('Failed to authenticate WebSocket connection');
+        console.error('WebSocket token error details:', {
+          message: (tokenError as Error)?.message,
+          status: (tokenError as any)?.status,
+          statusText: (tokenError as any)?.statusText,
+        });
       }
+    } else {
+      // Clear error flag when token is successfully obtained
+      sessionStorage.removeItem('ws-auth-error-shown');
     }
   }, [tokenError, toast, t]);
 
-  // Auto-connect on mount
+  // Auto-connect on mount when token is available
   useEffect(() => {
     setIsManualDisconnect(false);
-    setConnectionStatus('connecting');
+    
+    // Only set connecting status if we have a token or token loading failed but can retry
+    if (tokenData?.token) {
+      setConnectionStatus('connecting');
+    } else if (tokenError) {
+      // Let token error handler manage the error state
+      console.log('Waiting for token resolution before connecting');
+    } else {
+      // Token is loading, wait for it
+      console.log('Waiting for WebSocket authentication token...');
+    }
     
     return () => {
       // Cleanup on unmount
@@ -362,7 +437,7 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
         wsRef.current.close();
       }
     };
-  }, [clearTimeouts]);
+  }, [clearTimeouts, tokenData, tokenError]);
 
   return {
     metricsData,
