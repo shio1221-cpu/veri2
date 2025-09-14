@@ -1548,6 +1548,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (error.message.includes("not found")) {
           return res.status(404).json({ messageKey: "server.auth.campaignNotFound", params: {} });
         }
+        if (error.message.includes("Premium campaign eligibility not met")) {
+          // Parse the detailed error information
+          try {
+            const errorMatch = error.message.match(/Premium campaign eligibility not met: (.+)/);
+            const eligibilityInfo = errorMatch ? JSON.parse(errorMatch[1]) : {};
+            
+            return res.status(403).json({
+              messageKey: "server.campaign.eligibilityRequired",
+              params: {
+                requiredTier: eligibilityInfo.requiredTier || null,
+                requiredVerry: eligibilityInfo.requiredVerry || 0,
+                userTier: eligibilityInfo.userTier || null,
+                userPoints: eligibilityInfo.userPoints || 0,
+              },
+              eligibilityInfo: {
+                isPremium: eligibilityInfo.isPremium || false,
+                requiredTier: eligibilityInfo.requiredTier || null,
+                requiredVerry: eligibilityInfo.requiredVerry || 0,
+                userTier: eligibilityInfo.userTier || null,
+                userPoints: eligibilityInfo.userPoints || 0,
+                meetsRequirements: false,
+                meetsTierRequirement: eligibilityInfo.requiredTier ? 
+                  (eligibilityInfo.userTier && eligibilityInfo.userTier !== 'bronze' ? true : false) : true,
+                meetsPointsRequirement: eligibilityInfo.requiredVerry > 0 ? 
+                  (eligibilityInfo.userPoints >= eligibilityInfo.requiredVerry) : true,
+              }
+            });
+          } catch (parseError) {
+            console.error("Error parsing eligibility error details:", parseError);
+            return res.status(403).json({ 
+              messageKey: "server.campaign.eligibilityRequired", 
+              params: {} 
+            });
+          }
+        }
+        if (error.message.includes("Unable to verify campaign eligibility")) {
+          return res.status(500).json({ messageKey: "server.error.verifyEligibility", params: {} });
+        }
       }
       
       res.status(400).json({ messageKey: "server.error.applyToCampaign", params: {} });

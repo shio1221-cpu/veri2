@@ -36,6 +36,7 @@ import {
   type InsertQRCodeUsage,
   type QRCodeConsumeResponse,
   QR_CODE_ERROR_CODES,
+  checkCampaignEligibility,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, sql, desc, gte, lte, like, inArray } from "drizzle-orm";
@@ -428,6 +429,46 @@ export class DatabaseStorage implements IStorage {
     const now = new Date();
     if (now < campaign.applicationStart || now > campaign.applicationEnd) {
       throw new Error("Application window is not open");
+    }
+
+    // Check premium campaign eligibility
+    if (campaign.isPremium || campaign.requiredTier || (campaign.requiredVerry && campaign.requiredVerry > 0)) {
+      try {
+        // Get user's current gamification status
+        const userStatus = await gamificationService.getUserGamificationStatus(userId);
+        const userTier = userStatus.currentTier;
+        const userPoints = userStatus.totalPoints;
+        
+        // Check eligibility using shared validation function
+        const isEligible = checkCampaignEligibility(
+          userTier,
+          userPoints,
+          campaign.requiredTier,
+          campaign.requiredVerry || 0
+        );
+        
+        if (!isEligible) {
+          // Create detailed error message
+          const errorDetails = {
+            isPremium: Boolean(campaign.isPremium),
+            requiredTier: campaign.requiredTier,
+            requiredVerry: campaign.requiredVerry || 0,
+            userTier,
+            userPoints,
+          };
+          
+          throw new Error(`Premium campaign eligibility not met: ${JSON.stringify(errorDetails)}`);
+        }
+      } catch (error) {
+        // Re-throw eligibility errors as-is
+        if (error instanceof Error && error.message.includes('Premium campaign eligibility not met')) {
+          throw error;
+        }
+        
+        // Handle other errors (like gamification service issues)
+        console.error("Error checking campaign eligibility:", error);
+        throw new Error("Unable to verify campaign eligibility");
+      }
     }
 
     // Create the assignment

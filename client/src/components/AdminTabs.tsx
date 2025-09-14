@@ -31,6 +31,7 @@ import {
   RatingDistributionChart, 
   CampaignCreationChart 
 } from "@/components/charts";
+import WebSocketStatus from "@/components/WebSocketStatus";
 
 export default function AdminTabs() {
   const { toast } = useToast();
