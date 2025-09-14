@@ -51,6 +51,15 @@ export default function AdminTabs() {
   const [userSearchResults, setUserSearchResults] = useState<User[]>([]);
   const [searchingUsers, setSearchingUsers] = useState(false);
 
+  // User moderation state
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [moderationAction, setModerationAction] = useState<{
+    type: 'role' | 'ban' | 'unban';
+    userId: string;
+    userName: string;
+    currentRole?: boolean;
+  } | null>(null);
+
   // Assignment management state
   const [assignmentFilters, setAssignmentFilters] = useState({
     status: "all",
@@ -288,6 +297,76 @@ export default function AdminTabs() {
       toast({
         title: t('msg.adminRevokeFailed.title', 'Revoke Failed'),
         description: t('msg.adminRevokeFailed.desc', 'Failed to revoke admin permissions.'),
+        variant: "destructive",
+      });
+    },
+  });
+
+  // User moderation mutations
+  const roleUpdateMutation = useMutation({
+    mutationFn: async (data: { userId: string; isAdmin: boolean }) => {
+      return await apiRequest("PUT", `/api/admin/users/${data.userId}/role`, { isAdmin: data.isAdmin });
+    },
+    onSuccess: () => {
+      toast({
+        title: t('msg.success.title', 'Success'),
+        description: t('msg.roleUpdateSuccess.desc', 'User role updated successfully!'),
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/crew-members"] });
+      setShowConfirmDialog(false);
+      setModerationAction(null);
+    },
+    onError: (error) => {
+      console.error("Role update error:", error);
+      toast({
+        title: t('msg.error.title', 'Error'),
+        description: t('msg.roleUpdateError.desc', 'Failed to update user role.'),
+        variant: "destructive",
+      });
+    },
+  });
+
+  const banUserMutation = useMutation({
+    mutationFn: async (data: { userId: string; reason?: string }) => {
+      return await apiRequest("PUT", `/api/admin/users/${data.userId}/ban`, { reason: data.reason });
+    },
+    onSuccess: () => {
+      toast({
+        title: t('msg.success.title', 'Success'),
+        description: t('msg.banUserSuccess.desc', 'User banned successfully!'),
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/crew-members"] });
+      setShowConfirmDialog(false);
+      setModerationAction(null);
+    },
+    onError: (error) => {
+      console.error("Ban user error:", error);
+      toast({
+        title: t('msg.error.title', 'Error'),
+        description: t('msg.banUserError.desc', 'Failed to ban user.'),
+        variant: "destructive",
+      });
+    },
+  });
+
+  const unbanUserMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      return await apiRequest("PUT", `/api/admin/users/${userId}/unban`, {});
+    },
+    onSuccess: () => {
+      toast({
+        title: t('msg.success.title', 'Success'),
+        description: t('msg.unbanUserSuccess.desc', 'User unbanned successfully!'),
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/crew-members"] });
+      setShowConfirmDialog(false);
+      setModerationAction(null);
+    },
+    onError: (error) => {
+      console.error("Unban user error:", error);
+      toast({
+        title: t('msg.error.title', 'Error'),
+        description: t('msg.unbanUserError.desc', 'Failed to unban user.'),
         variant: "destructive",
       });
     },
@@ -711,6 +790,28 @@ export default function AdminTabs() {
     revokeAdminMutation.mutate(userId);
   };
 
+  const confirmModerationAction = () => {
+    if (!moderationAction) return;
+
+    switch (moderationAction.type) {
+      case 'role':
+        roleUpdateMutation.mutate({
+          userId: moderationAction.userId,
+          isAdmin: !moderationAction.currentRole
+        });
+        break;
+      case 'ban':
+        banUserMutation.mutate({
+          userId: moderationAction.userId,
+          reason: 'Administrative action'
+        });
+        break;
+      case 'unban':
+        unbanUserMutation.mutate(moderationAction.userId);
+        break;
+    }
+  };
+
   const handleGenerateQRCode = () => {
     if (!qrCodeForm.title?.trim()) {
       toast({
@@ -1014,6 +1115,12 @@ export default function AdminTabs() {
                     <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                       Concerns
                     </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                      Status
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="bg-card divide-y divide-border">
@@ -1048,11 +1155,70 @@ export default function AdminTabs() {
                         <td className="px-6 py-4 text-sm text-muted-foreground" data-testid={`member-concerns-${member.id}`}>
                           {member.skinConcerns?.join(", ") || "None"}
                         </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex flex-col gap-1">
+                            {member.isAdmin && (
+                              <Badge variant="outline" className="text-xs" data-testid={`badge-admin-${member.id}`}>
+                                <Shield className="h-3 w-3 mr-1" />
+                                Admin
+                              </Badge>
+                            )}
+                            {member.isBanned && (
+                              <Badge variant="destructive" className="text-xs" data-testid={`badge-banned-${member.id}`}>
+                                <X className="h-3 w-3 mr-1" />
+                                Banned
+                              </Badge>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                          <div className="flex items-center gap-2">
+                            {!member.isBanned && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleRoleToggle(member)}
+                                className="text-xs"
+                                data-testid={`button-role-${member.isAdmin ? 'revoke' : 'grant'}-${member.id}`}
+                              >
+                                {member.isAdmin ? (
+                                  <><UserMinus className="h-3 w-3 mr-1" />Revoke</>
+                                ) : (
+                                  <><UserPlus className="h-3 w-3 mr-1" />Grant</>
+                                )}
+                              </Button>
+                            )}
+                            {member.isBanned ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleUnbanUser(member)}
+                                className="text-xs text-green-600 hover:text-green-700"
+                                data-testid={`button-unban-${member.id}`}
+                              >
+                                <UserPlus className="h-3 w-3 mr-1" />
+                                Unban
+                              </Button>
+                            ) : (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleBanUser(member)}
+                                className="text-xs text-red-600 hover:text-red-700"
+                                disabled={member.isAdmin}
+                                data-testid={`button-ban-${member.id}`}
+                              >
+                                <UserMinus className="h-3 w-3 mr-1" />
+                                Ban
+                              </Button>
+                            )}
+                          </div>
+                        </td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={4} className="px-6 py-8 text-center text-muted-foreground" data-testid="text-no-crew-members">
+                      <td colSpan={6} className="px-6 py-8 text-center text-muted-foreground" data-testid="text-no-crew-members">
                         No crew members found
                       </td>
                     </tr>
@@ -2555,6 +2721,59 @@ export default function AdminTabs() {
                 <Trash2 className="h-4 w-4 mr-2" />
               )}
               Delete
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* User Moderation Confirmation Dialog */}
+      <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+        <DialogContent className="sm:max-w-[425px]" data-testid="modal-user-moderation">
+          <DialogHeader>
+            <DialogTitle>
+              {moderationAction?.type === 'role' && (moderationAction.currentRole 
+                ? 'Revoke Admin Access' 
+                : 'Grant Admin Access'
+              )}
+              {moderationAction?.type === 'ban' && 'Ban User'}
+              {moderationAction?.type === 'unban' && 'Unban User'}
+            </DialogTitle>
+            <DialogDescription>
+              {moderationAction?.type === 'role' && (moderationAction.currentRole 
+                ? `Remove admin privileges from ${moderationAction.userName}? They will no longer have administrative access.`
+                : `Grant admin privileges to ${moderationAction.userName}? They will have full administrative access.`
+              )}
+              {moderationAction?.type === 'ban' && 
+                `Ban ${moderationAction.userName}? They will be immediately logged out and prevented from accessing the platform.`
+              }
+              {moderationAction?.type === 'unban' && 
+                `Unban ${moderationAction.userName}? They will be able to access the platform again.`
+              }
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-3 mt-6">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowConfirmDialog(false);
+                setModerationAction(null);
+              }}
+              data-testid="button-cancel-moderation"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={confirmModerationAction}
+              disabled={roleUpdateMutation.isPending || banUserMutation.isPending || unbanUserMutation.isPending}
+              variant={moderationAction?.type === 'ban' ? 'destructive' : 'default'}
+              data-testid="button-confirm-moderation"
+            >
+              {(roleUpdateMutation.isPending || banUserMutation.isPending || unbanUserMutation.isPending) && (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              )}
+              {moderationAction?.type === 'role' && (moderationAction.currentRole ? 'Revoke Admin' : 'Grant Admin')}
+              {moderationAction?.type === 'ban' && 'Ban User'}
+              {moderationAction?.type === 'unban' && 'Unban User'}
             </Button>
           </div>
         </DialogContent>

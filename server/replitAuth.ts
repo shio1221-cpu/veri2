@@ -147,6 +147,20 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
     return res.status(401).json({ message: "Unauthorized" });
   }
 
+  // Check if user is banned
+  if (user.claims?.sub) {
+    const dbUser = await storage.getUser(user.claims.sub);
+    if (dbUser?.isBanned) {
+      req.logout(() => {
+        res.status(403).json({ 
+          message: "Account suspended. Please contact support.",
+          error: "ACCOUNT_SUSPENDED" 
+        });
+      });
+      return;
+    }
+  }
+
   const now = Math.floor(Date.now() / 1000);
   if (now <= user.expires_at) {
     return next();
@@ -189,6 +203,17 @@ export const isAdmin: RequestHandler = async (req: any, res, next) => {
         message: "User not found",
         error: "USER_NOT_FOUND" 
       });
+    }
+
+    // Check if user is banned
+    if (user.isBanned) {
+      req.logout(() => {
+        res.status(403).json({ 
+          message: "Account suspended. Please contact support.",
+          error: "ACCOUNT_SUSPENDED" 
+        });
+      });
+      return;
     }
 
     // Check admin privileges

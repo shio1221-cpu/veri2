@@ -106,6 +106,11 @@ export interface IStorage {
   grantAdminPermission(userId: string): Promise<User>;
   revokeAdminPermission(userId: string): Promise<User>;
   searchUsers(query: string): Promise<User[]>;
+  
+  // User moderation operations
+  updateUserRole(userId: string, isAdmin: boolean): Promise<User>;
+  banUser(userId: string, reason?: string): Promise<User>;
+  unbanUser(userId: string): Promise<User>;
 
   // Community operations
   getCommunityPosts(filters?: { category?: string }, userId?: string): Promise<any[]>;
@@ -889,6 +894,45 @@ export class DatabaseStorage implements IStorage {
             ${users.email} ILIKE ${'%' + query + '%'}`
       )
       .limit(20);
+  }
+
+  // User moderation operations implementation
+  async updateUserRole(userId: string, isAdmin: boolean): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({
+        isAdmin,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
+
+  async banUser(userId: string, reason?: string): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({
+        isBanned: true,
+        bannedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
+
+  async unbanUser(userId: string): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({
+        isBanned: false,
+        bannedAt: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
   }
 
   // QR Code operations

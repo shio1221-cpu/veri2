@@ -44,6 +44,8 @@ export const users = pgTable("users", {
   // Status fields
   profileCompleted: boolean("profile_completed").default(false),
   isAdmin: boolean("is_admin").default(false),
+  isBanned: boolean("is_banned").default(false),
+  bannedAt: timestamp("banned_at"),
   
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),

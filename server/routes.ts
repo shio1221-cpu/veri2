@@ -572,6 +572,94 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // User moderation endpoints
+  app.put('/api/admin/users/:id/role', isAdmin, async (req: any, res) => {
+    try {
+      const { id: userId } = req.params;
+      const { isAdmin: newAdminStatus } = req.body;
+
+      if (!userId) {
+        return res.status(400).json({ messageKey: "server.validation.userIdRequired", params: {} });
+      }
+
+      if (typeof newAdminStatus !== 'boolean') {
+        return res.status(400).json({ messageKey: "server.validation.isAdminRequired", params: {} });
+      }
+
+      // Prevent self-demotion from admin
+      if (userId === req.user.claims.sub && newAdminStatus === false) {
+        return res.status(400).json({ messageKey: "server.auth.cannotDemoteSelf", params: {} });
+      }
+
+      // Check if the target user exists
+      const targetUser = await storage.getUser(userId);
+      if (!targetUser) {
+        return res.status(404).json({ messageKey: "server.auth.userNotFound", params: {} });
+      }
+
+      const updatedUser = await storage.updateUserRole(userId, newAdminStatus);
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error updating user role:", error);
+      res.status(500).json({ messageKey: "server.error.updateUserRole", params: {} });
+    }
+  });
+
+  app.put('/api/admin/users/:id/ban', isAdmin, async (req: any, res) => {
+    try {
+      const { id: userId } = req.params;
+      const { reason } = req.body;
+
+      if (!userId) {
+        return res.status(400).json({ messageKey: "server.validation.userIdRequired", params: {} });
+      }
+
+      // Prevent self-banning
+      if (userId === req.user.claims.sub) {
+        return res.status(400).json({ messageKey: "server.auth.cannotBanSelf", params: {} });
+      }
+
+      // Check if the target user exists
+      const targetUser = await storage.getUser(userId);
+      if (!targetUser) {
+        return res.status(404).json({ messageKey: "server.auth.userNotFound", params: {} });
+      }
+
+      // Prevent banning other admins
+      if (targetUser.isAdmin) {
+        return res.status(400).json({ messageKey: "server.auth.cannotBanAdmin", params: {} });
+      }
+
+      const updatedUser = await storage.banUser(userId, reason);
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error banning user:", error);
+      res.status(500).json({ messageKey: "server.error.banUser", params: {} });
+    }
+  });
+
+  app.put('/api/admin/users/:id/unban', isAdmin, async (req: any, res) => {
+    try {
+      const { id: userId } = req.params;
+
+      if (!userId) {
+        return res.status(400).json({ messageKey: "server.validation.userIdRequired", params: {} });
+      }
+
+      // Check if the target user exists
+      const targetUser = await storage.getUser(userId);
+      if (!targetUser) {
+        return res.status(404).json({ messageKey: "server.auth.userNotFound", params: {} });
+      }
+
+      const updatedUser = await storage.unbanUser(userId);
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error unbanning user:", error);
+      res.status(500).json({ messageKey: "server.error.unbanUser", params: {} });
+    }
+  });
+
   app.get('/api/admin/reports/metrics', isAdmin, async (req: any, res) => {
     try {
       const metrics = await storage.getReportsMetrics();
