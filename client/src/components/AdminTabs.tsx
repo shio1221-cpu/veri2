@@ -36,6 +36,7 @@ import { MetricsApiTest } from "@/components/MetricsApiTest";
 import { RealtimeEventFeed } from "@/components/RealtimeEventFeed";
 import { RealtimeMetricsDashboard } from "@/components/RealtimeMetricsDashboard";
 import { WebSocketConnectionTest } from "@/components/WebSocketConnectionTest";
+import { AnalyticsDashboard } from "@/components/AnalyticsDashboard";
 
 export default function AdminTabs() {
   const { toast } = useToast();
@@ -1375,6 +1376,12 @@ export default function AdminTabs() {
             tabId="reports" 
             label={t('admin.tabs.reports', {}, 'Reports')} 
             isActive={activeTab === "reports"} 
+            onClick={setActiveTab} 
+          />
+          <TabButton 
+            tabId="analytics-dashboard" 
+            label={t('admin.tabs.analytics', {}, 'Analytics Dashboard')} 
+            isActive={activeTab === "analytics-dashboard"} 
             onClick={setActiveTab} 
           />
           <PermissionGuard permission={PERMISSIONS.ADMIN_MANAGE}>
@@ -3333,6 +3340,13 @@ export default function AdminTabs() {
               )}
             </CardContent>
           </Card>
+        </div>
+      )}
+
+      {/* Analytics Dashboard Tab */}
+      {activeTab === "analytics-dashboard" && (
+        <div className="space-y-6" data-testid="tab-content-analytics-dashboard">
+          <AnalyticsDashboard />
         </div>
       )}
 
