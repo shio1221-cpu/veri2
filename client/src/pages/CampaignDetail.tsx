@@ -146,8 +146,8 @@ export default function CampaignDetail() {
     },
     onSuccess: () => {
       toast({
-        title: t('msg.applicationSubmitted', 'Application Submitted!'),
-        description: t('msg.applicationSubmitted', 'Your application has been submitted successfully. Check your dashboard for updates.'),
+        title: t('msg.applicationSubmitted.title', 'Application Submitted!'),
+        description: t('msg.applicationSubmitted.desc', 'Your application has been submitted successfully.'),
       });
       // Invalidate and refetch campaign data
       queryClient.invalidateQueries({ queryKey: ["/api/campaigns", id] });
@@ -157,8 +157,8 @@ export default function CampaignDetail() {
     },
     onError: (error: any) => {
       toast({
-        title: t('msg.applicationFailed', 'Application Failed'),
-        description: error.message || t('msg.applicationFailed', 'Failed to submit application. Please try again.'),
+        title: t('msg.applicationFailed.title', 'Application Failed'),
+        description: error.message || t('msg.applicationFailed.desc', 'Failed to submit application. Please try again.'),
         variant: "destructive",
       });
     },
@@ -258,8 +258,8 @@ export default function CampaignDetail() {
   const handleApplication = () => {
     if (!isAuthenticated) {
       toast({
-        title: t('msg.loginRequired', 'Authentication Required'),
-        description: t('msg.loginRequired', 'Please log in to apply for campaigns.'),
+        title: t('msg.loginRequired.title', 'Authentication Required'),
+        description: t('msg.loginRequired.desc', 'Please log in to apply for campaigns.'),
         variant: "destructive",
       });
       setLocation("/");
@@ -277,8 +277,8 @@ export default function CampaignDetail() {
 
     if (!eligibilityCheck?.isEligible) {
       toast({
-        title: "Eligibility Requirements",
-        description: "Please complete your profile to meet all eligibility requirements.",
+        title: t('msg.eligibilityRequired.title', 'Eligibility Requirements'),
+        description: t('msg.eligibilityRequired.desc', 'Please complete your profile to meet all eligibility requirements.'),
         variant: "destructive",
       });
       return;

@@ -185,8 +185,8 @@ export default function CampaignDiscovery() {
   const handleApplyToCampaign = async (campaignId: string) => {
     if (!isAuthenticated) {
       toast({
-        title: t('msg.loginRequired', 'Authentication Required'),
-        description: t('msg.loginRequired', 'Please log in to apply for campaigns.'),
+        title: t('msg.loginRequired.title', 'Authentication Required'),
+        description: t('msg.loginRequired.desc', 'Please log in to apply for campaigns.'),
         variant: "destructive",
       });
       setLocation("/");
@@ -197,8 +197,8 @@ export default function CampaignDiscovery() {
       await apiRequest("POST", `/api/campaigns/${campaignId}/apply`);
 
       toast({
-        title: t('msg.applicationSubmitted', 'Application Submitted!'),
-        description: t('msg.applicationSubmitted', 'Your application has been submitted successfully.'),
+        title: t('msg.applicationSubmitted.title', 'Application Submitted!'),
+        description: t('msg.applicationSubmitted.desc', 'Your application has been submitted successfully.'),
       });
 
       // Refresh campaigns data
@@ -206,8 +206,8 @@ export default function CampaignDiscovery() {
       window.location.reload();
     } catch (error: any) {
       toast({
-        title: t('msg.applicationFailed', 'Application Failed'),
-        description: error.message || t('msg.applicationFailed', 'Failed to submit application.'),
+        title: t('msg.applicationFailed.title', 'Application Failed'),
+        description: error.message || t('msg.applicationFailed.desc', 'Failed to submit application.'),
         variant: "destructive",
       });
     }

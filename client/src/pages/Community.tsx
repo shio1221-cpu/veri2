@@ -115,8 +115,8 @@ export default function Community() {
     },
     onSuccess: () => {
       toast({
-        title: "Post Created",
-        description: "Your post has been shared with the community!",
+        title: t('msg.postCreated.title', 'Post Created'),
+        description: t('msg.postCreated.desc', 'Your post has been shared with the community!'),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/community/posts"] });
       setShowNewPost(false);
@@ -124,8 +124,8 @@ export default function Community() {
     },
     onError: () => {
       toast({
-        title: "Error",
-        description: "Failed to create post. Please try again.",
+        title: t('msg.generalError.title', 'Error'),
+        description: t('msg.generalError.desc', 'Failed to create post. Please try again.'),
         variant: "destructive",
       });
     },
@@ -145,15 +145,15 @@ export default function Community() {
     },
     onSuccess: () => {
       toast({
-        title: "Comment Added",
-        description: "Your comment has been posted!",
+        title: t('msg.commentAdded.title', 'Comment Added'),
+        description: t('msg.commentAdded.desc', 'Your comment has been posted!'),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/community/posts", selectedPost?.id, "comments"] });
     },
     onError: () => {
       toast({
-        title: "Error",
-        description: "Failed to post comment. Please try again.",
+        title: t('msg.generalError.title', 'Error'),
+        description: t('msg.generalError.desc', 'Failed to post comment. Please try again.'),
         variant: "destructive",
       });
     },

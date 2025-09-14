@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "@/lib/i18n";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +19,7 @@ interface ShippingModalProps {
 
 export default function ShippingModal({ isOpen, onClose, assignmentId }: ShippingModalProps) {
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const form = useForm<ShippingAddress>({
     resolver: zodResolver(shippingAddressSchema),
@@ -40,8 +42,8 @@ export default function ShippingModal({ isOpen, onClose, assignmentId }: Shippin
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/crew/campaigns"] });
       toast({
-        title: "Address Confirmed",
-        description: "Your shipping address has been confirmed successfully!",
+        title: t('msg.addressConfirmed.title', 'Address Confirmed'),
+        description: t('msg.addressConfirmed.desc', 'Your shipping address has been confirmed successfully!'),
       });
       form.reset();
       onClose();
@@ -49,8 +51,8 @@ export default function ShippingModal({ isOpen, onClose, assignmentId }: Shippin
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
+          title: t('msg.unauthorized.title', 'Unauthorized'),
+          description: t('msg.unauthorized.desc', 'You are logged out. Logging in again...'),
           variant: "destructive",
         });
         setTimeout(() => {
@@ -59,8 +61,8 @@ export default function ShippingModal({ isOpen, onClose, assignmentId }: Shippin
         return;
       }
       toast({
-        title: "Error",
-        description: "Failed to confirm shipping address. Please try again.",
+        title: t('msg.addressFailed.title', 'Address Error'),
+        description: t('msg.addressFailed.desc', 'Failed to confirm shipping address. Please try again.'),
         variant: "destructive",
       });
     },
@@ -69,8 +71,8 @@ export default function ShippingModal({ isOpen, onClose, assignmentId }: Shippin
   const onSubmit = (data: ShippingAddress) => {
     if (!assignmentId) {
       toast({
-        title: "Error",
-        description: "No assignment selected",
+        title: t('msg.noAssignment.title', 'Error'),
+        description: t('msg.noAssignment.desc', 'No assignment selected'),
         variant: "destructive",
       });
       return;

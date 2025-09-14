@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "@/lib/i18n";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ export default function ReviewSystem() {
   const { assignmentId } = useParams();
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [rating, setRating] = useState(0);
   const [uploadedPhotos, setUploadedPhotos] = useState<string[]>([]);
 
@@ -60,8 +62,8 @@ export default function ReviewSystem() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/crew/campaigns"] });
       toast({
-        title: "Review Submitted",
-        description: "Your review has been submitted successfully!",
+        title: t('msg.reviewSubmitted.title', 'Review Submitted'),
+        description: t('msg.reviewSubmitted.desc', 'Your review has been submitted successfully!'),
       });
       setTimeout(() => {
         window.location.href = "/";
@@ -70,8 +72,8 @@ export default function ReviewSystem() {
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
+          title: t('msg.unauthorized.title', 'Unauthorized'),
+          description: t('msg.unauthorized.desc', 'You are logged out. Logging in again...'),
           variant: "destructive",
         });
         setTimeout(() => {
@@ -80,8 +82,8 @@ export default function ReviewSystem() {
         return;
       }
       toast({
-        title: "Error",
-        description: "Failed to submit review. Please try again.",
+        title: t('msg.reviewFailed.title', 'Review Error'),
+        description: t('msg.reviewFailed.desc', 'Failed to submit review. Please try again.'),
         variant: "destructive",
       });
     },
@@ -97,8 +99,8 @@ export default function ReviewSystem() {
       };
     } catch (error) {
       toast({
-        title: "Error",
-        description: "Failed to get upload URL",
+        title: t('msg.uploadError.title', 'Error'),
+        description: t('msg.uploadError.desc', 'Failed to get upload URL'),
         variant: "destructive",
       });
       throw error;
@@ -117,14 +119,14 @@ export default function ReviewSystem() {
         setUploadedPhotos(prev => [...prev, uploadURL]);
         
         toast({
-          title: "Photo Uploaded",
-          description: "Photo uploaded successfully!",
+          title: t('msg.photoUploaded.title', 'Photo Uploaded'),
+          description: t('msg.photoUploaded.desc', 'Photo uploaded successfully!'),
         });
       } catch (error) {
         console.error("Error setting photo ACL:", error);
         toast({
-          title: "Warning",
-          description: "Photo uploaded but permissions may not be set correctly",
+          title: t('msg.uploadWarning.title', 'Warning'),
+          description: t('msg.uploadWarning.desc', 'Photo uploaded but permissions may not be set correctly'),
           variant: "destructive",
         });
       }
@@ -134,8 +136,8 @@ export default function ReviewSystem() {
   const onSubmit = (data: ReviewForm) => {
     if (rating === 0) {
       toast({
-        title: "Rating Required",
-        description: "Please provide an overall rating",
+        title: t('msg.ratingRequired.title', 'Rating Required'),
+        description: t('msg.ratingRequired.desc', 'Please provide an overall rating'),
         variant: "destructive",
       });
       return;

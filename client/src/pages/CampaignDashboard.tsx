@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -58,6 +59,7 @@ interface BrandsResponse extends Array<string> {}
 export default function CampaignDashboard() {
   const { user, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [regionFilter, setRegionFilter] = useState("all");
@@ -84,8 +86,8 @@ export default function CampaignDashboard() {
   useEffect(() => {
     if (!authLoading && (!user || !user.isAdmin)) {
       toast({
-        title: "Access Denied",
-        description: "Admin access required. Redirecting...",
+        title: t('msg.accessDenied.title', 'Access Denied'),
+        description: t('msg.accessDenied.desc', 'Admin access required. Redirecting...'),
         variant: "destructive",
       });
       setTimeout(() => {

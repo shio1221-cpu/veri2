@@ -1,18 +1,20 @@
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "@/lib/i18n";
 import AdminTabs from "@/components/AdminTabs";
 import logoImage from "@assets/11_1757763754936.png";
 
 export default function AdminDashboard() {
   const { user, isLoading } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   useEffect(() => {
     if (!isLoading && (!user || !user.isAdmin)) {
       toast({
-        title: "Access Denied",
-        description: "Admin access required. Redirecting...",
+        title: t('msg.accessDenied.title', 'Access Denied'),
+        description: t('msg.accessDenied.desc', 'Admin access required. Redirecting...'),
         variant: "destructive",
       });
       setTimeout(() => {

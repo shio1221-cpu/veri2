@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "@/lib/i18n";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import type { User, Product, Review } from "@shared/schema";
 
 export default function AdminTabs() {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState("crew");
   const [filters, setFilters] = useState({ country: "all", skinType: "all" });
   const [selectedProduct, setSelectedProduct] = useState("");
@@ -45,8 +47,8 @@ export default function AdminTabs() {
     },
     onSuccess: () => {
       toast({
-        title: "Success",
-        description: "Campaign assignments created successfully!",
+        title: t('msg.assignmentSuccess.title', 'Success'),
+        description: t('msg.assignmentSuccess.desc', 'Campaign assignments created successfully!'),
       });
       setSelectedProduct("");
       setSelectedCrewMembers([]);
@@ -54,8 +56,8 @@ export default function AdminTabs() {
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
+          title: t('msg.unauthorized.title', 'Unauthorized'),
+          description: t('msg.unauthorized.desc', 'You are logged out. Logging in again...'),
           variant: "destructive",
         });
         setTimeout(() => {
@@ -64,8 +66,8 @@ export default function AdminTabs() {
         return;
       }
       toast({
-        title: "Error",
-        description: "Failed to create campaign assignments.",
+        title: t('msg.assignmentFailed.title', 'Assignment Error'),
+        description: t('msg.assignmentFailed.desc', 'Failed to create campaign assignments.'),
         variant: "destructive",
       });
     },
@@ -82,8 +84,8 @@ export default function AdminTabs() {
   const handleAssignCampaign = () => {
     if (!selectedProduct || selectedCrewMembers.length === 0) {
       toast({
-        title: "Selection Required",
-        description: "Please select a product and at least one crew member.",
+        title: t('msg.selectionRequired.title', 'Selection Required'),
+        description: t('msg.selectionRequired.desc', 'Please select a product and at least one crew member.'),
         variant: "destructive",
       });
       return;

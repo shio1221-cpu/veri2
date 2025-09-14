@@ -3,12 +3,14 @@ import { useAuth } from "@/hooks/useAuth";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "@/lib/i18n";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import OnboardingSteps from "@/components/OnboardingSteps";
 
 export default function Onboarding() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [currentStep, setCurrentStep] = useState(user?.profileCompleted ? 3 : 2);
 
   const profileMutation = useMutation({
@@ -19,15 +21,15 @@ export default function Onboarding() {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       setCurrentStep(3);
       toast({
-        title: "Profile Updated",
-        description: "Your profile has been completed successfully!",
+        title: t('msg.profileUpdated.title', 'Profile Updated'),
+        description: t('msg.profileUpdated.desc', 'Your profile has been completed successfully!'),
       });
     },
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
+          title: t('msg.unauthorized.title', 'Unauthorized'),
+          description: t('msg.unauthorized.desc', 'You are logged out. Logging in again...'),
           variant: "destructive",
         });
         setTimeout(() => {
@@ -36,8 +38,8 @@ export default function Onboarding() {
         return;
       }
       toast({
-        title: "Error",
-        description: "Failed to update profile. Please try again.",
+        title: t('msg.profileUpdateFailed.title', 'Update Failed'),
+        description: t('msg.profileUpdateFailed.desc', 'Failed to update profile. Please try again.'),
         variant: "destructive",
       });
     },
