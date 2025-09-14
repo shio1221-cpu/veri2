@@ -707,6 +707,105 @@ export class DatabaseStorage implements IStorage {
     return actualCountValue;
   }
 
+  // Get reviews with current user's vote status for public viewing
+  async getReviewsWithVotes(
+    userId?: string, 
+    options: {
+      sortBy?: string;
+      limit?: number;
+      offset?: number;
+      productId?: string;
+      campaignId?: string;
+    } = {}
+  ): Promise<any[]> {
+    const { sortBy = 'newest', limit = 20, offset = 0, productId, campaignId } = options;
+
+    let query = db
+      .select({
+        id: reviews.id,
+        overallRating: reviews.overallRating,
+        recommendation: reviews.recommendation,
+        overallReview: reviews.overallReview,
+        photoUrls: reviews.photoUrls,
+        helpfulCount: reviews.helpfulCount,
+        createdAt: reviews.createdAt,
+        reviewData: reviews.reviewData,
+        // User info
+        user: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          profileImageUrl: users.profileImageUrl,
+          skinType: users.skinType,
+        },
+        // Product info
+        product: {
+          id: products.id,
+          name: products.name,
+          category: products.category,
+          imageUrl: products.imageUrl,
+        },
+        // Vote status for current user (if authenticated)
+        hasVoted: userId 
+          ? sql<boolean>`CASE WHEN ${reviewVotes.id} IS NOT NULL THEN true ELSE false END`
+          : sql<boolean>`false`,
+      })
+      .from(reviews)
+      .leftJoin(users, eq(reviews.userId, users.id))
+      .leftJoin(products, eq(reviews.productId, products.id));
+
+    // Add user's vote status if authenticated
+    if (userId) {
+      query = query.leftJoin(
+        reviewVotes,
+        and(
+          eq(reviewVotes.reviewId, reviews.id),
+          eq(reviewVotes.userId, userId)
+        )
+      );
+    }
+
+    // Add filters
+    const whereConditions: any[] = [];
+    if (productId) {
+      whereConditions.push(eq(reviews.productId, productId));
+    }
+    if (campaignId) {
+      // Join with campaign assignments to filter by campaign
+      whereConditions.push(
+        sql`${reviews.assignmentId} IN (
+          SELECT id FROM ${campaignAssignments} 
+          WHERE campaign_id = ${campaignId}
+        )`
+      );
+    }
+
+    if (whereConditions.length > 0) {
+      query = query.where(and(...whereConditions));
+    }
+
+    // Apply sorting
+    switch (sortBy) {
+      case 'helpful':
+        query = query.orderBy(sql`${reviews.helpfulCount} DESC, ${reviews.createdAt} DESC`);
+        break;
+      case 'rating':
+        query = query.orderBy(sql`${reviews.overallRating} DESC, ${reviews.createdAt} DESC`);
+        break;
+      case 'newest':
+      default:
+        query = query.orderBy(sql`${reviews.createdAt} DESC`);
+        break;
+    }
+
+    // Apply pagination
+    query = query.limit(limit).offset(offset);
+
+    const results = await query;
+
+    return results;
+  }
+
   // Admin operations
   async getCrewMembers(filters?: { country?: string; skinType?: string }): Promise<User[]> {
     let whereConditions: any[] = [eq(users.profileCompleted, true)];

@@ -203,6 +203,42 @@ const enDict = {
   'common.success': 'Success',
   'common.status.currentlyRunning': 'Currently running',
   
+  // Helpful Vote System
+  'helpful.vote': 'Helpful',
+  'helpful.voted': 'Helpful!',
+  'helpful.count': '{count} people found this helpful',
+  'helpful.countSingle': '1 person found this helpful',
+  'helpful.countNone': 'Be the first to mark this helpful',
+  'helpful.cannotVoteOwn': 'Cannot vote on your own review',
+  'helpful.cannotVoteOwnDesc': 'You cannot vote on your own review.',
+  'helpful.addVote': 'Mark as helpful',
+  'helpful.removeVote': 'Remove helpful vote',
+  
+  // Vote System Messages
+  'vote.added': 'Marked as helpful!',
+  'vote.addedDesc': 'Your vote has been recorded.',
+  'vote.removed': 'Removed helpful vote',
+  'vote.removedDesc': 'Your vote has been removed.',
+  'vote.error': 'Failed to vote',
+  'vote.errorDesc': 'Please try again.',
+  
+  // Review Sorting
+  'sort.newest': 'Newest',
+  'sort.helpful': 'Most Helpful',
+  'sort.rating': 'Highest Rated',
+  'sort.selectOption': 'Sort by',
+  'sort.sortBy': 'Sort by:',
+  
+  // Review System
+  'reviews.title': 'Reviews',
+  'reviews.empty': 'No reviews yet',
+  'reviews.emptyDesc': 'Be the first to share your experience!',
+  'reviews.loading': 'Loading reviews...',
+  'reviews.error': 'Failed to load reviews',
+  'reviews.tryAgain': 'Try Again',
+  'reviews.showAll': 'Show All Reviews',
+  'reviews.hideReviews': 'Hide Reviews',
+  
   // Gamification Dashboard
   'gamification.title': 'Rewards & Achievements',
   'gamification.subtitle': 'Track your progress, earn points, and unlock achievements as you contribute to VeriCrew',
@@ -1088,6 +1124,42 @@ const koDict = {
   'nav.login': '로그인',
   'nav.discover': '캠페인 찾기',
   'nav.campaigns': '캠페인',
+  
+  // Helpful Vote System
+  'helpful.vote': '유용해요',
+  'helpful.voted': '유용해요!',
+  'helpful.count': '{count}명이 도움이 되었다고 했어요',
+  'helpful.countSingle': '1명이 도움이 되었다고 했어요',
+  'helpful.countNone': '첫 번째로 유용하다고 표시해보세요',
+  'helpful.cannotVoteOwn': '자신의 리뷰에는 투표할 수 없어요',
+  'helpful.cannotVoteOwnDesc': '자신의 리뷰에는 투표할 수 없습니다.',
+  'helpful.addVote': '유용하다고 표시',
+  'helpful.removeVote': '유용해요 취소',
+  
+  // Vote System Messages
+  'vote.added': '유용해요를 추가했습니다!',
+  'vote.addedDesc': '투표가 기록되었습니다.',
+  'vote.removed': '유용해요를 취소했습니다',
+  'vote.removedDesc': '투표가 취소되었습니다.',
+  'vote.error': '투표에 실패했습니다',
+  'vote.errorDesc': '다시 시도해 주세요.',
+  
+  // Review Sorting
+  'sort.newest': '최신순',
+  'sort.helpful': '유용한 순',
+  'sort.rating': '평점순',
+  'sort.selectOption': '정렬 기준',
+  'sort.sortBy': '정렬:',
+  
+  // Review System
+  'reviews.title': '리뷰',
+  'reviews.empty': '아직 리뷰가 없어요',
+  'reviews.emptyDesc': '첫 번째로 경험을 공유해보세요!',
+  'reviews.loading': '리뷰를 불러오는 중...',
+  'reviews.error': '리뷰를 불러오지 못했어요',
+  'reviews.tryAgain': '다시 시도',
+  'reviews.showAll': '모든 리뷰 보기',
+  'reviews.hideReviews': '리뷰 숨기기',
   
   // Landing Page - Hero Section
   'landing.hero.title': '실제 사용자와 함께 K-뷰티 제품을 검증하세요',

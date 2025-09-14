@@ -1148,6 +1148,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // GET /api/reviews - Get public reviews with current user's vote status
+  app.get('/api/reviews', async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub; // Optional - can work for unauthenticated users
+      const { 
+        sortBy = 'newest', 
+        limit = 20, 
+        offset = 0,
+        productId,
+        campaignId 
+      } = req.query;
+
+      const reviews = await storage.getReviewsWithVotes(
+        userId,
+        {
+          sortBy: sortBy as string,
+          limit: parseInt(limit as string),
+          offset: parseInt(offset as string),
+          productId: productId as string,
+          campaignId: campaignId as string
+        }
+      );
+
+      res.json(reviews);
+
+    } catch (error) {
+      console.error('Error fetching reviews:', error);
+      res.status(500).json({ 
+        messageKey: "server.error.fetchReviews", 
+        params: {} 
+      });
+    }
+  });
+
   // Gamification routes
   app.get('/api/gamification/status', isAuthenticated, async (req: any, res) => {
     try {

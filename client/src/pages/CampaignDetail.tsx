@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "@/lib/i18n";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import LanguageToggle from "@/components/LanguageToggle";
+import { ReviewList } from "@/components/ReviewList";
 import {
   Calendar,
   Users,
@@ -880,56 +881,12 @@ export default function CampaignDetail() {
 
               {/* Reviews Tab */}
               <TabsContent value="reviews" className="space-y-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center">
-                      <MessageSquare className="h-5 w-5 mr-2" />
-                      Community Reviews
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {MOCK_REVIEWS.length > 0 ? (
-                      <div className="space-y-4">
-                        {MOCK_REVIEWS.map((review) => (
-                          <div key={review.id} className="border rounded-lg p-4">
-                            <div className="flex items-start space-x-3">
-                              <Avatar className="w-10 h-10">
-                                <AvatarImage src={review.userAvatar || undefined} />
-                                <AvatarFallback>{review.userName.charAt(0)}</AvatarFallback>
-                              </Avatar>
-                              <div className="flex-1">
-                                <div className="flex items-center space-x-2 mb-1">
-                                  <span className="font-medium">{review.userName}</span>
-                                  <div className="flex items-center">
-                                    {Array.from({ length: 5 }).map((_, i) => (
-                                      <Star
-                                        key={i}
-                                        className={`h-4 w-4 ${
-                                          i < review.rating ? 'text-yellow-400 fill-current' : 'text-muted-foreground'
-                                        }`}
-                                      />
-                                    ))}
-                                  </div>
-                                  <span className="text-sm text-muted-foreground">
-                                    {format(new Date(review.date), 'MMM dd, yyyy')}
-                                  </span>
-                                </div>
-                                <p className="text-sm text-muted-foreground mb-2">{review.productName}</p>
-                                <p className="text-sm">{review.review}</p>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="text-center py-8">
-                        <MessageSquare className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                        <h4 className="text-lg font-semibold mb-2">No Reviews Yet</h4>
-                        <p className="text-muted-foreground">Be the first to test and review this product!</p>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
+                <ReviewList 
+                  campaignId={campaign.id}
+                  productId={campaign.product?.id}
+                  showTitle={false}
+                  className="bg-transparent"
+                />
               </TabsContent>
 
               {/* Timeline Tab */}
