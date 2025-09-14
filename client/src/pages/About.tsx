@@ -133,7 +133,7 @@ export default function About() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
               <button 
-                onClick={() => window.location.href = "/"} 
+                onClick={() => window.location.href = "/discover"} 
                 className="flex items-center space-x-4 hover:opacity-80 transition-opacity"
                 data-testid="brand-logo-button"
               >
