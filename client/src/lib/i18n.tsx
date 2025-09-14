@@ -255,6 +255,12 @@ const enDict = {
   'campaign.detail.idMissing': 'The campaign ID is missing or invalid.',
   'campaign.detail.backToDiscovery': 'Back to Discovery',
   'campaign.detail.notFoundDesc': "The campaign you're looking for doesn't exist or has been removed.",
+  'campaign.detail.inactiveDesc': 'This campaign is currently paused or completed',
+  'campaign.detail.notStartedDesc': 'Application window has not opened yet',
+  'campaign.detail.closedDesc': 'The application deadline has passed',
+  'campaign.detail.fullyBookedDesc': 'All testing slots have been filled',
+  'campaign.detail.applyNowDesc': 'Applications are currently being accepted',
+  'campaign.detail.cannotApplyDesc': 'Please check back later',
 };
 
 // Language dictionaries - Korean
@@ -493,6 +499,21 @@ const koDict = {
   'campaign.detail.totalCampaigns': '전체 캠페인',
   'campaign.detail.performance': '캠페인 성과',
   'campaign.detail.recent': '최근 캠페인',
+  'campaign.detail.closed': '지원 마감',
+  'campaign.detail.fullyBooked': '마감됨',
+  'campaign.detail.applyNow': '지금 지원',
+  'campaign.detail.cannotApply': '지원 불가',
+  'campaign.detail.eligibilityTitle': '자격 요건',
+  'campaign.detail.eligibilityDesc': '모든 자격 요건을 충족하려면 프로필을 완성해 주세요.',
+  'campaign.detail.idMissing': '캠페인 ID가 누락되었거나 잘못되었습니다.',
+  'campaign.detail.backToDiscovery': '발견하기로 돌아가기',
+  'campaign.detail.notFoundDesc': '찾고 있는 캠페인이 존재하지 않거나 삭제되었습니다.',
+  'campaign.detail.inactiveDesc': '이 캠페인은 현재 일시 중단되었거나 완료되었습니다',
+  'campaign.detail.notStartedDesc': '지원 기간이 아직 시작되지 않았습니다',
+  'campaign.detail.closedDesc': '지원 마감일이 지났습니다',
+  'campaign.detail.fullyBookedDesc': '모든 테스트 슬롯이 채워졌습니다',
+  'campaign.detail.applyNowDesc': '현재 지원을 받고 있습니다',
+  'campaign.detail.cannotApplyDesc': '나중에 다시 확인해 주세요',
 };
 
 const dictionaries = {

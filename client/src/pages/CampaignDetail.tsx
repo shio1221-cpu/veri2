@@ -331,30 +331,30 @@ export default function CampaignDetail() {
       case 'not_started':
         return t('campaign.detail.notStarted');
       case 'deadline_passed':
-        return 'Applications Closed';
+        return t('campaign.detail.closed');
       case 'fully_booked':
-        return 'Fully Booked';
+        return t('campaign.detail.fullyBooked');
       case 'open':
-        return 'Apply Now';
+        return t('campaign.detail.applyNow');
       default:
-        return 'Cannot Apply';
+        return t('campaign.detail.cannotApply');
     }
   };
 
   const getStatusDescription = (statusReason: string) => {
     switch (statusReason) {
       case 'campaign_inactive':
-        return 'This campaign is currently paused or completed';
+        return t('campaign.detail.inactiveDesc');
       case 'not_started':
-        return 'Application window has not opened yet';
+        return t('campaign.detail.notStartedDesc');
       case 'deadline_passed':
-        return 'The application deadline has passed';
+        return t('campaign.detail.closedDesc');
       case 'fully_booked':
-        return 'All testing slots have been filled';
+        return t('campaign.detail.fullyBookedDesc');
       case 'open':
-        return 'Applications are currently being accepted';
+        return t('campaign.detail.applyNowDesc');
       default:
-        return 'Please check back later';
+        return t('campaign.detail.cannotApplyDesc');
     }
   };
 
