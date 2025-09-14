@@ -133,8 +133,8 @@ export default function CrewDashboard() {
   const form = useForm<ProfileSetup>({
     resolver: zodResolver(profileSetupSchema),
     defaultValues: {
-      skinType: user?.skinType || "normal",
-      skinConcerns: user?.skinConcerns || [],
+      skinType: (user?.skinType as "dry" | "oily" | "combination" | "normal" | "sensitive") || "normal",
+      skinConcerns: (user?.skinConcerns as ("acne" | "pores" | "wrinkles" | "firmness" | "pigmentation" | "redness" | "dullness" | "texture" | "dehydration")[]) || [],
       birthYear: user?.birthYear || undefined,
       birthMonth: user?.birthMonth || undefined,
       country: user?.country || "",
@@ -265,15 +265,6 @@ export default function CrewDashboard() {
                 {t('nav.community', 'Community')}
               </Button>
               */}
-              <Button 
-                variant="outline" 
-                onClick={() => setLocation("/")}
-                className="flex items-center justify-center"
-                data-testid="button-home"
-              >
-                <i className="fas fa-home mr-2"></i>
-                {t('nav.home', 'Home')}
-              </Button>
               {user?.isAdmin && (
                 <Button 
                   variant="ghost" 
@@ -356,7 +347,7 @@ export default function CrewDashboard() {
                     {t('crew.shipping.addressAccuracy')}
                   </p>
                 </DialogHeader>
-                <form onSubmit={form.handleSubmit((data) => updateProfileMutation.mutate(data))} className="space-y-6 mt-4">
+                <form onSubmit={form.handleSubmit((data) => updateProfileMutation.mutate(data as ProfileSetup))} className="space-y-6 mt-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="country">{t('crew.form.country')} {t('crew.form.required')}</Label>
@@ -520,7 +511,7 @@ export default function CrewDashboard() {
           <Card>
             <CardContent className="p-6 text-center">
               <div className="text-2xl font-bold text-primary mb-2" data-testid="text-active-campaigns">
-                {campaigns?.filter((c: any) => ['accepted', 'shipping_confirmed', 'in_progress'].includes(c.status)).length || 0}
+                {Array.isArray(campaigns) ? campaigns.filter((c: any) => ['accepted', 'shipping_confirmed', 'in_progress'].includes(c.status)).length : 0}
               </div>
               <p className="text-muted-foreground">{t('crew.campaigns.active')}</p>
             </CardContent>
@@ -528,7 +519,7 @@ export default function CrewDashboard() {
           <Card>
             <CardContent className="p-6 text-center">
               <div className="text-2xl font-bold text-accent mb-2" data-testid="text-pending-reviews">
-                {campaigns?.filter((c: any) => c.status === 'in_progress').length || 0}
+                {Array.isArray(campaigns) ? campaigns.filter((c: any) => c.status === 'in_progress').length : 0}
               </div>
               <p className="text-muted-foreground">{t('crew.cards.pendingReviews')}</p>
             </CardContent>
@@ -536,7 +527,7 @@ export default function CrewDashboard() {
           <Card>
             <CardContent className="p-6 text-center">
               <div className="text-2xl font-bold text-secondary mb-2" data-testid="text-completed-campaigns">
-                {campaigns?.filter((c: any) => c.status === 'completed').length || 0}
+                {Array.isArray(campaigns) ? campaigns.filter((c: any) => c.status === 'completed').length : 0}
               </div>
               <p className="text-muted-foreground">{t('crew.cards.completed')}</p>
             </CardContent>
@@ -551,7 +542,7 @@ export default function CrewDashboard() {
             </h2>
           </div>
           <div className="p-6">
-            {!campaigns || campaigns.length === 0 ? (
+            {!campaigns || !Array.isArray(campaigns) || campaigns.length === 0 ? (
               <div className="text-center py-8">
                 <p className="text-muted-foreground" data-testid="text-no-campaigns">
                   {t('crew.campaigns.empty')}
@@ -559,7 +550,7 @@ export default function CrewDashboard() {
               </div>
             ) : (
               <div className="space-y-6">
-                {campaigns.map((campaign: any) => (
+                {Array.isArray(campaigns) && campaigns.map((campaign: any) => (
                   <div 
                     key={campaign.id} 
                     className="flex items-start space-x-4 p-4 border border-border rounded-lg"
