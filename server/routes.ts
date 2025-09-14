@@ -612,6 +612,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const assignment = await storage.updateCampaignAssignmentStatus(assignmentId, 'accepted');
+      
+      // Award points for accepting campaign
+      await gamificationService.awardPoints(userId, "CAMPAIGN_ACCEPTED", assignmentId, "campaign_accept");
+      
       res.json(assignment);
     } catch (error) {
       console.error("Error accepting campaign:", error);
@@ -636,6 +640,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const assignment = await storage.updateShippingAddress(assignmentId, shippingData);
+      
+      // Award points for providing shipping address
+      await gamificationService.awardPoints(userId, "SHIPPING_CONFIRMED", assignmentId, "shipping_confirm");
+      
       res.json(assignment);
     } catch (error) {
       console.error("Error updating shipping address:", error);
@@ -669,6 +677,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Award points for submitting review
       await gamificationService.awardPoints(userId, "REVIEW_SUBMITTED", submittedReview.id, "review");
+      
+      // Mark campaign as completed and award completion points
+      await storage.updateCampaignAssignmentStatus(assignmentId, 'completed');
+      await gamificationService.awardPoints(userId, "CAMPAIGN_COMPLETED", assignmentId, "campaign_complete");
 
       res.json(submittedReview);
     } catch (error) {

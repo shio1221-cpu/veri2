@@ -15,8 +15,12 @@ import { eq, and, sql, desc } from "drizzle-orm";
 // Points values for different actions
 export const POINT_VALUES = {
   PROFILE_COMPLETED: 100,
+  APPLICATION_SUBMITTED: 50,
+  CAMPAIGN_ACCEPTED: 75,
+  SHIPPING_CONFIRMED: 25,
   FIRST_REVIEW: 200,
   REVIEW_SUBMITTED: 150,
+  CAMPAIGN_COMPLETED: 300,
   COMMUNITY_POST: 50,
   COMMUNITY_COMMENT: 25,
   COMMUNITY_LIKE_RECEIVED: 10,
@@ -100,6 +104,38 @@ export const ACHIEVEMENT_DEFINITIONS = [
     points: 750,
     category: "social",
   },
+  {
+    key: "first_application",
+    name: "First Application",
+    description: "Submit your first campaign application",
+    color: "#10b981",
+    points: 50,
+    category: "milestone",
+  },
+  {
+    key: "campaign_commitment",
+    name: "Campaign Commitment",
+    description: "Accept your first campaign assignment",
+    color: "#3b82f6",
+    points: 75,
+    category: "milestone",
+  },
+  {
+    key: "campaign_finisher",
+    name: "Campaign Finisher",
+    description: "Complete your first campaign successfully",
+    color: "#6366f1",
+    points: 300,
+    category: "milestone",
+  },
+  {
+    key: "serial_applicant",
+    name: "Serial Applicant",
+    description: "Apply to 5 different campaigns",
+    color: "#f59e0b",
+    points: 200,
+    category: "engagement",
+  },
 ] as const;
 
 export class GamificationService {
@@ -129,60 +165,66 @@ export class GamificationService {
     referenceId?: string, 
     referenceType?: string
   ): Promise<void> {
-    await this.initializeUserPoints(userId);
-    
-    const pointsToAward = POINT_VALUES[reason as keyof typeof POINT_VALUES] || 0;
-    
-    if (pointsToAward === 0) return;
-
-    // Check for idempotency on one-time actions
-    if (reason === "PROFILE_COMPLETED") {
-      const existingTransaction = await db
-        .select()
-        .from(pointTransactions)
-        .where(and(eq(pointTransactions.userId, userId), eq(pointTransactions.reason, reason)))
-        .limit(1);
+    try {
+      await this.initializeUserPoints(userId);
       
-      if (existingTransaction.length > 0) {
-        return; // Already awarded, skip
-      }
-    }
-
-    if (reason === "FIRST_REVIEW") {
-      const existingTransaction = await db
-        .select()
-        .from(pointTransactions)
-        .where(and(eq(pointTransactions.userId, userId), eq(pointTransactions.reason, reason)))
-        .limit(1);
+      const pointsToAward = POINT_VALUES[reason as keyof typeof POINT_VALUES];
       
-      if (existingTransaction.length > 0) {
-        return; // Already awarded, skip
+      if (pointsToAward === undefined) {
+        console.error(`Gamification Error: Unknown point type "${reason}" for user ${userId}. Available types: ${Object.keys(POINT_VALUES).join(', ')}`);
+        return;
       }
+      
+      if (pointsToAward === 0 && reason !== "ACHIEVEMENT_EARNED") {
+        return;
+      }
+
+      // Check for idempotency on one-time actions
+      const oneTimeActions = ["PROFILE_COMPLETED", "FIRST_REVIEW"];
+      if (oneTimeActions.includes(reason)) {
+        const existingTransaction = await db
+          .select()
+          .from(pointTransactions)
+          .where(and(eq(pointTransactions.userId, userId), eq(pointTransactions.reason, reason)))
+          .limit(1);
+        
+        if (existingTransaction.length > 0) {
+          console.log(`Gamification: Skipping duplicate one-time action "${reason}" for user ${userId}`);
+          return; // Already awarded, skip
+        }
+      }
+
+      console.log(`Gamification: Awarding ${pointsToAward} points to user ${userId} for "${reason}" (ref: ${referenceId}, type: ${referenceType})`);
+
+      // Create point transaction
+      await db.insert(pointTransactions).values({
+        userId,
+        points: pointsToAward,
+        reason,
+        referenceId,
+        referenceType,
+      });
+
+      // Update user points
+      await db
+        .update(userPoints)
+        .set({
+          totalPoints: sql`${userPoints.totalPoints} + ${pointsToAward}`,
+          updatedAt: new Date(),
+        })
+        .where(eq(userPoints.userId, userId));
+
+      // Check for tier progression
+      await this.updateUserTier(userId);
+
+      // Check for achievements
+      await this.checkAchievements(userId, reason, referenceId, referenceType);
+      
+      console.log(`Gamification: Successfully awarded ${pointsToAward} points to user ${userId} for "${reason}"`);
+    } catch (error) {
+      console.error(`Gamification Error: Failed to award points for "${reason}" to user ${userId}:`, error);
+      // Don't throw error to prevent breaking the main flow
     }
-
-    // Create point transaction
-    await db.insert(pointTransactions).values({
-      userId,
-      points: pointsToAward,
-      reason,
-      referenceId,
-      referenceType,
-    });
-
-    // Update user points
-    await db
-      .update(userPoints)
-      .set({
-        totalPoints: sql`${userPoints.totalPoints} + ${pointsToAward}`,
-        updatedAt: new Date(),
-      })
-      .where(eq(userPoints.userId, userId));
-
-    // Check for tier progression
-    await this.updateUserTier(userId);
-
-    // Check for achievements
-    await this.checkAchievements(userId, reason, referenceId, referenceType);
   }
 
   // Update user tier based on total points
@@ -250,6 +292,30 @@ export class GamificationService {
         achievementsToCheck.push("social_butterfly");
       } else if (postCount === 10) {
         achievementsToCheck.push("community_contributor");
+      }
+    }
+
+    // Campaign achievements
+    if (reason === "APPLICATION_SUBMITTED") {
+      const applicationCount = await this.getUserApplicationCount(userId);
+      if (applicationCount === 1) {
+        achievementsToCheck.push("first_application");
+      } else if (applicationCount === 5) {
+        achievementsToCheck.push("serial_applicant");
+      }
+    }
+
+    if (reason === "CAMPAIGN_ACCEPTED") {
+      const acceptedCount = await this.getUserAcceptedCampaignCount(userId);
+      if (acceptedCount === 1) {
+        achievementsToCheck.push("campaign_commitment");
+      }
+    }
+
+    if (reason === "CAMPAIGN_COMPLETED") {
+      const completedCount = await this.getUserCompletedCampaignCount(userId);
+      if (completedCount === 1) {
+        achievementsToCheck.push("campaign_finisher");
       }
     }
 
@@ -456,6 +522,21 @@ export class GamificationService {
   private async getUserCommunityPostCount(userId: string): Promise<number> {
     const posts = await storage.getCommunityPosts({});
     return posts.filter(p => p.userId === userId).length;
+  }
+
+  private async getUserApplicationCount(userId: string): Promise<number> {
+    const assignments = await storage.getUserCampaignAssignments(userId);
+    return assignments.length;
+  }
+
+  private async getUserAcceptedCampaignCount(userId: string): Promise<number> {
+    const assignments = await storage.getUserCampaignAssignments(userId);
+    return assignments.filter(a => a.status === 'accepted' || a.status === 'shipping_confirmed' || a.status === 'review_submitted' || a.status === 'completed').length;
+  }
+
+  private async getUserCompletedCampaignCount(userId: string): Promise<number> {
+    const assignments = await storage.getUserCampaignAssignments(userId);
+    return assignments.filter(a => a.status === 'completed').length;
   }
 
   private getNextTier(currentTier: string): string | null {
