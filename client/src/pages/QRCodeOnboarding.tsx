@@ -220,7 +220,7 @@ export default function QRCodeOnboarding() {
         <div className="max-w-4xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <img src={logoImage} alt="VeriCrew" className="h-8" data-testid="brand-logo" />
+              <img src={logoImage} alt="VeriCrew" className="h-8 cursor-pointer" onClick={() => window.location.href = "/"} data-testid="brand-logo" />
               <Badge variant="secondary" className="bg-primary/10 text-primary" data-testid="badge-qr-entry">
                 {t('qr.badge', 'QR Code Entry')}
               </Badge>

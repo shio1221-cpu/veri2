@@ -69,9 +69,7 @@ export default function ClientDashboard() {
         <nav className="bg-card border-b border-border sticky top-0 z-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
-              <Link href="/">
-                <img src={logoImage} alt="VeriCrew" className="h-8 cursor-pointer" />
-              </Link>
+              <img src={logoImage} alt="VeriCrew" className="h-8 cursor-pointer" onClick={() => window.location.href = "/"} />
               <Skeleton className="h-8 w-24" />
             </div>
           </div>
@@ -103,9 +101,7 @@ export default function ClientDashboard() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
-              <Link href="/">
-                <img src={logoImage} alt="VeriCrew" className="h-8 cursor-pointer" data-testid="brand-logo" />
-              </Link>
+              <img src={logoImage} alt="VeriCrew" className="h-8 cursor-pointer" onClick={() => window.location.href = "/"} data-testid="brand-logo" />
               <span className="text-lg font-semibold text-foreground">Campaign Analytics</span>
             </div>
             <div className="flex items-center space-x-4">
