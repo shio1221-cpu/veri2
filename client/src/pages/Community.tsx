@@ -292,7 +292,6 @@ export default function Community() {
                     <SelectContent>
                       {categories.slice(1).map((category) => (
                         <SelectItem key={category.value} value={category.value}>
-                          <i className={`${category.icon} mr-2`}></i>
                           {category.label}
                         </SelectItem>
                       ))}
@@ -358,7 +357,6 @@ export default function Community() {
                     }`}
                     data-testid={`category-${category.value}`}
                   >
-                    <i className={`${category.icon} mr-3`}></i>
                     {category.label}
                   </button>
                 ))}
@@ -398,7 +396,7 @@ export default function Community() {
               </div>
             ) : (
               <div className="space-y-4">
-                {filteredPosts.map((post) => (
+                {filteredPosts.map((post: any) => (
                 <Card key={post.id} className="hover:shadow-md transition-shadow">
                   <CardContent className="p-6">
                     <div className="flex items-start justify-between mb-4">
@@ -435,7 +433,7 @@ export default function Community() {
 
                     {post.tags.length > 0 && (
                       <div className="flex flex-wrap gap-2 mb-4">
-                        {post.tags.map((tag, index) => (
+                        {post.tags.map((tag: string, index: number) => (
                           <Badge key={index} variant="secondary" className="text-xs">
                             #{tag}
                           </Badge>
