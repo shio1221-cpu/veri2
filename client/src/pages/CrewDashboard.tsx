@@ -22,6 +22,25 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { profileSetupSchema, type ProfileSetup } from "@shared/schema";
 import logoImage from "@assets/11_1757763754936.png";
+import { 
+  Info, 
+  Settings, 
+  LogOut, 
+  MapPin, 
+  Leaf, 
+  Star, 
+  Edit, 
+  AlertTriangle, 
+  Loader2, 
+  Save, 
+  Trophy, 
+  ArrowRight, 
+  Medal, 
+  Flame, 
+  Package, 
+  Clock, 
+  History 
+} from "lucide-react";
 
 // Gamification interfaces
 interface GamificationStatus {
@@ -257,7 +276,7 @@ export default function CrewDashboard() {
                 className="flex items-center justify-center"
                 data-testid="button-about"
               >
-                <i className="fas fa-info-circle mr-2"></i>
+                <Info className="h-4 w-4 mr-2" />
                 {t('nav.about', 'About VeriCrew')}
               </Button>
               {/* Hidden per PRD v3.0
@@ -277,7 +296,7 @@ export default function CrewDashboard() {
                   className="flex items-center justify-center"
                   data-testid="button-admin-dashboard"
                 >
-                  <i className="fas fa-cog mr-2"></i>
+                  <Settings className="h-4 w-4 mr-2" />
                   {t('nav.admin', 'Admin')}
                 </Button>
               )}
@@ -290,7 +309,7 @@ export default function CrewDashboard() {
                 className="flex items-center justify-center"
                 data-testid="button-logout"
               >
-                <i className="fas fa-sign-out-alt mr-2"></i>
+                <LogOut className="h-4 w-4 mr-2" />
                 {t('nav.logout', 'Logout')}
               </Button>
             </div>
@@ -322,16 +341,16 @@ export default function CrewDashboard() {
                   {user?.firstName} {user?.lastName}
                 </h2>
                 <p className="text-muted-foreground mb-2" data-testid="text-user-location">
-                  <i className="fas fa-map-marker-alt mr-2"></i>
+                  <MapPin className="h-4 w-4 mr-2" />
                   {user?.city}, {user?.state}{user?.country && `, ${user?.country}`}
                 </p>
                 <div className="flex items-center space-x-4 text-sm">
                   <span className="inline-flex items-center px-2 py-1 rounded-full bg-accent/20 text-accent" data-testid="text-skin-type">
-                    <i className="fas fa-leaf mr-1"></i>{user?.skinType && t(`crew.skinType.${user.skinType}`)} {t('crew.skinType.suffix')}
+                    <Leaf className="h-3 w-3 mr-1" />{user?.skinType && t(`crew.skinType.${user.skinType}`)} {t('crew.skinType.suffix')}
                   </span>
                   {user?.skinConcerns && user?.skinConcerns.length > 0 && (
                     <span className="inline-flex items-center px-2 py-1 rounded-full bg-secondary/20 text-secondary" data-testid="text-skin-concerns">
-                      <i className="fas fa-star mr-1"></i>{user?.skinConcerns.length} {t('crew.concerns.suffix')}
+                      <Star className="h-3 w-3 mr-1" />{user?.skinConcerns.length} {t('crew.concerns.suffix')}
                     </span>
                   )}
                 </div>
@@ -340,7 +359,7 @@ export default function CrewDashboard() {
             <Dialog open={showEditProfile} onOpenChange={setShowEditProfile}>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" data-testid="button-edit-profile">
-                  <i className="fas fa-edit mr-2"></i>
+                  <Edit className="h-4 w-4 mr-2" />
                   {t('common.edit.profile')}
                 </Button>
               </DialogTrigger>
@@ -348,7 +367,7 @@ export default function CrewDashboard() {
                 <DialogHeader>
                   <DialogTitle>{t('common.edit.profile')}</DialogTitle>
                   <p className="text-sm text-muted-foreground">
-                    <i className="fas fa-exclamation-triangle text-amber-500 mr-2"></i>
+                    <AlertTriangle className="h-4 w-4 text-amber-500 mr-2" />
                     {t('crew.shipping.addressAccuracy')}
                   </p>
                 </DialogHeader>
@@ -416,12 +435,12 @@ export default function CrewDashboard() {
                     >
                       {updateProfileMutation.isPending ? (
                         <>
-                          <i className="fas fa-spinner fa-spin mr-2"></i>
+                          <Loader2 className="h-4 w-4 animate-spin mr-2" />
                           {t('common.saving')}
                         </>
                       ) : (
                         <>
-                          <i className="fas fa-save mr-2"></i>
+                          <Save className="h-4 w-4 mr-2" />
                           {t('common.save')} {t('common.edit')}
                         </>
                       )}
@@ -437,7 +456,7 @@ export default function CrewDashboard() {
         <Card className="mb-8">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2" data-testid="text-rewards-title">
-              <i className="fas fa-trophy text-primary"></i>
+              <Trophy className="h-5 w-5 text-primary" />
               <span>{t('gamification.title', 'Rewards & Progress')}</span>
             </CardTitle>
           </CardHeader>
@@ -452,14 +471,14 @@ export default function CrewDashboard() {
                     </h3>
                     <div className="flex items-center space-x-2">
                       <Badge className={getTierColor(gamificationStatus?.currentTier || "bronze")} data-testid="badge-current-tier">
-                        <i className={`${gamificationStatus?.tierInfo?.icon} mr-2`}></i>
+                        <Medal className="h-4 w-4 mr-2" />
                         {gamificationStatus?.tierInfo?.name || t('gamification.tier.bronze', 'Bronze Explorer')}
                       </Badge>
                       {gamificationStatus?.nextTierInfo && (
                         <>
-                          <i className="fas fa-arrow-right text-muted-foreground"></i>
+                          <ArrowRight className="h-4 w-4 text-muted-foreground" />
                           <Badge variant="outline" className="text-muted-foreground" data-testid="badge-next-tier">
-                            <i className={`${gamificationStatus.nextTierInfo.icon} mr-2`}></i>
+                            <Medal className="h-4 w-4 mr-2" />
                             {gamificationStatus.nextTierInfo.name}
                           </Badge>
                         </>
@@ -467,10 +486,10 @@ export default function CrewDashboard() {
                     </div>
                   </div>
                   <div className="text-center">
-                    <i 
-                      className={`${gamificationStatus?.tierInfo?.icon || 'fas fa-medal'} text-4xl`}
+                    <Medal 
+                      className="h-16 w-16"
                       style={{ color: gamificationStatus?.tierInfo?.color || '#cd7f32' }}
-                    ></i>
+                    />
                   </div>
                 </div>
                 
@@ -497,7 +516,7 @@ export default function CrewDashboard() {
               {/* Streak */}
               <div className="text-center">
                 <div className="mb-4">
-                  <i className="fas fa-fire text-4xl text-orange-500"></i>
+                  <Flame className="h-16 w-16 text-orange-500" />
                 </div>
                 <h3 className="text-2xl font-bold text-foreground mb-1" data-testid="text-current-streak">
                   {gamificationStatus?.currentStreak || 0} Days
@@ -562,7 +581,7 @@ export default function CrewDashboard() {
                     data-testid={`campaign-card-${campaign.id}`}
                   >
                     <div className="w-20 h-20 bg-muted rounded-lg flex items-center justify-center">
-                      <i className="fas fa-box text-2xl text-muted-foreground"></i>
+                      <Package className="h-8 w-8 text-muted-foreground" />
                     </div>
                     <div className="flex-1">
                       <h3 className="font-semibold text-foreground mb-2" data-testid={`campaign-name-${campaign.id}`}>
@@ -576,7 +595,7 @@ export default function CrewDashboard() {
                           className="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full bg-accent/20 text-accent"
                           data-testid={`campaign-status-${campaign.id}`}
                         >
-                          <i className="fas fa-clock mr-1"></i>{campaign.status.replace('_', ' ')}
+                          <Clock className="h-3 w-3 mr-1" />{campaign.status.replace('_', ' ')}
                         </span>
                       </div>
                       <div className="flex items-center space-x-2">
@@ -616,7 +635,7 @@ export default function CrewDashboard() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center space-x-2" data-testid="text-achievements-title">
-              <i className="fas fa-star text-secondary"></i>
+              <Star className="h-5 w-5 text-secondary" />
               <span>{t('gamification.achievements', 'Achievements & Activity')}</span>
             </CardTitle>
           </CardHeader>
@@ -637,7 +656,7 @@ export default function CrewDashboard() {
                           className="w-12 h-12 rounded-full flex items-center justify-center text-white"
                           style={{ backgroundColor: userAchievement.achievement.color }}
                         >
-                          <i className={`${userAchievement.achievement.icon} text-lg`}></i>
+                          <Star className="h-5 w-5" />
                         </div>
                         <div className="flex-1">
                           <h4 className="font-semibold text-foreground" data-testid={`achievement-name-${userAchievement.achievement.key}`}>
@@ -660,7 +679,7 @@ export default function CrewDashboard() {
                   </div>
                 ) : (
                   <div className="text-center py-8">
-                    <i className="fas fa-trophy text-4xl text-muted-foreground mb-4"></i>
+                    <Trophy className="h-16 w-16 text-muted-foreground mb-4" />
                     <h3 className="text-xl font-semibold text-foreground mb-2">{t('gamification.noAchievements', 'No Achievements Yet')}</h3>
                     <p className="text-muted-foreground mb-4" data-testid="text-no-achievements">
                       {t('gamification.achievementsDesc', 'Complete campaigns and engage with the community to earn achievements!')}
@@ -693,7 +712,7 @@ export default function CrewDashboard() {
                   </div>
                 ) : (
                   <div className="text-center py-8">
-                    <i className="fas fa-history text-4xl text-muted-foreground mb-4"></i>
+                    <History className="h-16 w-16 text-muted-foreground mb-4" />
                     <h3 className="text-xl font-semibold text-foreground mb-2">{t('gamification.noActivity', 'No Recent Activity')}</h3>
                     <p className="text-muted-foreground" data-testid="text-no-activity">
                       {t('gamification.activityDesc', 'Your recent point activities will appear here.')}
