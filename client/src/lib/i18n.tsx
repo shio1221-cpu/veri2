@@ -125,6 +125,10 @@ const enDict = {
   'common.actions.cancel': 'Cancel',
   'common.actions.delete': 'Delete',
   'common.actions.back': 'Back',
+
+  // Common UI - Alias Keys (for backward compatibility)
+  'common.cancel': 'Cancel', // alias for common.actions.cancel
+  'common.delete': 'Delete', // alias for common.actions.delete
   'common.actions.next': 'Next',
   'common.actions.previous': 'Previous',
   'common.actions.close': 'Close',
@@ -696,7 +700,6 @@ const enDict = {
 
   // Campaign Management
   'admin.campaign.title': 'Campaigns',
-  'admin.campaign.description': 'Manage product testing campaigns',
   'admin.campaign.create': 'Create Campaign',
   'admin.campaign.edit': 'Edit Campaign',
   'admin.campaign.delete': 'Delete Campaign',
@@ -1020,6 +1023,10 @@ const koDict = {
   'common.actions.cancel': '취소',
   'common.actions.delete': '삭제',
   'common.actions.back': '뒤로',
+
+  // Common UI - Alias Keys (for backward compatibility)
+  'common.cancel': '취소', // alias for common.actions.cancel
+  'common.delete': '삭제', // alias for common.actions.delete
   'common.actions.next': '다음',
   'common.actions.previous': '이전',
   'common.actions.close': '닫기',
@@ -1356,8 +1363,132 @@ const koDict = {
   'global.authenticReviews': '인증된 리뷰만',
   'global.beautyJourney': '뷰티 여정?',
   
-  // All remaining English keys translated to Korean...
-  // Complete implementation with all keys from enDict
+  // 🏢 Admin Panel - Common Actions & Buttons  
+  'admin.buttons.create': '생성',
+
+  // 🏢 Admin Panel - Tabs
+  'admin.tabs.crew': '크루',
+  'admin.tabs.products': '제품',
+  'admin.tabs.brands': '브랜드',
+  'admin.tabs.campaigns': '캠페인',
+  'admin.tabs.assignments': '배정',
+  'admin.tabs.results': '결과',
+  'admin.tabs.qrcodes': 'QR 코드',
+  'admin.tabs.reports': '리포트',
+  'admin.tabs.analytics': '분석',
+  'admin.tabs.admins': '관리자',
+  'admin.tabs.metricsTest': '메트릭 테스트',
+  'admin.tabs.realtime': '실시간',
+  'admin.tabs.websocketTest': 'WebSocket 테스트',
+
+  // 🏢 Admin Panel - QR Codes
+  'admin.qr.generatedTitle': '생성된 QR 코드',
+  'admin.qr.generatedDesc': 'QR 코드가 성공적으로 생성되었습니다.',
+
+  // 🏢 Admin Panel - Product Management
+  'admin.product.createTitle': '새 제품 생성',
+  'admin.product.createDescription': '새로운 K-뷰티 제품을 등록합니다.',
+  'admin.product.namePlaceholder': '제품명을 입력하세요',
+  'admin.product.brandPlaceholder': '브랜드를 선택하세요',
+  'admin.product.categoryPlaceholder': '카테고리를 선택하세요',
+  'admin.product.descriptionPlaceholder': '제품 설명을 입력하세요',
+  'admin.product.imagePlaceholder': '제품 이미지 URL을 입력하세요',
+
+  // 🏷️ Product Categories
+  'product.category.skincare': '스킨케어',
+  'product.category.makeup': '메이크업',
+  'product.category.haircare': '헤어케어',
+  'product.category.bodycare': '바디케어',
+
+  // 🏢 Admin Panel - Brand Management
+  'admin.brand.createTitle': '새 브랜드 생성',
+  'admin.brand.createDescription': '새로운 K-뷰티 브랜드를 등록합니다.',
+  'admin.brand.namePlaceholder': '브랜드명을 입력하세요',
+  'admin.brand.descriptionPlaceholder': '브랜드 설명을 입력하세요',
+  'admin.brand.logoPlaceholder': '브랜드 로고 URL을 입력하세요',
+  'admin.brand.websitePlaceholder': '브랜드 웹사이트 URL을 입력하세요',
+  'admin.brand.countryPlaceholder': '국가를 선택하세요',
+
+  // 🌍 Brand Countries
+  'brand.countries.southKorea': '대한민국',
+
+  // 🏢 Admin Panel - Crew Management
+  'admin.crew.title': '크루 관리',
+  'admin.filters.allCountries': '모든 국가',
+  'admin.filters.allSkinTypes': '모든 피부 타입',
+
+  // 🧴 Admin Crew - Skin Types
+  'admin.crew.skinTypes.dry': '건성',
+  'admin.crew.skinTypes.oily': '지성',
+  'admin.crew.skinTypes.combination': '복합성',
+  'admin.crew.skinTypes.sensitive': '민감성',
+
+  // 📊 Admin Crew - Table Headers
+  'admin.crew.tableHeaders.member': '멤버',
+  'admin.crew.tableHeaders.location': '위치',
+  'admin.crew.tableHeaders.skinType': '피부 타입',
+  'admin.crew.tableHeaders.concerns': '관심사',
+  'admin.crew.tableHeaders.status': '상태',
+  'admin.crew.tableHeaders.actions': '액션',
+
+  // ⚡ Admin Crew - Actions
+  'admin.crew.actions.grant': '권한 부여',
+  'admin.crew.actions.ban': '차단',
+  'admin.crew.actions.revoke': '권한 철회',
+  'admin.crew.status.admin': '관리자',
+
+  // 🏢 Admin Panel - Campaign Management
+  'admin.campaign.title': '캠페인',
+  'admin.campaign.create': '캠페인 생성',
+  'admin.campaign.edit': '캠페인 수정',
+  'admin.campaign.delete': '삭제',
+  'admin.campaign.nocampaigns': '캠페인이 없습니다',
+  'admin.campaign.createNew': '새 캠페인 생성',
+  'admin.campaign.editTitle': '캠페인 수정',
+  'admin.campaign.createTitle': '새 캠페인 생성',
+  'admin.campaign.createDescription': '새로운 캠페인을 생성하기 위해 세부 정보를 입력하세요.',
+  'admin.campaign.editDescription': '아래에서 캠페인 정보를 업데이트하세요.',
+  
+  // Campaign Form Fields
+  'admin.campaign.name': '캠페인명',
+  'admin.campaign.namePlaceholder': '캠페인명을 입력하세요',
+  'admin.campaign.description': '설명',
+  'admin.campaign.descriptionPlaceholder': '캠페인 설명을 입력하세요',
+  'admin.campaign.brand': '브랜드',
+  'admin.campaign.selectBrand': '브랜드를 선택하세요',
+  'admin.campaign.product': '제품',
+  'admin.campaign.selectProduct': '제품을 선택하세요',
+  'admin.campaign.region': '지역',
+  'admin.campaign.regionPlaceholder': '지역을 입력하세요',
+  'admin.campaign.slotsTotal': '총 슬롯 수',
+  'admin.campaign.testingPeriodDays': '테스트 기간 (일)',
+  'admin.campaign.applicationStart': '지원 시작 날짜',
+  'admin.campaign.applicationEnd': '지원 종료 날짜',
+  'admin.campaign.bannerImageUrl': '배너 이미지 URL',
+  'admin.campaign.bannerImagePlaceholder': '배너 이미지 URL을 입력하세요',
+  'admin.campaign.internalNotes': '내부 메모',
+  'admin.campaign.internalNotesPlaceholder': '관리자 전용 내부 메모',
+  'admin.campaign.perks': '캠페인 혜택',
+  'admin.campaign.perksPlaceholder': '혜택 추가',
+  'admin.campaign.addPerk': '혜택 추가',
+
+  // Premium Campaign Features
+  'admin.campaign.isPremium': '프리미엄 캠페인',
+  'admin.campaign.isPremiumDescription': '이 캠페인에 대한 자격 요건을 활성화합니다',
+  'admin.campaign.premiumSettings': '프리미엄 캠페인 설정',
+  'admin.campaign.requiredTier': '필요한 최소 등급',
+  'admin.campaign.requiredTierDescription': '참여에 필요한 최소 등급 레벨을 선택하세요',
+  'admin.campaign.selectRequiredTier': '최소 등급 선택',
+  'admin.campaign.noTierRequired': '등급 요건 없음',
+  'admin.campaign.requiredVerry': '필요한 최소 Verry 포인트',
+  'admin.campaign.requiredVerryDescription': '참여에 필요한 최소 포인트를 입력하세요 (요건이 없으면 0)',
+
+  // Campaign Actions  
+  'admin.campaign.save': '캠페인 저장',
+  'admin.campaign.saving': '저장 중...',
+  'admin.campaign.cancel': '취소',
+  'admin.campaign.confirmDelete': '정말로 이 캠페인을 삭제하시겠습니까?',
+  'admin.campaign.deleteConfirmation': '이 작업은 되돌릴 수 없습니다.',
 };
 
 const dictionaries = {

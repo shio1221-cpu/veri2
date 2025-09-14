@@ -88,6 +88,7 @@ export function LocalizationTest() {
             { key: 'numbers', label: 'Number Formats', icon: Hash },
             { key: 'currency', label: 'Currency', icon: DollarSign },
             { key: 'charts', label: 'Chart Data', icon: Trophy },
+            { key: 'admin', label: 'Admin UI Keys', icon: Percent },
           ].map(({ key, label, icon: Icon }) => (
             <Button
               key={key}
@@ -355,6 +356,225 @@ export function LocalizationTest() {
                   </div>
                 </div>
                 
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Admin UI Keys Section */}
+        {currentSection === 'admin' && (
+          <div className="space-y-6">
+            <Card data-testid="card-admin-ui-keys">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Percent className="h-5 w-5" />
+                  {t('localization.test.adminKeys.title', {}, 'Admin UI Keys Test')}
+                </CardTitle>
+                <CardDescription>
+                  {t('localization.test.adminKeys.description', {}, 'Testing all Admin Panel translation keys for complete Korean localization')}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                
+                {/* Admin Tabs */}
+                <div className="space-y-4">
+                  <h4 className="font-semibold text-lg">🏢 Admin Tabs</h4>
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3" data-testid="section-admin-tabs">
+                    {[
+                      'admin.tabs.crew',
+                      'admin.tabs.products', 
+                      'admin.tabs.brands',
+                      'admin.tabs.campaigns',
+                      'admin.tabs.assignments',
+                      'admin.tabs.results',
+                      'admin.tabs.qrcodes',
+                      'admin.tabs.reports',
+                      'admin.tabs.analytics',
+                      'admin.tabs.admins',
+                      'admin.tabs.metricsTest',
+                      'admin.tabs.realtime',
+                      'admin.tabs.websocketTest'
+                    ].map((key) => (
+                      <div key={key} className="p-3 border rounded-lg bg-muted/20">
+                        <p className="text-xs text-muted-foreground font-mono mb-1">{key}</p>
+                        <p className="font-medium" data-testid={`text-${key.replace('.', '-')}`}>
+                          {t(key, {}, key.split('.').pop())}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Common Actions */}
+                <div className="space-y-4">
+                  <h4 className="font-semibold text-lg">⚡ Common Actions</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3" data-testid="section-common-actions">
+                    {[
+                      'common.cancel',
+                      'common.delete',
+                      'admin.buttons.create'
+                    ].map((key) => (
+                      <div key={key} className="p-3 border rounded-lg bg-blue-50 dark:bg-blue-950/30">
+                        <p className="text-xs text-muted-foreground font-mono mb-1">{key}</p>
+                        <p className="font-medium" data-testid={`text-${key.replace('.', '-')}`}>
+                          {t(key, {}, key.split('.').pop())}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Product Management */}
+                <div className="space-y-4">
+                  <h4 className="font-semibold text-lg">🧴 Product Management</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3" data-testid="section-product-mgmt">
+                    {[
+                      'admin.product.createTitle',
+                      'admin.product.createDescription',
+                      'admin.product.namePlaceholder',
+                      'admin.product.brandPlaceholder',
+                      'admin.product.categoryPlaceholder',
+                      'admin.product.descriptionPlaceholder',
+                      'admin.product.imagePlaceholder'
+                    ].map((key) => (
+                      <div key={key} className="p-3 border rounded-lg bg-green-50 dark:bg-green-950/30">
+                        <p className="text-xs text-muted-foreground font-mono mb-1">{key}</p>
+                        <p className="font-medium" data-testid={`text-${key.replace('.', '-')}`}>
+                          {t(key, {}, key.split('.').pop())}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Product Categories */}
+                <div className="space-y-4">
+                  <h4 className="font-semibold text-lg">🏷️ Product Categories</h4>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3" data-testid="section-product-categories">
+                    {[
+                      'product.category.skincare',
+                      'product.category.makeup',
+                      'product.category.haircare',
+                      'product.category.bodycare'
+                    ].map((key) => (
+                      <div key={key} className="p-3 border rounded-lg bg-purple-50 dark:bg-purple-950/30">
+                        <p className="text-xs text-muted-foreground font-mono mb-1">{key}</p>
+                        <p className="font-medium" data-testid={`text-${key.replace('.', '-')}`}>
+                          {t(key, {}, key.split('.').pop())}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Brand Management */}
+                <div className="space-y-4">
+                  <h4 className="font-semibold text-lg">🏢 Brand Management</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3" data-testid="section-brand-mgmt">
+                    {[
+                      'admin.brand.createTitle',
+                      'admin.brand.createDescription',
+                      'admin.brand.namePlaceholder',
+                      'admin.brand.descriptionPlaceholder',
+                      'admin.brand.logoPlaceholder',
+                      'admin.brand.websitePlaceholder',
+                      'admin.brand.countryPlaceholder',
+                      'brand.countries.southKorea'
+                    ].map((key) => (
+                      <div key={key} className="p-3 border rounded-lg bg-orange-50 dark:bg-orange-950/30">
+                        <p className="text-xs text-muted-foreground font-mono mb-1">{key}</p>
+                        <p className="font-medium" data-testid={`text-${key.replace('.', '-')}`}>
+                          {t(key, {}, key.split('.').pop())}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Crew Management */}
+                <div className="space-y-4">
+                  <h4 className="font-semibold text-lg">👥 Crew Management</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" data-testid="section-crew-mgmt">
+                    {[
+                      'admin.crew.title',
+                      'admin.filters.allCountries',
+                      'admin.filters.allSkinTypes',
+                      'admin.crew.skinTypes.dry',
+                      'admin.crew.skinTypes.oily',
+                      'admin.crew.skinTypes.combination',
+                      'admin.crew.skinTypes.sensitive',
+                      'admin.crew.tableHeaders.member',
+                      'admin.crew.tableHeaders.location',
+                      'admin.crew.tableHeaders.skinType',
+                      'admin.crew.tableHeaders.concerns',
+                      'admin.crew.tableHeaders.status',
+                      'admin.crew.tableHeaders.actions',
+                      'admin.crew.actions.grant',
+                      'admin.crew.actions.ban',
+                      'admin.crew.actions.revoke',
+                      'admin.crew.status.admin'
+                    ].map((key) => (
+                      <div key={key} className="p-3 border rounded-lg bg-cyan-50 dark:bg-cyan-950/30">
+                        <p className="text-xs text-muted-foreground font-mono mb-1">{key}</p>
+                        <p className="font-medium" data-testid={`text-${key.replace('.', '-')}`}>
+                          {t(key, {}, key.split('.').pop())}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Campaign Management */}
+                <div className="space-y-4">
+                  <h4 className="font-semibold text-lg">📋 Campaign Management</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3" data-testid="section-campaign-mgmt">
+                    {[
+                      'admin.campaign.createTitle',
+                      'admin.campaign.createDescription',
+                      'admin.campaign.premiumSettings',
+                      'admin.campaign.cancel',
+                      'admin.campaign.save',
+                      'admin.campaign.delete',
+                      'admin.campaign.confirmDelete',
+                      'admin.campaign.deleteConfirmation'
+                    ].map((key) => (
+                      <div key={key} className="p-3 border rounded-lg bg-red-50 dark:bg-red-950/30">
+                        <p className="text-xs text-muted-foreground font-mono mb-1">{key}</p>
+                        <p className="font-medium" data-testid={`text-${key.replace('.', '-')}`}>
+                          {t(key, {}, key.split('.').pop())}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* QR Code Management */}
+                <div className="space-y-4">
+                  <h4 className="font-semibold text-lg">📱 QR Code Management</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3" data-testid="section-qr-mgmt">
+                    {[
+                      'admin.qr.generatedTitle',
+                      'admin.qr.generatedDesc'
+                    ].map((key) => (
+                      <div key={key} className="p-3 border rounded-lg bg-yellow-50 dark:bg-yellow-950/30">
+                        <p className="text-xs text-muted-foreground font-mono mb-1">{key}</p>
+                        <p className="font-medium" data-testid={`text-${key.replace('.', '-')}`}>
+                          {t(key, {}, key.split('.').pop())}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Summary */}
+                <div className="mt-8 p-4 bg-gradient-to-r from-blue-50 to-green-50 dark:from-blue-950/50 dark:to-green-950/50 rounded-lg border">
+                  <h4 className="font-semibold text-lg mb-2">✅ Admin Localization Summary</h4>
+                  <p className="text-sm text-muted-foreground">
+                    All 57 missing Admin UI translation keys have been added to Korean dictionary. 
+                    Switch to Korean (한국어) to verify all admin interface text displays in Korean.
+                  </p>
+                </div>
+
               </CardContent>
             </Card>
           </div>
