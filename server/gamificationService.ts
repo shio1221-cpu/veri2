@@ -27,6 +27,11 @@ export const POINT_VALUES = {
   DAILY_LOGIN: 20,
   STREAK_BONUS: 50, // bonus for maintaining streaks
   ACHIEVEMENT_EARNED: 0, // varies by achievement
+  HELPFUL_VOTE_RECEIVED: 10, // 10 points for each helpful vote received
+  HELPFUL_VOTE_MILESTONE_5: 50, // bonus for reaching 5 helpful votes
+  HELPFUL_VOTE_MILESTONE_10: 100, // bonus for reaching 10 helpful votes
+  HELPFUL_VOTE_MILESTONE_25: 250, // bonus for reaching 25 helpful votes
+  HELPFUL_VOTE_MILESTONE_50: 500, // bonus for reaching 50 helpful votes
 } as const;
 
 // Tier thresholds
@@ -136,6 +141,38 @@ export const ACHIEVEMENT_DEFINITIONS = [
     points: 200,
     category: "engagement",
   },
+  {
+    key: "first_helpful_vote",
+    name: "First Helpful Vote",
+    description: "Receive your first 'helpful' vote on a review",
+    color: "#10b981",
+    points: 25,
+    category: "milestone",
+  },
+  {
+    key: "trusted_reviewer",
+    name: "Trusted Reviewer",
+    description: "Receive 10 helpful votes on your reviews",
+    color: "#3b82f6",
+    points: 150,
+    category: "engagement",
+  },
+  {
+    key: "community_favorite",
+    name: "Community Favorite",
+    description: "Receive 50 helpful votes on your reviews",
+    color: "#8b5cf6",
+    points: 750,
+    category: "engagement",
+  },
+  {
+    key: "helpful_mentor",
+    name: "Helpful Mentor",
+    description: "Receive 100 helpful votes on your reviews",
+    color: "#f59e0b",
+    points: 1500,
+    category: "engagement",
+  },
 ] as const;
 
 export class GamificationService {
@@ -196,7 +233,8 @@ export class GamificationService {
         "SHIPPING_CONFIRMED", 
         "CAMPAIGN_COMPLETED",
         "REVIEW_SUBMITTED",
-        "ACHIEVEMENT_EARNED"
+        "ACHIEVEMENT_EARNED",
+        "HELPFUL_VOTE_RECEIVED"
       ];
 
       if (referenceBasedActions.includes(reason) && referenceId) {
@@ -350,6 +388,21 @@ export class GamificationService {
       const completedCount = await this.getUserCompletedCampaignCount(userId);
       if (completedCount === 1) {
         achievementsToCheck.push("campaign_finisher");
+      }
+    }
+
+    // Helpful vote achievements
+    if (reason === "HELPFUL_VOTE_RECEIVED") {
+      const totalHelpfulVotes = await storage.getUserTotalHelpfulVotes(userId);
+      
+      if (totalHelpfulVotes === 1) {
+        achievementsToCheck.push("first_helpful_vote");
+      } else if (totalHelpfulVotes === 10) {
+        achievementsToCheck.push("trusted_reviewer");
+      } else if (totalHelpfulVotes === 50) {
+        achievementsToCheck.push("community_favorite");
+      } else if (totalHelpfulVotes === 100) {
+        achievementsToCheck.push("helpful_mentor");
       }
     }
 
@@ -547,6 +600,47 @@ export class GamificationService {
     }
   }
 
+  // Award helpful vote points to review authors
+  async awardHelpfulVotePoints(voteId: string, reviewId: string): Promise<void> {
+    try {
+      // Get review author ID
+      const authorId = await storage.getReviewAuthor(reviewId);
+      
+      // Award basic helpful vote points using voteId as reference to prevent duplicates
+      await this.awardPoints(
+        authorId, 
+        "HELPFUL_VOTE_RECEIVED", 
+        voteId, 
+        "helpful_vote"
+      );
+      
+      // Check and award milestone bonuses
+      await this.checkHelpfulVoteMilestones(authorId);
+      
+      // Safety measure: Ensure achievement triggers are checked
+      await this.checkAchievements(authorId, "HELPFUL_VOTE_RECEIVED", voteId, "vote");
+      
+    } catch (error) {
+      console.error('Failed to award helpful vote points:', error);
+    }
+  }
+
+  // Check and award milestone bonuses for helpful votes
+  async checkHelpfulVoteMilestones(userId: string): Promise<void> {
+    const totalHelpfulVotes = await storage.getUserTotalHelpfulVotes(userId);
+    
+    // Check milestone achievements
+    if (totalHelpfulVotes === 5) {
+      await this.awardPoints(userId, "HELPFUL_VOTE_MILESTONE_5", undefined, "helpful_milestone");
+    } else if (totalHelpfulVotes === 10) {
+      await this.awardPoints(userId, "HELPFUL_VOTE_MILESTONE_10", undefined, "helpful_milestone");
+    } else if (totalHelpfulVotes === 25) {
+      await this.awardPoints(userId, "HELPFUL_VOTE_MILESTONE_25", undefined, "helpful_milestone");
+    } else if (totalHelpfulVotes === 50) {
+      await this.awardPoints(userId, "HELPFUL_VOTE_MILESTONE_50", undefined, "helpful_milestone");
+    }
+  }
+
   // Helper methods
   private async getUserReviewCount(userId: string): Promise<number> {
     const reviews = await storage.getReviews();
@@ -620,6 +714,10 @@ export class GamificationService {
         const [reason, refId, refType] = key.split('-');
         if (['APPLICATION_SUBMITTED', 'CAMPAIGN_ACCEPTED', 'SHIPPING_CONFIRMED', 'CAMPAIGN_COMPLETED', 'REVIEW_SUBMITTED', 'ACHIEVEMENT_EARNED'].includes(reason)) {
           issues.push(`Potential duplicate transactions for ${reason} (ref: ${refId}, type: ${refType}) - count: ${count}`);
+        }
+        // Helpful vote related duplicate checks
+        if (['HELPFUL_VOTE_RECEIVED', 'HELPFUL_VOTE_MILESTONE_5', 'HELPFUL_VOTE_MILESTONE_10', 'HELPFUL_VOTE_MILESTONE_25', 'HELPFUL_VOTE_MILESTONE_50'].includes(reason)) {
+          issues.push(`Potential duplicate helpful vote transactions for ${reason} (ref: ${refId}) - count: ${count}`);
         }
       }
     }

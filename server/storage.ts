@@ -39,6 +39,7 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, sql, desc, gte, lte, like, inArray } from "drizzle-orm";
+import { gamificationService } from "./gamificationService";
 
 export interface IStorage {
   // User operations (mandatory for Replit Auth)
@@ -92,6 +93,10 @@ export interface IStorage {
   deleteReviewVote(reviewId: string, userId: string): Promise<void>;
   getReviewVote(reviewId: string, userId: string): Promise<ReviewVote | null>;
   updateReviewHelpfulCount(reviewId: string, increment: number): Promise<void>;
+  
+  // Helpful vote statistics (for gamification)
+  getUserTotalHelpfulVotes(userId: string): Promise<number>;
+  getReviewAuthor(reviewId: string): Promise<string>;
   
   // Admin operations
   getCrewMembers(filters?: { country?: string; skinType?: string }): Promise<User[]>;
@@ -541,7 +546,8 @@ export class DatabaseStorage implements IStorage {
 
   // Review vote operations
   async createReviewVote(vote: Omit<ReviewVote, 'id' | 'createdAt'>): Promise<ReviewVote | null> {
-    return await db.transaction(async (tx) => {
+    // Separate transaction for DB operations and gamification for better integrity
+    const result = await db.transaction(async (tx) => {
       const [newVote] = await tx.insert(reviewVotes)
         .values(vote)
         .onConflictDoNothing({ 
@@ -557,6 +563,7 @@ export class DatabaseStorage implements IStorage {
             updatedAt: sql`NOW()`
           })
           .where(eq(reviews.id, vote.reviewId));
+        
         return newVote;
       }
       
@@ -568,10 +575,23 @@ export class DatabaseStorage implements IStorage {
       
       return existingVote || null;
     });
+
+    // Award helpful vote points outside transaction to prevent DB integrity issues
+    if (result && result.id) {
+      try {
+        // 🎯 Award helpful vote points using both voteId and reviewId
+        await gamificationService.awardHelpfulVotePoints(result.id, vote.reviewId);
+      } catch (error) {
+        console.error('Failed to award helpful vote points after successful vote creation:', error);
+        // Don't fail the vote creation if gamification fails
+      }
+    }
+    
+    return result;
   }
 
   async deleteReviewVote(reviewId: string, userId: string): Promise<void> {
-    await db.transaction(async (tx) => {
+    const deletedVotes = await db.transaction(async (tx) => {
       const deleted = await tx.delete(reviewVotes)
         .where(and(eq(reviewVotes.reviewId, reviewId), eq(reviewVotes.userId, userId)))
         .returning({ id: reviewVotes.id });
@@ -585,7 +605,23 @@ export class DatabaseStorage implements IStorage {
           })
           .where(eq(reviews.id, reviewId));
       }
+      
+      return deleted;
     });
+
+    // TODO: Consider point deduction policy for deleted votes
+    // Current policy: Points are kept even if votes are deleted
+    // Alternative: Deduct points when votes are removed
+    /* 
+    if (deletedVotes.length > 0) {
+      try {
+        const authorId = await this.getReviewAuthor(reviewId);
+        await gamificationService.deductHelpfulVotePoints(deletedVotes[0].id, authorId);
+      } catch (error) {
+        console.error('Failed to deduct helpful vote points after vote deletion:', error);
+      }
+    }
+    */
   }
 
   async getReviewVote(reviewId: string, userId: string): Promise<ReviewVote | null> {
@@ -615,6 +651,31 @@ export class DatabaseStorage implements IStorage {
         })
         .where(eq(reviews.id, reviewId));
     }
+  }
+
+  // Helpful vote statistics for gamification
+  async getUserTotalHelpfulVotes(userId: string): Promise<number> {
+    const result = await db
+      .select({ count: sql`COUNT(*)`.mapWith(Number) })
+      .from(reviewVotes)
+      .innerJoin(reviews, eq(reviewVotes.reviewId, reviews.id))
+      .where(eq(reviews.userId, userId));
+    
+    return result[0]?.count || 0;
+  }
+
+  async getReviewAuthor(reviewId: string): Promise<string> {
+    const [review] = await db
+      .select({ userId: reviews.userId })
+      .from(reviews)
+      .where(eq(reviews.id, reviewId))
+      .limit(1);
+    
+    if (!review) {
+      throw new Error(`Review not found: ${reviewId}`);
+    }
+    
+    return review.userId;
   }
 
   // Data integrity reconciliation helper
