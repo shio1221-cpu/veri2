@@ -162,11 +162,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Admin access required" });
       }
 
+      const parsedData = insertProductSchema.parse(req.body);
       const productData = {
-        ...insertProductSchema.parse(req.body),
-        description: req.body.description || null,
-        targetSkinTypes: req.body.targetSkinTypes || null,
-        targetConcerns: req.body.targetConcerns || null
+        ...parsedData,
+        description: req.body.description ?? null,
+        targetSkinTypes: req.body.targetSkinTypes ?? null,
+        targetConcerns: req.body.targetConcerns ?? null,
+        imageUrl: parsedData.imageUrl ?? null
       };
       const product = await storage.createProduct(productData);
       res.json(product);
@@ -183,10 +185,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Admin access required" });
       }
 
+      const parsedData = insertCampaignSchema.parse(req.body);
       const campaignData = {
-        ...insertCampaignSchema.parse(req.body),
-        description: req.body.description || null,
-        status: req.body.status || "active"
+        ...parsedData,
+        description: req.body.description ?? null,
+        status: req.body.status ?? "active",
+        brand: parsedData.brand ?? null,
+        surveyFormId: parsedData.surveyFormId ?? null
       };
       const campaign = await storage.createCampaign(campaignData);
       res.json(campaign);
@@ -372,6 +377,99 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Reports API endpoints
+  // Admin management routes
+  app.get('/api/admin/admins', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user?.isAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const adminUsers = await storage.getAdminUsers();
+      res.json(adminUsers);
+    } catch (error) {
+      console.error("Error fetching admin users:", error);
+      res.status(500).json({ message: "Failed to fetch admin users" });
+    }
+  });
+
+  app.post('/api/admin/admins/:userId/grant', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user?.isAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { userId } = req.params;
+      if (!userId) {
+        return res.status(400).json({ message: "User ID is required" });
+      }
+
+      // Check if the target user exists
+      const targetUser = await storage.getUser(userId);
+      if (!targetUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const updatedUser = await storage.grantAdminPermission(userId);
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error granting admin permission:", error);
+      res.status(500).json({ message: "Failed to grant admin permission" });
+    }
+  });
+
+  app.post('/api/admin/admins/:userId/revoke', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user?.isAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { userId } = req.params;
+      if (!userId) {
+        return res.status(400).json({ message: "User ID is required" });
+      }
+
+      // Prevent self-revocation
+      if (userId === req.user.claims.sub) {
+        return res.status(400).json({ message: "Cannot revoke your own admin permissions" });
+      }
+
+      // Check if the target user exists
+      const targetUser = await storage.getUser(userId);
+      if (!targetUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const updatedUser = await storage.revokeAdminPermission(userId);
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error revoking admin permission:", error);
+      res.status(500).json({ message: "Failed to revoke admin permission" });
+    }
+  });
+
+  app.get('/api/admin/users/search', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user?.isAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { q: query } = req.query;
+      if (!query || typeof query !== 'string') {
+        return res.status(400).json({ message: "Search query is required" });
+      }
+
+      const users = await storage.searchUsers(query);
+      res.json(users);
+    } catch (error) {
+      console.error("Error searching users:", error);
+      res.status(500).json({ message: "Failed to search users" });
+    }
+  });
+
   app.get('/api/admin/reports/metrics', isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
@@ -485,13 +583,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: assignment.userId,
         status: assignment.status,
         shippingAddress: assignment.shippingAddress,
-        assignedAt: assignment.assignedAt.toISOString(),
+        assignedAt: assignment.assignedAt?.toISOString() ?? null,
         acceptedAt: assignment.acceptedAt?.toISOString() || null,
         shippingConfirmedAt: assignment.shippingConfirmedAt?.toISOString() || null,
         reviewSubmittedAt: assignment.reviewSubmittedAt?.toISOString() || null,
         completedAt: assignment.completedAt?.toISOString() || null,
-        createdAt: assignment.createdAt.toISOString(),
-        updatedAt: assignment.updatedAt.toISOString(),
+        createdAt: assignment.createdAt?.toISOString() ?? null,
+        updatedAt: assignment.updatedAt?.toISOString() ?? null,
         campaign: {
           id: assignment.campaign.id,
           name: assignment.campaign.name,
@@ -715,8 +813,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const result = await storage.toggleCommunityPostLike(postId, userId);
       
       // Award points to the post author for receiving a like (only if not self-like and liked)
-      if (result.liked && 'postOwnerId' in result && result.postOwnerId !== userId) {
-        await gamificationService.awardPoints(result.postOwnerId, "COMMUNITY_LIKE_RECEIVED", postId, "community_post_like");
+      if (result.liked) {
+        const postOwnerId = await storage.getCommunityPostOwner(postId);
+        if (postOwnerId && postOwnerId !== userId) {
+          await gamificationService.awardPoints(postOwnerId, "COMMUNITY_LIKE_RECEIVED", postId, "community_post_like");
+        }
       }
       
       res.json(result);
@@ -734,8 +835,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const result = await storage.toggleCommunityCommentLike(commentId, userId);
       
       // Award points to the comment author for receiving a like (only if not self-like and liked)
-      if (result.liked && 'commentOwnerId' in result && result.commentOwnerId !== userId) {
-        await gamificationService.awardPoints(result.commentOwnerId, "COMMUNITY_LIKE_RECEIVED", commentId, "community_comment_like");
+      if (result.liked) {
+        const commentOwnerId = await storage.getCommunityCommentOwner(commentId);
+        if (commentOwnerId && commentOwnerId !== userId) {
+          await gamificationService.awardPoints(commentOwnerId, "COMMUNITY_LIKE_RECEIVED", commentId, "community_comment_like");
+        }
       }
       
       res.json(result);

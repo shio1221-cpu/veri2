@@ -292,7 +292,7 @@ export class GamificationService {
     });
 
     // Award bonus points for achievement
-    if (achievement.points > 0) {
+    if (achievement.points && achievement.points > 0) {
       await this.awardPoints(userId, "ACHIEVEMENT_EARNED", achievement.id, "achievement");
     }
   }
@@ -434,7 +434,15 @@ export class GamificationService {
         .limit(1);
 
       if (existing.length === 0) {
-        await db.insert(achievements).values(achievementDef);
+        await db.insert(achievements).values({
+          key: achievementDef.key,
+          name: achievementDef.name,
+          description: achievementDef.description,
+          icon: achievementDef.key, // Use key as icon identifier
+          color: achievementDef.color,
+          points: achievementDef.points,
+          category: achievementDef.category,
+        });
       }
     }
   }

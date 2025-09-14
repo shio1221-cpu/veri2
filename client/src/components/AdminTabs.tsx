@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QrCode, Download, Copy, Eye, Users, TrendingUp, FileText, BarChart3, Calendar, Filter, Plus, Package, Loader2, Send, Star } from "lucide-react";
+import { QrCode, Download, Copy, Eye, Users, TrendingUp, FileText, BarChart3, Calendar, Filter, Plus, Package, Loader2, Send, Star, Shield, Search, UserMinus, UserPlus } from "lucide-react";
 import type { User, Product, Review, QRCodeGeneration } from "@shared/schema";
 
 export default function AdminTabs() {
@@ -46,6 +46,11 @@ export default function AdminTabs() {
   });
   const [downloadingReport, setDownloadingReport] = useState<string | null>(null);
 
+  // Admin management state
+  const [userSearchQuery, setUserSearchQuery] = useState("");
+  const [userSearchResults, setUserSearchResults] = useState<User[]>([]);
+  const [searchingUsers, setSearchingUsers] = useState(false);
+
   // Fetch data
   const { data: crewMembers = [], isLoading: crewLoading } = useQuery<User[]>({
     queryKey: ["/api/admin/crew-members", filters],
@@ -66,23 +71,39 @@ export default function AdminTabs() {
     retry: false,
   });
 
-  const { data: qrCodes = [], isLoading: qrCodesLoading, refetch: refetchQRCodes } = useQuery({
+  const { data: qrCodes = [], isLoading: qrCodesLoading, refetch: refetchQRCodes } = useQuery<any[]>({
     queryKey: ["/api/admin/qr-codes"],
     retry: false,
     enabled: activeTab === "qrcodes",
   });
 
   // Reports queries
-  const { data: reportsMetrics, isLoading: metricsLoading } = useQuery({
+  const { data: reportsMetrics, isLoading: metricsLoading } = useQuery<{
+    totalCampaigns: number;
+    activeCampaigns: number;
+    totalCrewMembers: number;
+    activeCrewMembers: number;
+    totalReviews: number;
+    avgRating: number;
+    completionRate: number;
+    pendingShipments: number;
+  }>({
     queryKey: ["/api/admin/reports/metrics"],
     retry: false,
     enabled: activeTab === "reports",
   });
 
-  const { data: reportsData = [], isLoading: reportsDataLoading } = useQuery({
+  const { data: reportsData = [], isLoading: reportsDataLoading } = useQuery<any[]>({
     queryKey: ["/api/admin/reports", reportsFilters.reportType, reportsFilters],
     retry: false,
     enabled: activeTab === "reports",
+  });
+
+  // Admin management queries
+  const { data: adminUsers = [], isLoading: adminUsersLoading, refetch: refetchAdminUsers } = useQuery<User[]>({
+    queryKey: ["/api/admin/admins"],
+    retry: false,
+    enabled: activeTab === "admins",
   });
 
   // Mutations
@@ -158,6 +179,101 @@ export default function AdminTabs() {
     },
   });
 
+  // Admin management mutations
+  const grantAdminMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      return await apiRequest("POST", `/api/admin/admins/${userId}/grant`);
+    },
+    onSuccess: () => {
+      toast({
+        title: t('msg.adminGrantSuccess.title', 'Success'),
+        description: t('msg.adminGrantSuccess.desc', 'Admin permissions granted successfully!'),
+      });
+      refetchAdminUsers();
+      setUserSearchResults([]);
+      setUserSearchQuery("");
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: t('msg.unauthorized.title', 'Unauthorized'),
+          description: t('msg.unauthorized.desc', 'Admin access required.'),
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: t('msg.adminGrantFailed.title', 'Grant Failed'),
+        description: t('msg.adminGrantFailed.desc', 'Failed to grant admin permissions.'),
+        variant: "destructive",
+      });
+    },
+  });
+
+  const revokeAdminMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      return await apiRequest("POST", `/api/admin/admins/${userId}/revoke`);
+    },
+    onSuccess: () => {
+      toast({
+        title: t('msg.adminRevokeSuccess.title', 'Success'),
+        description: t('msg.adminRevokeSuccess.desc', 'Admin permissions revoked successfully!'),
+      });
+      refetchAdminUsers();
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: t('msg.unauthorized.title', 'Unauthorized'),
+          description: t('msg.unauthorized.desc', 'Admin access required.'),
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: t('msg.adminRevokeFailed.title', 'Revoke Failed'),
+        description: t('msg.adminRevokeFailed.desc', 'Failed to revoke admin permissions.'),
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleUserSearch = async () => {
+    if (!userSearchQuery.trim()) {
+      setUserSearchResults([]);
+      return;
+    }
+
+    try {
+      setSearchingUsers(true);
+      const response = await fetch(`/api/admin/users/search?q=${encodeURIComponent(userSearchQuery)}`, {
+        credentials: 'include',
+      });
+      
+      if (!response.ok) {
+        throw new Error('Search failed');
+      }
+      
+      const users = await response.json();
+      setUserSearchResults(users);
+    } catch (error) {
+      toast({
+        title: t('msg.searchFailed.title', 'Search Failed'),
+        description: t('msg.searchFailed.desc', 'Failed to search users.'),
+        variant: "destructive",
+      });
+    } finally {
+      setSearchingUsers(false);
+    }
+  };
+
+  const handleGrantAdmin = (userId: string) => {
+    grantAdminMutation.mutate(userId);
+  };
+
+  const handleRevokeAdmin = (userId: string) => {
+    revokeAdminMutation.mutate(userId);
+  };
 
   const handleGenerateQRCode = () => {
     if (!qrCodeForm.title?.trim()) {
@@ -317,6 +433,12 @@ export default function AdminTabs() {
             tabId="reports" 
             label="Reports" 
             isActive={activeTab === "reports"} 
+            onClick={setActiveTab} 
+          />
+          <TabButton 
+            tabId="admins" 
+            label="Admins" 
+            isActive={activeTab === "admins"} 
             onClick={setActiveTab} 
           />
         </nav>
@@ -1194,7 +1316,7 @@ export default function AdminTabs() {
                       </tr>
                     </thead>
                     <tbody>
-                      {reportsData.slice(0, 10).map((row, index) => (
+                      {reportsData.slice(0, 10).map((row: any, index: number) => (
                         <tr key={index} className="border-b border-border/50" data-testid={`row-report-${index}`}>
                           {Object.entries(row).slice(0, 6).map(([key, value], cellIndex) => (
                             <td key={cellIndex} className="py-2 px-3 text-sm" data-testid={`cell-${key}-${index}`}>
@@ -1227,6 +1349,173 @@ export default function AdminTabs() {
                 </div>
               )}
             </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Admins Management Tab */}
+      {activeTab === "admins" && (
+        <div className="space-y-6">
+          {/* Current Admins Section */}
+          <Card>
+            <div className="p-6 border-b border-border">
+              <h2 className="text-xl font-semibold text-foreground flex items-center gap-2" data-testid="text-admins-title">
+                <Shield className="h-5 w-5" />
+                Current Administrators
+              </h2>
+            </div>
+            <div className="p-6">
+              {adminUsersLoading ? (
+                <div className="space-y-4">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="flex items-center justify-between p-4 border border-border rounded-lg">
+                      <div className="flex items-center space-x-4">
+                        <Skeleton className="h-10 w-10 rounded-full" />
+                        <div className="space-y-2">
+                          <Skeleton className="h-4 w-32" />
+                          <Skeleton className="h-3 w-24" />
+                        </div>
+                      </div>
+                      <Skeleton className="h-8 w-20" />
+                    </div>
+                  ))}
+                </div>
+              ) : adminUsers.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground" data-testid="text-no-admins">
+                  No administrators found
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {adminUsers.map((admin) => (
+                    <div key={admin.id} className="flex items-center justify-between p-4 border border-border rounded-lg" data-testid={`card-admin-${admin.id}`}>
+                      <div className="flex items-center space-x-4">
+                        <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                          <Shield className="h-5 w-5 text-primary" />
+                        </div>
+                        <div>
+                          <p className="font-medium text-foreground" data-testid={`text-admin-name-${admin.id}`}>
+                            {admin.firstName} {admin.lastName}
+                          </p>
+                          <p className="text-sm text-muted-foreground" data-testid={`text-admin-email-${admin.id}`}>
+                            {admin.email}
+                          </p>
+                        </div>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleRevokeAdmin(admin.id)}
+                        disabled={revokeAdminMutation.isPending}
+                        data-testid={`button-revoke-admin-${admin.id}`}
+                      >
+                        {revokeAdminMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <>
+                            <UserMinus className="h-4 w-4 mr-2" />
+                            Revoke Admin
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </Card>
+
+          {/* Add New Admin Section */}
+          <Card>
+            <div className="p-6 border-b border-border">
+              <h2 className="text-xl font-semibold text-foreground flex items-center gap-2" data-testid="text-add-admin-title">
+                <UserPlus className="h-5 w-5" />
+                Add New Administrator
+              </h2>
+            </div>
+            <div className="p-6">
+              <div className="space-y-4">
+                <div className="flex items-center space-x-4">
+                  <div className="flex-1">
+                    <Input
+                      placeholder="Search users by name or email..."
+                      value={userSearchQuery}
+                      onChange={(e) => setUserSearchQuery(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleUserSearch()}
+                      data-testid="input-user-search"
+                    />
+                  </div>
+                  <Button
+                    onClick={handleUserSearch}
+                    disabled={searchingUsers || !userSearchQuery.trim()}
+                    data-testid="button-search-users"
+                  >
+                    {searchingUsers ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <>
+                        <Search className="h-4 w-4 mr-2" />
+                        Search
+                      </>
+                    )}
+                  </Button>
+                </div>
+
+                {/* Search Results */}
+                {userSearchResults.length > 0 && (
+                  <div className="space-y-2 max-h-60 overflow-y-auto">
+                    <h3 className="text-sm font-medium text-foreground" data-testid="text-search-results">
+                      Search Results:
+                    </h3>
+                    {userSearchResults.map((user) => (
+                      <div key={user.id} className="flex items-center justify-between p-3 border border-border rounded-lg" data-testid={`card-search-result-${user.id}`}>
+                        <div className="flex items-center space-x-3">
+                          <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
+                            <Users className="h-4 w-4 text-muted-foreground" />
+                          </div>
+                          <div>
+                            <p className="font-medium text-foreground text-sm" data-testid={`text-user-name-${user.id}`}>
+                              {user.firstName} {user.lastName}
+                            </p>
+                            <p className="text-xs text-muted-foreground" data-testid={`text-user-email-${user.id}`}>
+                              {user.email}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          {user.isAdmin ? (
+                            <Badge variant="secondary" data-testid={`badge-already-admin-${user.id}`}>
+                              Already Admin
+                            </Badge>
+                          ) : (
+                            <Button
+                              size="sm"
+                              onClick={() => handleGrantAdmin(user.id)}
+                              disabled={grantAdminMutation.isPending}
+                              data-testid={`button-grant-admin-${user.id}`}
+                            >
+                              {grantAdminMutation.isPending ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <>
+                                  <UserPlus className="h-4 w-4 mr-2" />
+                                  Grant Admin
+                                </>
+                              )}
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {userSearchQuery && userSearchResults.length === 0 && !searchingUsers && (
+                  <div className="text-center py-8 text-muted-foreground" data-testid="text-no-search-results">
+                    No users found matching "{userSearchQuery}"
+                  </div>
+                )}
+              </div>
+            </div>
           </Card>
         </div>
       )}

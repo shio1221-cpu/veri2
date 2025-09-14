@@ -86,6 +86,12 @@ export interface IStorage {
   getSubmissionResults(): Promise<Review[]>;
   getCampaignMetrics(): Promise<any>;
   getAdminCampaigns(filters?: any): Promise<any>;
+  
+  // Admin management operations
+  getAdminUsers(): Promise<User[]>;
+  grantAdminPermission(userId: string): Promise<User>;
+  revokeAdminPermission(userId: string): Promise<User>;
+  searchUsers(query: string): Promise<User[]>;
 
   // Community operations
   getCommunityPosts(filters?: { category?: string }, userId?: string): Promise<any[]>;
@@ -315,7 +321,7 @@ export class DatabaseStorage implements IStorage {
       throw new Error("Campaign not found");
     }
 
-    if (campaign.slotsRemaining <= 0) {
+    if ((campaign.slotsRemaining ?? 0) <= 0) {
       throw new Error("No remaining slots for this campaign");
     }
 
@@ -362,8 +368,52 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(campaignAssignments);
   }
 
-  async getUserCampaignAssignments(userId: string): Promise<CampaignAssignment[]> {
-    return await db.select().from(campaignAssignments).where(eq(campaignAssignments.userId, userId));
+  async getUserCampaignAssignments(userId: string): Promise<any[]> {
+    const assignments = await db
+      .select({
+        id: campaignAssignments.id,
+        campaignId: campaignAssignments.campaignId,
+        userId: campaignAssignments.userId,
+        status: campaignAssignments.status,
+        shippingAddress: campaignAssignments.shippingAddress,
+        assignedAt: campaignAssignments.assignedAt,
+        acceptedAt: campaignAssignments.acceptedAt,
+        shippingConfirmedAt: campaignAssignments.shippingConfirmedAt,
+        reviewSubmittedAt: campaignAssignments.reviewSubmittedAt,
+        completedAt: campaignAssignments.completedAt,
+        createdAt: campaignAssignments.createdAt,
+        updatedAt: campaignAssignments.updatedAt,
+        campaign: {
+          id: campaigns.id,
+          name: campaigns.name,
+          description: campaigns.description,
+          brand: campaigns.brand,
+          region: campaigns.region,
+          perks: campaigns.perks,
+          slotsTotal: campaigns.slotsTotal,
+          slotsRemaining: campaigns.slotsRemaining,
+          applicationStart: campaigns.applicationStart,
+          applicationEnd: campaigns.applicationEnd,
+          bannerImageUrl: campaigns.bannerImageUrl,
+          status: campaigns.status,
+          testingPeriodDays: campaigns.testingPeriodDays,
+          createdAt: campaigns.createdAt,
+          product: {
+            id: products.id,
+            name: products.name,
+            category: products.category,
+            targetSkinTypes: products.targetSkinTypes,
+            targetConcerns: products.targetConcerns,
+            imageUrl: products.imageUrl,
+          }
+        }
+      })
+      .from(campaignAssignments)
+      .leftJoin(campaigns, eq(campaignAssignments.campaignId, campaigns.id))
+      .leftJoin(products, eq(campaigns.productId, products.id))
+      .where(eq(campaignAssignments.userId, userId));
+    
+    return assignments;
   }
 
   async getCampaignAssignment(id: string): Promise<CampaignAssignment | undefined> {
@@ -765,6 +815,47 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
+  // Admin management operations
+  async getAdminUsers(): Promise<User[]> {
+    return await db.select().from(users).where(eq(users.isAdmin, true));
+  }
+
+  async grantAdminPermission(userId: string): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({
+        isAdmin: true,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
+
+  async revokeAdminPermission(userId: string): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({
+        isAdmin: false,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
+
+  async searchUsers(query: string): Promise<User[]> {
+    return await db
+      .select()
+      .from(users)
+      .where(
+        sql`${users.firstName} ILIKE ${'%' + query + '%'} OR 
+            ${users.lastName} ILIKE ${'%' + query + '%'} OR 
+            ${users.email} ILIKE ${'%' + query + '%'}`
+      )
+      .limit(20);
+  }
+
   // QR Code operations
   async createQRCode(qrCodeData: InsertQRCode): Promise<QRCode> {
     const [qrCode] = await db.insert(qrCodes).values(qrCodeData).returning();
@@ -849,7 +940,7 @@ export class DatabaseStorage implements IStorage {
       return { valid: false, qrCode, reason: "QR code has expired" };
     }
 
-    if (qrCode.maxUses && qrCode.currentUses >= qrCode.maxUses) {
+    if (qrCode.maxUses && (qrCode.currentUses ?? 0) >= qrCode.maxUses) {
       return { valid: false, qrCode, reason: "QR code usage limit exceeded" };
     }
 
@@ -891,7 +982,7 @@ export class DatabaseStorage implements IStorage {
         totalAssignments: sql<number>`count(${campaignAssignments.id})`,
         completedAssignments: sql<number>`count(case when ${campaignAssignments.status} = 'completed' then 1 end)`,
         acceptedAssignments: sql<number>`count(case when ${campaignAssignments.status} = 'accepted' then 1 end)`,
-        avgReviewRating: sql<number>`avg(${reviews.rating})`,
+        avgReviewRating: sql<number>`avg(${reviews.overallRating})`,
       })
       .from(campaigns)
       .leftJoin(brands, eq(campaigns.brandId, brands.id))
@@ -900,17 +991,22 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(reviews, eq(campaignAssignments.id, reviews.assignmentId))
       .groupBy(campaigns.id, brands.name, products.name);
 
+    const whereConditions: any[] = [];
     if (filters?.dateFrom) {
-      query = query.where(and(query.where(), gte(campaigns.createdAt, new Date(filters.dateFrom))));
+      whereConditions.push(gte(campaigns.createdAt, new Date(filters.dateFrom)));
     }
     if (filters?.dateTo) {
-      query = query.where(and(query.where(), lte(campaigns.createdAt, new Date(filters.dateTo))));
+      whereConditions.push(lte(campaigns.createdAt, new Date(filters.dateTo)));
     }
     if (filters?.campaignId) {
-      query = query.where(and(query.where(), eq(campaigns.id, filters.campaignId)));
+      whereConditions.push(eq(campaigns.id, filters.campaignId));
     }
     if (filters?.status) {
-      query = query.where(and(query.where(), eq(campaigns.status, filters.status)));
+      whereConditions.push(eq(campaigns.status, filters.status));
+    }
+    
+    if (whereConditions.length > 0) {
+      query = query.where(and(...whereConditions));
     }
 
     return await query;
@@ -935,26 +1031,28 @@ export class DatabaseStorage implements IStorage {
         acceptedAssignments: sql<number>`count(case when ${campaignAssignments.status} = 'accepted' then 1 end)`,
         pendingAssignments: sql<number>`count(case when ${campaignAssignments.status} = 'invited' then 1 end)`,
         totalReviews: sql<number>`count(${reviews.id})`,
-        avgReviewRating: sql<number>`avg(${reviews.rating})`,
+        avgReviewRating: sql<number>`avg(${reviews.overallRating})`,
       })
       .from(users)
       .leftJoin(campaignAssignments, eq(users.id, campaignAssignments.userId))
       .leftJoin(reviews, eq(campaignAssignments.id, reviews.assignmentId))
-      .where(eq(users.profileCompleted, true))
       .groupBy(users.id);
 
+    const whereConditions: any[] = [eq(users.profileCompleted, true)];
     if (filters?.dateFrom) {
-      query = query.where(and(query.where(), gte(users.createdAt, new Date(filters.dateFrom))));
+      whereConditions.push(gte(users.createdAt, new Date(filters.dateFrom)));
     }
     if (filters?.dateTo) {
-      query = query.where(and(query.where(), lte(users.createdAt, new Date(filters.dateTo))));
+      whereConditions.push(lte(users.createdAt, new Date(filters.dateTo)));
     }
     if (filters?.country) {
-      query = query.where(and(query.where(), eq(users.country, filters.country)));
+      whereConditions.push(eq(users.country, filters.country));
     }
     if (filters?.skinType) {
-      query = query.where(and(query.where(), eq(users.skinType, filters.skinType)));
+      whereConditions.push(eq(users.skinType, filters.skinType));
     }
+    
+    query = query.where(and(...whereConditions));
 
     return await query;
   }
@@ -971,14 +1069,11 @@ export class DatabaseStorage implements IStorage {
         productId: products.id,
         productName: products.name,
         brandName: brands.name,
-        rating: reviews.rating,
-        reviewText: reviews.reviewText,
-        beforeImages: reviews.beforeImages,
-        afterImages: reviews.afterImages,
-        videoUrl: reviews.videoUrl,
-        skinImprovements: reviews.skinImprovements,
-        wouldRecommend: reviews.wouldRecommend,
-        isPublic: reviews.isPublic,
+        rating: reviews.overallRating,
+        reviewText: reviews.overallReview,
+        recommendation: reviews.recommendation,
+        reviewData: reviews.reviewData,
+        photoUrls: reviews.photoUrls,
         createdAt: reviews.createdAt,
         assignmentStatus: campaignAssignments.status,
       })
@@ -989,17 +1084,22 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(products, eq(campaigns.productId, products.id))
       .leftJoin(brands, eq(products.brandId, brands.id));
 
+    const whereConditions: any[] = [];
     if (filters?.dateFrom) {
-      query = query.where(and(query.where(), gte(reviews.createdAt, new Date(filters.dateFrom))));
+      whereConditions.push(gte(reviews.createdAt, new Date(filters.dateFrom)));
     }
     if (filters?.dateTo) {
-      query = query.where(and(query.where(), lte(reviews.createdAt, new Date(filters.dateTo))));
+      whereConditions.push(lte(reviews.createdAt, new Date(filters.dateTo)));
     }
     if (filters?.campaignId) {
-      query = query.where(and(query.where(), eq(campaigns.id, filters.campaignId)));
+      whereConditions.push(eq(campaigns.id, filters.campaignId));
     }
     if (filters?.productId) {
-      query = query.where(and(query.where(), eq(products.id, filters.productId)));
+      whereConditions.push(eq(products.id, filters.productId));
+    }
+    
+    if (whereConditions.length > 0) {
+      query = query.where(and(...whereConditions));
     }
 
     return await query;
@@ -1033,17 +1133,22 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(products, eq(campaigns.productId, products.id))
       .leftJoin(brands, eq(products.brandId, brands.id));
 
+    const whereConditions: any[] = [];
     if (filters?.dateFrom) {
-      query = query.where(and(query.where(), gte(campaignAssignments.assignedAt, new Date(filters.dateFrom))));
+      whereConditions.push(gte(campaignAssignments.assignedAt, new Date(filters.dateFrom)));
     }
     if (filters?.dateTo) {
-      query = query.where(and(query.where(), lte(campaignAssignments.assignedAt, new Date(filters.dateTo))));
+      whereConditions.push(lte(campaignAssignments.assignedAt, new Date(filters.dateTo)));
     }
     if (filters?.status) {
-      query = query.where(and(query.where(), eq(campaignAssignments.status, filters.status)));
+      whereConditions.push(eq(campaignAssignments.status, filters.status));
     }
     if (filters?.country) {
-      query = query.where(and(query.where(), eq(users.country, filters.country)));
+      whereConditions.push(eq(users.country, filters.country));
+    }
+    
+    if (whereConditions.length > 0) {
+      query = query.where(and(...whereConditions));
     }
 
     return await query;
@@ -1203,6 +1308,7 @@ async function initializeSeedData() {
       description: "Experience the power of vitamin C for radiant skin",
       productId: product1.id,
       brandId: brand1.id,
+      surveyFormId: null,
       status: "active",
       brand: "Beauty Lab", // Legacy field for backward compatibility
       region: "Global",
@@ -1212,7 +1318,14 @@ async function initializeSeedData() {
       applicationStart: startDate,
       applicationEnd: endDate,
       testingPeriodDays: 14,
-      bannerImageUrl: "https://images.unsplash.com/photo-1570554886111-e80fcca6a029?w=800&h=400&fit=crop"
+      bannerImageUrl: "https://images.unsplash.com/photo-1570554886111-e80fcca6a029?w=800&h=400&fit=crop",
+      internalNotes: null,
+      targetingConditions: null,
+      totalApplicants: 0,
+      totalInvited: 0,
+      totalAccepted: 0,
+      totalCompleted: 0,
+      reviewSubmissionRate: 0
     });
 
     await storage.createCampaign({
@@ -1220,6 +1333,7 @@ async function initializeSeedData() {
       description: "Test our most moisturizing cream for dry skin",
       productId: product2.id,
       brandId: brand2.id,
+      surveyFormId: null,
       status: "active", 
       brand: "Seoul Skincare", // Legacy field for backward compatibility
       region: "North America",
@@ -1229,7 +1343,14 @@ async function initializeSeedData() {
       applicationStart: startDate,
       applicationEnd: endDate,
       testingPeriodDays: 21,
-      bannerImageUrl: "https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?w=800&h=400&fit=crop"
+      bannerImageUrl: "https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?w=800&h=400&fit=crop",
+      internalNotes: null,
+      targetingConditions: null,
+      totalApplicants: 0,
+      totalInvited: 0,
+      totalAccepted: 0,
+      totalCompleted: 0,
+      reviewSubmissionRate: 0
     });
 
     await storage.createCampaign({
@@ -1237,6 +1358,7 @@ async function initializeSeedData() {
       description: "Find your perfect shade with our new BB cushion",
       productId: product3.id,
       brandId: brand3.id,
+      surveyFormId: null,
       status: "active",
       brand: "K-Beauty Co", // Legacy field for backward compatibility
       region: "Asia Pacific", 
@@ -1246,7 +1368,14 @@ async function initializeSeedData() {
       applicationStart: startDate,
       applicationEnd: endDate,
       testingPeriodDays: 10,
-      bannerImageUrl: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=800&h=400&fit=crop"
+      bannerImageUrl: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=800&h=400&fit=crop",
+      internalNotes: null,
+      targetingConditions: null,
+      totalApplicants: 0,
+      totalInvited: 0,
+      totalAccepted: 0,
+      totalCompleted: 0,
+      reviewSubmissionRate: 0
     });
 
     await storage.createCampaign({
@@ -1254,6 +1383,7 @@ async function initializeSeedData() {
       description: "Revolutionary age-defying serum testing program",
       productId: product1.id,
       brandId: brand4.id,
+      surveyFormId: null,
       status: "urgent",
       brand: "Premium Care", // Legacy field for backward compatibility
       region: "Europe",
@@ -1263,7 +1393,14 @@ async function initializeSeedData() {
       applicationStart: startDate,
       applicationEnd: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000), // 3 days from now
       testingPeriodDays: 28,
-      bannerImageUrl: "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=800&h=400&fit=crop"
+      bannerImageUrl: "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=800&h=400&fit=crop",
+      internalNotes: null,
+      targetingConditions: null,
+      totalApplicants: 0,
+      totalInvited: 0,
+      totalAccepted: 0,
+      totalCompleted: 0,
+      reviewSubmissionRate: 0
     });
 
     await storage.createCampaign({
@@ -1271,6 +1408,7 @@ async function initializeSeedData() {
       description: "Gentle care for sensitive and reactive skin",
       productId: product2.id,
       brandId: brand5.id,
+      surveyFormId: null,
       status: "active",
       brand: "Gentle Touch", // Legacy field for backward compatibility
       region: "Global",
@@ -1280,7 +1418,14 @@ async function initializeSeedData() {
       applicationStart: startDate,
       applicationEnd: endDate,
       testingPeriodDays: 14,
-      bannerImageUrl: "https://images.unsplash.com/photo-1616683693504-3ea7e9ad6fec?w=800&h=400&fit=crop"
+      bannerImageUrl: "https://images.unsplash.com/photo-1616683693504-3ea7e9ad6fec?w=800&h=400&fit=crop",
+      internalNotes: null,
+      targetingConditions: null,
+      totalApplicants: 0,
+      totalInvited: 0,
+      totalAccepted: 0,
+      totalCompleted: 0,
+      reviewSubmissionRate: 0
     });
 
     console.log("Seed data initialized successfully");
