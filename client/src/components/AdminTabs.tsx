@@ -4,6 +4,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "@/lib/i18n";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { useRealtimeMetrics } from "@/hooks/useRealtimeMetrics";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QrCode, Download, Copy, Eye, Users, TrendingUp, FileText, BarChart3, Calendar, Filter, Plus, Package, Loader2, Send, Star, Shield, Search, UserMinus, UserPlus, Edit, Trash2, Save, X } from "lucide-react";
+import { QrCode, Download, Copy, Eye, Users, TrendingUp, FileText, BarChart3, Calendar, Filter, Plus, Package, Loader2, Send, Star, Shield, Search, UserMinus, UserPlus, Edit, Trash2, Save, X, Wifi, WifiOff, AlertCircle, RefreshCw } from "lucide-react";
 import type { User, Product, Review, QRCodeGeneration } from "@shared/schema";
 import { PermissionGuard } from "@/lib/rbac";
 import { PERMISSIONS } from "@shared/rbac";
@@ -131,7 +132,7 @@ export default function AdminTabs() {
     enabled: activeTab === "qrcodes",
   });
 
-  // Reports queries
+  // Reports queries - traditional HTTP query as fallback
   const { data: reportsMetrics, isLoading: metricsLoading } = useQuery<{
     totalCampaigns: number;
     activeCampaigns: number;
@@ -139,13 +140,30 @@ export default function AdminTabs() {
     activeCrewMembers: number;
     totalReviews: number;
     avgRating: number;
-    completionRate: number;
+    avgCompletionRate: number;
     pendingShipments: number;
   }>({
     queryKey: ["/api/admin/reports/metrics"],
     retry: false,
     enabled: activeTab === "reports",
+    refetchInterval: 30000, // Fallback polling every 30 seconds
   });
+
+  // Real-time metrics via WebSocket
+  const {
+    metricsData: realtimeMetrics,
+    connectionStatus,
+    isRealtime,
+    isConnecting,
+    lastUpdated,
+    reconnect,
+    disconnect,
+    error: websocketError
+  } = useRealtimeMetrics();
+
+  // Use real-time data if available, otherwise fallback to HTTP query data
+  const currentMetrics = isRealtime && realtimeMetrics ? realtimeMetrics : reportsMetrics;
+  const isLoadingMetrics = metricsLoading && !isRealtime;
 
   const { data: reportsData = [], isLoading: reportsDataLoading } = useQuery<any[]>({
     queryKey: ["/api/admin/reports", reportsFilters.reportType, reportsFilters],
@@ -179,8 +197,8 @@ export default function AdminTabs() {
     },
     onSuccess: () => {
       toast({
-        title: t('msg.assignmentSuccess.title', 'Success'),
-        description: t('msg.assignmentSuccess.desc', 'Campaign assignments created successfully!'),
+        title: t('msg.assignmentSuccess.title', {}, 'Success'),
+        description: t('msg.assignmentSuccess.desc', {}, 'Campaign assignments created successfully!'),
       });
       setSelectedProduct("");
       setSelectedCrewMembers([]);
@@ -188,8 +206,8 @@ export default function AdminTabs() {
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: t('msg.unauthorized.title', 'Unauthorized'),
-          description: t('msg.unauthorized.desc', 'You are logged out. Logging in again...'),
+          title: t('msg.unauthorized.title', {}, 'Unauthorized'),
+          description: t('msg.unauthorized.desc', {}, 'You are logged out. Logging in again...'),
           variant: "destructive",
         });
         setTimeout(() => {
@@ -198,8 +216,8 @@ export default function AdminTabs() {
         return;
       }
       toast({
-        title: t('msg.assignmentFailed.title', 'Assignment Error'),
-        description: t('msg.assignmentFailed.desc', 'Failed to create campaign assignments.'),
+        title: t('msg.assignmentFailed.title', {}, 'Assignment Error'),
+        description: t('msg.assignmentFailed.desc', {}, 'Failed to create campaign assignments.'),
         variant: "destructive",
       });
     },
@@ -212,8 +230,8 @@ export default function AdminTabs() {
     },
     onSuccess: (result) => {
       toast({
-        title: t('msg.qrCodeSuccess.title', 'QR Code Created'),
-        description: t('msg.qrCodeSuccess.desc', 'QR code generated successfully!'),
+        title: t('msg.qrCodeSuccess.title', {}, 'QR Code Created'),
+        description: t('msg.qrCodeSuccess.desc', {}, 'QR code generated successfully!'),
       });
       setQrCodeForm({
         type: "recruitment",
@@ -231,15 +249,15 @@ export default function AdminTabs() {
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: t('msg.unauthorized.title', 'Unauthorized'),
-          description: t('msg.unauthorized.desc', 'Admin access required.'),
+          title: t('msg.unauthorized.title', {}, 'Unauthorized'),
+          description: t('msg.unauthorized.desc', {}, 'Admin access required.'),
           variant: "destructive",
         });
         return;
       }
       toast({
-        title: t('msg.qrCodeFailed.title', 'Generation Failed'),
-        description: t('msg.qrCodeFailed.desc', 'Failed to generate QR code.'),
+        title: t('msg.qrCodeFailed.title', {}, 'Generation Failed'),
+        description: t('msg.qrCodeFailed.desc', {}, 'Failed to generate QR code.'),
         variant: "destructive",
       });
     },
@@ -252,8 +270,8 @@ export default function AdminTabs() {
     },
     onSuccess: () => {
       toast({
-        title: t('msg.adminGrantSuccess.title', 'Success'),
-        description: t('msg.adminGrantSuccess.desc', 'Admin permissions granted successfully!'),
+        title: t('msg.adminGrantSuccess.title', {}, 'Success'),
+        description: t('msg.adminGrantSuccess.desc', {}, 'Admin permissions granted successfully!'),
       });
       refetchAdminUsers();
       setUserSearchResults([]);
@@ -262,15 +280,15 @@ export default function AdminTabs() {
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: t('msg.unauthorized.title', 'Unauthorized'),
-          description: t('msg.unauthorized.desc', 'Admin access required.'),
+          title: t('msg.unauthorized.title', {}, 'Unauthorized'),
+          description: t('msg.unauthorized.desc', {}, 'Admin access required.'),
           variant: "destructive",
         });
         return;
       }
       toast({
-        title: t('msg.adminGrantFailed.title', 'Grant Failed'),
-        description: t('msg.adminGrantFailed.desc', 'Failed to grant admin permissions.'),
+        title: t('msg.adminGrantFailed.title', {}, 'Grant Failed'),
+        description: t('msg.adminGrantFailed.desc', {}, 'Failed to grant admin permissions.'),
         variant: "destructive",
       });
     },
@@ -282,23 +300,23 @@ export default function AdminTabs() {
     },
     onSuccess: () => {
       toast({
-        title: t('msg.adminRevokeSuccess.title', 'Success'),
-        description: t('msg.adminRevokeSuccess.desc', 'Admin permissions revoked successfully!'),
+        title: t('msg.adminRevokeSuccess.title', {}, 'Success'),
+        description: t('msg.adminRevokeSuccess.desc', {}, 'Admin permissions revoked successfully!'),
       });
       refetchAdminUsers();
     },
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: t('msg.unauthorized.title', 'Unauthorized'),
-          description: t('msg.unauthorized.desc', 'Admin access required.'),
+          title: t('msg.unauthorized.title', {}, 'Unauthorized'),
+          description: t('msg.unauthorized.desc', {}, 'Admin access required.'),
           variant: "destructive",
         });
         return;
       }
       toast({
-        title: t('msg.adminRevokeFailed.title', 'Revoke Failed'),
-        description: t('msg.adminRevokeFailed.desc', 'Failed to revoke admin permissions.'),
+        title: t('msg.adminRevokeFailed.title', {}, 'Revoke Failed'),
+        description: t('msg.adminRevokeFailed.desc', {}, 'Failed to revoke admin permissions.'),
         variant: "destructive",
       });
     },
@@ -311,8 +329,8 @@ export default function AdminTabs() {
     },
     onSuccess: () => {
       toast({
-        title: t('msg.success.title', 'Success'),
-        description: t('msg.roleUpdateSuccess.desc', 'User role updated successfully!'),
+        title: t('msg.success.title', {}, 'Success'),
+        description: t('msg.roleUpdateSuccess.desc', {}, 'User role updated successfully!'),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/crew-members"] });
       setShowConfirmDialog(false);
@@ -321,8 +339,8 @@ export default function AdminTabs() {
     onError: (error) => {
       console.error("Role update error:", error);
       toast({
-        title: t('msg.error.title', 'Error'),
-        description: t('msg.roleUpdateError.desc', 'Failed to update user role.'),
+        title: t('msg.error.title', {}, 'Error'),
+        description: t('msg.roleUpdateError.desc', {}, 'Failed to update user role.'),
         variant: "destructive",
       });
     },
@@ -334,8 +352,8 @@ export default function AdminTabs() {
     },
     onSuccess: () => {
       toast({
-        title: t('msg.success.title', 'Success'),
-        description: t('msg.banUserSuccess.desc', 'User banned successfully!'),
+        title: t('msg.success.title', {}, 'Success'),
+        description: t('msg.banUserSuccess.desc', {}, 'User banned successfully!'),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/crew-members"] });
       setShowConfirmDialog(false);
@@ -344,8 +362,8 @@ export default function AdminTabs() {
     onError: (error) => {
       console.error("Ban user error:", error);
       toast({
-        title: t('msg.error.title', 'Error'),
-        description: t('msg.banUserError.desc', 'Failed to ban user.'),
+        title: t('msg.error.title', {}, 'Error'),
+        description: t('msg.banUserError.desc', {}, 'Failed to ban user.'),
         variant: "destructive",
       });
     },
@@ -357,8 +375,8 @@ export default function AdminTabs() {
     },
     onSuccess: () => {
       toast({
-        title: t('msg.success.title', 'Success'),
-        description: t('msg.unbanUserSuccess.desc', 'User unbanned successfully!'),
+        title: t('msg.success.title', {}, 'Success'),
+        description: t('msg.unbanUserSuccess.desc', {}, 'User unbanned successfully!'),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/crew-members"] });
       setShowConfirmDialog(false);
@@ -367,8 +385,8 @@ export default function AdminTabs() {
     onError: (error) => {
       console.error("Unban user error:", error);
       toast({
-        title: t('msg.error.title', 'Error'),
-        description: t('msg.unbanUserError.desc', 'Failed to unban user.'),
+        title: t('msg.error.title', {}, 'Error'),
+        description: t('msg.unbanUserError.desc', {}, 'Failed to unban user.'),
         variant: "destructive",
       });
     },
@@ -381,23 +399,23 @@ export default function AdminTabs() {
     },
     onSuccess: () => {
       toast({
-        title: t('msg.shipSuccess.title', 'Shipped'),
-        description: t('msg.shipSuccess.desc', 'Assignment marked as shipped successfully!'),
+        title: t('msg.shipSuccess.title', {}, 'Shipped'),
+        description: t('msg.shipSuccess.desc', {}, 'Assignment marked as shipped successfully!'),
       });
       refetchAssignments();
     },
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: t('msg.unauthorized.title', 'Unauthorized'),
-          description: t('msg.unauthorized.desc', 'Admin access required.'),
+          title: t('msg.unauthorized.title', {}, 'Unauthorized'),
+          description: t('msg.unauthorized.desc', {}, 'Admin access required.'),
           variant: "destructive",
         });
         return;
       }
       toast({
-        title: t('msg.shipFailed.title', 'Ship Failed'),
-        description: t('msg.shipFailed.desc', 'Failed to mark assignment as shipped.'),
+        title: t('msg.shipFailed.title', {}, 'Ship Failed'),
+        description: t('msg.shipFailed.desc', {}, 'Failed to mark assignment as shipped.'),
         variant: "destructive",
       });
     },
@@ -410,8 +428,8 @@ export default function AdminTabs() {
     },
     onSuccess: () => {
       toast({
-        title: t('msg.productCreateSuccess.title', 'Success'),
-        description: t('msg.productCreateSuccess.desc', 'Product created successfully!'),
+        title: t('msg.productCreateSuccess.title', {}, 'Success'),
+        description: t('msg.productCreateSuccess.desc', {}, 'Product created successfully!'),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/products"] });
       setShowProductDialog(false);
@@ -428,15 +446,15 @@ export default function AdminTabs() {
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: t('msg.unauthorized.title', 'Unauthorized'),
-          description: t('msg.unauthorized.desc', 'Admin access required.'),
+          title: t('msg.unauthorized.title', {}, 'Unauthorized'),
+          description: t('msg.unauthorized.desc', {}, 'Admin access required.'),
           variant: "destructive",
         });
         return;
       }
       toast({
-        title: t('msg.productCreateFailed.title', 'Create Failed'),
-        description: t('msg.productCreateFailed.desc', 'Failed to create product.'),
+        title: t('msg.productCreateFailed.title', {}, 'Create Failed'),
+        description: t('msg.productCreateFailed.desc', {}, 'Failed to create product.'),
         variant: "destructive",
       });
     },
@@ -448,8 +466,8 @@ export default function AdminTabs() {
     },
     onSuccess: () => {
       toast({
-        title: t('msg.productUpdateSuccess.title', 'Success'),
-        description: t('msg.productUpdateSuccess.desc', 'Product updated successfully!'),
+        title: t('msg.productUpdateSuccess.title', {}, 'Success'),
+        description: t('msg.productUpdateSuccess.desc', {}, 'Product updated successfully!'),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/products"] });
       setShowProductDialog(false);
@@ -467,15 +485,15 @@ export default function AdminTabs() {
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: t('msg.unauthorized.title', 'Unauthorized'),
-          description: t('msg.unauthorized.desc', 'Admin access required.'),
+          title: t('msg.unauthorized.title', {}, 'Unauthorized'),
+          description: t('msg.unauthorized.desc', {}, 'Admin access required.'),
           variant: "destructive",
         });
         return;
       }
       toast({
-        title: t('msg.productUpdateFailed.title', 'Update Failed'),
-        description: t('msg.productUpdateFailed.desc', 'Failed to update product.'),
+        title: t('msg.productUpdateFailed.title', {}, 'Update Failed'),
+        description: t('msg.productUpdateFailed.desc', {}, 'Failed to update product.'),
         variant: "destructive",
       });
     },
@@ -487,8 +505,8 @@ export default function AdminTabs() {
     },
     onSuccess: () => {
       toast({
-        title: t('msg.productDeleteSuccess.title', 'Success'),
-        description: t('msg.productDeleteSuccess.desc', 'Product deleted successfully!'),
+        title: t('msg.productDeleteSuccess.title', {}, 'Success'),
+        description: t('msg.productDeleteSuccess.desc', {}, 'Product deleted successfully!'),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/products"] });
       setShowDeleteDialog(false);
@@ -507,16 +525,16 @@ export default function AdminTabs() {
       // Handle dependency errors
       if (error.response?.data?.dependencies) {
         toast({
-          title: t('msg.productCannotDelete.title', 'Cannot Delete Product'),
-          description: t('msg.productCannotDelete.desc', 'Product is being used in campaigns: {campaigns}').replace('{campaigns}', error.response.data.dependencies.join(", ")),
+          title: t('msg.productCannotDelete.title', {}, 'Cannot Delete Product'),
+          description: t('msg.productCannotDelete.desc', {}, 'Product is being used in campaigns: {campaigns}').replace('{campaigns}', error.response.data.dependencies.join(", ")),
           variant: "destructive",
         });
         return;
       }
       
       toast({
-        title: t('msg.productDeleteFailed.title', 'Delete Failed'),
-        description: t('msg.productDeleteFailed.desc', 'Failed to delete product.'),
+        title: t('msg.productDeleteFailed.title', {}, 'Delete Failed'),
+        description: t('msg.productDeleteFailed.desc', {}, 'Failed to delete product.'),
         variant: "destructive",
       });
     },
@@ -529,8 +547,8 @@ export default function AdminTabs() {
     },
     onSuccess: () => {
       toast({
-        title: t('msg.createSuccess.title', 'Success'),
-        description: t('msg.createSuccess.desc', 'Brand created successfully!'),
+        title: t('msg.createSuccess.title', {}, 'Success'),
+        description: t('msg.createSuccess.desc', {}, 'Brand created successfully!'),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/brands"] });
       setShowBrandDialog(false);
@@ -545,15 +563,15 @@ export default function AdminTabs() {
     onError: (error: any) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: t('msg.unauthorized.title', 'Unauthorized'),
-          description: t('msg.unauthorized.desc', 'Admin access required.'),
+          title: t('msg.unauthorized.title', {}, 'Unauthorized'),
+          description: t('msg.unauthorized.desc', {}, 'Admin access required.'),
           variant: "destructive",
         });
         return;
       }
       toast({
-        title: t('msg.createFailed.title', 'Creation Failed'),
-        description: t('msg.createFailed.desc', 'Failed to create brand.'),
+        title: t('msg.createFailed.title', {}, 'Creation Failed'),
+        description: t('msg.createFailed.desc', {}, 'Failed to create brand.'),
         variant: "destructive",
       });
     },
@@ -565,8 +583,8 @@ export default function AdminTabs() {
     },
     onSuccess: () => {
       toast({
-        title: t('msg.updateSuccess.title', 'Success'),
-        description: t('msg.updateSuccess.desc', 'Brand updated successfully!'),
+        title: t('msg.updateSuccess.title', {}, 'Success'),
+        description: t('msg.updateSuccess.desc', {}, 'Brand updated successfully!'),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/brands"] });
       setShowBrandDialog(false);
@@ -575,15 +593,15 @@ export default function AdminTabs() {
     onError: (error: any) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: t('msg.unauthorized.title', 'Unauthorized'),
-          description: t('msg.unauthorized.desc', 'Admin access required.'),
+          title: t('msg.unauthorized.title', {}, 'Unauthorized'),
+          description: t('msg.unauthorized.desc', {}, 'Admin access required.'),
           variant: "destructive",
         });
         return;
       }
       toast({
-        title: t('msg.updateFailed.title', 'Update Failed'),
-        description: t('msg.updateFailed.desc', 'Failed to update brand.'),
+        title: t('msg.updateFailed.title', {}, 'Update Failed'),
+        description: t('msg.updateFailed.desc', {}, 'Failed to update brand.'),
         variant: "destructive",
       });
     },
@@ -595,8 +613,8 @@ export default function AdminTabs() {
     },
     onSuccess: () => {
       toast({
-        title: t('msg.deleteSuccess.title', 'Success'),
-        description: t('msg.deleteSuccess.desc', 'Brand deleted successfully!'),
+        title: t('msg.deleteSuccess.title', {}, 'Success'),
+        description: t('msg.deleteSuccess.desc', {}, 'Brand deleted successfully!'),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/brands"] });
       setShowBrandDeleteDialog(false);
@@ -605,8 +623,8 @@ export default function AdminTabs() {
     onError: (error: any) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: t('msg.unauthorized.title', 'Unauthorized'),
-          description: t('msg.unauthorized.desc', 'Admin access required.'),
+          title: t('msg.unauthorized.title', {}, 'Unauthorized'),
+          description: t('msg.unauthorized.desc', {}, 'Admin access required.'),
           variant: "destructive",
         });
         return;
@@ -615,16 +633,16 @@ export default function AdminTabs() {
       // Handle dependency errors
       if (error.response?.data?.dependencies) {
         toast({
-          title: t('msg.brandCannotDelete.title', 'Cannot Delete Brand'),
-          description: t('msg.brandCannotDelete.desc', 'Brand is being used by products: {products}').replace('{products}', error.response.data.dependencies.map((p: any) => p.name).join(", ")),
+          title: t('msg.brandCannotDelete.title', {}, 'Cannot Delete Brand'),
+          description: t('msg.brandCannotDelete.desc', {}, 'Brand is being used by products: {products}').replace('{products}', error.response.data.dependencies.map((p: any) => p.name).join(", ")),
           variant: "destructive",
         });
         return;
       }
       
       toast({
-        title: t('msg.deleteFailed.title', 'Delete Failed'),
-        description: t('msg.deleteFailed.desc', 'Failed to delete brand.'),
+        title: t('msg.deleteFailed.title', {}, 'Delete Failed'),
+        description: t('msg.deleteFailed.desc', {}, 'Failed to delete brand.'),
         variant: "destructive",
       });
     },
@@ -669,8 +687,8 @@ export default function AdminTabs() {
   const handleBrandSubmit = () => {
     if (!brandForm.name.trim()) {
       toast({
-        title: t('msg.validation.error', 'Validation Error'),
-        description: t('msg.validation.brandNameRequired', 'Please fill in the brand name.'),
+        title: t('msg.validation.error', {}, 'Validation Error'),
+        description: t('msg.validation.brandNameRequired', {}, 'Please fill in the brand name.'),
         variant: "destructive",
       });
       return;
@@ -733,8 +751,8 @@ export default function AdminTabs() {
   const handleProductSubmit = () => {
     if (!productForm.name.trim() || !productForm.brandId.trim() || !productForm.category.trim()) {
       toast({
-        title: t('msg.validation.error', 'Validation Error'),
-        description: t('msg.validation.productFieldsRequired', 'Please fill in all required fields (Name, Brand, Category).'),
+        title: t('msg.validation.error', {}, 'Validation Error'),
+        description: t('msg.validation.productFieldsRequired', {}, 'Please fill in all required fields (Name, Brand, Category).'),
         variant: "destructive",
       });
       return;
@@ -775,8 +793,8 @@ export default function AdminTabs() {
       setUserSearchResults(users);
     } catch (error) {
       toast({
-        title: t('msg.searchFailed.title', 'Search Failed'),
-        description: t('msg.searchFailed.desc', 'Failed to search users.'),
+        title: t('msg.searchFailed.title', {}, 'Search Failed'),
+        description: t('msg.searchFailed.desc', {}, 'Failed to search users.'),
         variant: "destructive",
       });
     } finally {
@@ -817,8 +835,8 @@ export default function AdminTabs() {
   const handleGenerateQRCode = () => {
     if (!qrCodeForm.title?.trim()) {
       toast({
-        title: t('msg.titleRequired.title', 'Title Required'),
-        description: t('msg.titleRequired.desc', 'Please provide a title for the QR code.'),
+        title: t('msg.titleRequired.title', {}, 'Title Required'),
+        description: t('msg.titleRequired.desc', {}, 'Please provide a title for the QR code.'),
         variant: "destructive",
       });
       return;
@@ -829,8 +847,8 @@ export default function AdminTabs() {
   const copyQRCodeUrl = (url: string) => {
     navigator.clipboard.writeText(url);
     toast({
-      title: t('msg.copied.title', 'Copied'),
-      description: t('msg.copied.desc', 'QR code URL copied to clipboard.'),
+      title: t('msg.copied.title', {}, 'Copied'),
+      description: t('msg.copied.desc', {}, 'QR code URL copied to clipboard.'),
     });
   };
 
@@ -893,7 +911,7 @@ export default function AdminTabs() {
     setAssignmentFilters(prev => ({
       ...prev,
       [key]: value,
-      offset: key === 'offset' ? value : 0, // Reset offset when other filters change
+      offset: key === 'offset' ? Number(value) : 0, // Reset offset when other filters change
     }));
   };
 
@@ -918,8 +936,8 @@ export default function AdminTabs() {
   const handleAssignCampaign = () => {
     if (!selectedProduct || selectedCrewMembers.length === 0) {
       toast({
-        title: t('msg.selectionRequired.title', 'Selection Required'),
-        description: t('msg.selectionRequired.desc', 'Please select a product and at least one crew member.'),
+        title: t('msg.selectionRequired.title', {}, 'Selection Required'),
+        description: t('msg.selectionRequired.desc', {}, 'Please select a product and at least one crew member.'),
         variant: "destructive",
       });
       return;
@@ -929,6 +947,35 @@ export default function AdminTabs() {
       campaignId: selectedProduct,
       userIds: selectedCrewMembers,
     });
+  };
+
+  // User moderation handlers
+  const handleRoleToggle = (user: User) => {
+    setModerationAction({
+      type: 'role',
+      userId: user.id,
+      userName: user.email || `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Unknown User',
+      currentRole: user.isAdmin || false
+    });
+    setShowConfirmDialog(true);
+  };
+
+  const handleBanUser = (user: User) => {
+    setModerationAction({
+      type: 'ban',
+      userId: user.id,
+      userName: user.email || `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Unknown User'
+    });
+    setShowConfirmDialog(true);
+  };
+
+  const handleUnbanUser = (user: User) => {
+    setModerationAction({
+      type: 'unban',
+      userId: user.id,
+      userName: user.email || `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Unknown User'
+    });
+    setShowConfirmDialog(true);
   };
 
   // CSV download functionality
@@ -968,14 +1015,14 @@ export default function AdminTabs() {
       window.URL.revokeObjectURL(url);
 
       toast({
-        title: t('msg.downloadSuccess.title', 'Download Complete'),
-        description: t('msg.downloadSuccess.desc', `${reportType} report downloaded successfully!`),
+        title: t('msg.downloadSuccess.title', {}, 'Download Complete'),
+        description: t('msg.downloadSuccess.desc', {}, `${reportType} report downloaded successfully!`),
       });
     } catch (error) {
       console.error('Error downloading CSV report:', error);
       toast({
-        title: t('msg.downloadFailed.title', 'Download Failed'),
-        description: t('msg.downloadFailed.desc', 'Failed to download report. Please try again.'),
+        title: t('msg.downloadFailed.title', {}, 'Download Failed'),
+        description: t('msg.downloadFailed.desc', {}, 'Failed to download report. Please try again.'),
         variant: "destructive",
       });
     } finally {
@@ -1341,7 +1388,7 @@ export default function AdminTabs() {
           <div className="p-6 border-b border-border">
             <div className="flex justify-between items-center">
               <h2 className="text-xl font-semibold text-foreground" data-testid="text-brands-title">
-                {t('brand.title', 'Brand Management')}
+                {t('brand.title', {}, 'Brand Management')}
               </h2>
               <Button 
                 onClick={handleCreateBrand}
@@ -2051,9 +2098,77 @@ export default function AdminTabs() {
       {/* Reports Tab */}
       {activeTab === "reports" && (
         <div className="space-y-6">
+          {/* Real-time Connection Status */}
+          <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg border">
+            <div className="flex items-center space-x-3">
+              <div className="flex items-center space-x-2">
+                {connectionStatus === 'connected' ? (
+                  <>
+                    <Wifi className="h-4 w-4 text-green-500" data-testid="icon-connected" />
+                    <span className="text-sm font-medium text-green-700 dark:text-green-400" data-testid="text-connection-status">
+                      {t('websocket.status.connected', {}, 'Real-time updates active')}
+                    </span>
+                  </>
+                ) : connectionStatus === 'connecting' ? (
+                  <>
+                    <RefreshCw className="h-4 w-4 text-yellow-500 animate-spin" data-testid="icon-connecting" />
+                    <span className="text-sm font-medium text-yellow-700 dark:text-yellow-400" data-testid="text-connection-status">
+                      {t('websocket.status.connecting', {}, 'Connecting to real-time updates...')}
+                    </span>
+                  </>
+                ) : connectionStatus === 'error' ? (
+                  <>
+                    <AlertCircle className="h-4 w-4 text-red-500" data-testid="icon-error" />
+                    <span className="text-sm font-medium text-red-700 dark:text-red-400" data-testid="text-connection-status">
+                      {websocketError || t('websocket.status.error', {}, 'Connection error - using cached data')}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <WifiOff className="h-4 w-4 text-gray-500" data-testid="icon-disconnected" />
+                    <span className="text-sm font-medium text-gray-600 dark:text-gray-400" data-testid="text-connection-status">
+                      {t('websocket.status.offline', {}, 'Offline - using cached data')}
+                    </span>
+                  </>
+                )}
+              </div>
+              {lastUpdated && (
+                <span className="text-xs text-muted-foreground" data-testid="text-last-updated">
+                  {t('websocket.lastUpdated', {}, 'Last updated: {time}').replace('{time}', new Date(lastUpdated).toLocaleTimeString())}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center space-x-2">
+              {connectionStatus === 'error' || connectionStatus === 'disconnected' ? (
+                <Button
+                  onClick={reconnect}
+                  variant="outline"
+                  size="sm"
+                  className="text-xs"
+                  data-testid="button-reconnect"
+                  disabled={isConnecting}
+                >
+                  <RefreshCw className={`h-3 w-3 mr-1 ${isConnecting ? 'animate-spin' : ''}`} />
+                  {t('websocket.reconnect', {}, 'Reconnect')}
+                </Button>
+              ) : isRealtime ? (
+                <Button
+                  onClick={disconnect}
+                  variant="outline"
+                  size="sm"
+                  className="text-xs"
+                  data-testid="button-disconnect"
+                >
+                  <WifiOff className="h-3 w-3 mr-1" />
+                  {t('websocket.disconnect', {}, 'Disconnect')}
+                </Button>
+              ) : null}
+            </div>
+          </div>
+
           {/* Analytics Overview Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {metricsLoading ? (
+            {isLoadingMetrics ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <Card key={i}>
                   <CardContent className="p-6">
@@ -2073,10 +2188,10 @@ export default function AdminTabs() {
                           Total Campaigns
                         </p>
                         <div className="text-2xl font-bold" data-testid="text-campaigns-count">
-                          {reportsMetrics?.totalCampaigns || 0}
+                          {currentMetrics?.totalCampaigns || 0}
                         </div>
                         <p className="text-xs text-green-600" data-testid="text-active-campaigns">
-                          {reportsMetrics?.activeCampaigns || 0} active
+                          {currentMetrics?.activeCampaigns || 0} active
                         </p>
                       </div>
                       <TrendingUp className="h-4 w-4 ml-auto text-primary" />
@@ -2092,10 +2207,10 @@ export default function AdminTabs() {
                           Total Crew Members
                         </p>
                         <div className="text-2xl font-bold" data-testid="text-crew-count">
-                          {reportsMetrics?.totalCrewMembers || 0}
+                          {currentMetrics?.totalCrewMembers || 0}
                         </div>
                         <p className="text-xs text-green-600" data-testid="text-active-crew">
-                          {reportsMetrics?.activeCrewMembers || 0} active
+                          {currentMetrics?.activeCrewMembers || 0} active
                         </p>
                       </div>
                       <Users className="h-4 w-4 ml-auto text-primary" />
@@ -2111,10 +2226,10 @@ export default function AdminTabs() {
                           Total Reviews
                         </p>
                         <div className="text-2xl font-bold" data-testid="text-reviews-count">
-                          {reportsMetrics?.totalReviews || 0}
+                          {currentMetrics?.totalReviews || 0}
                         </div>
                         <p className="text-xs text-blue-600" data-testid="text-avg-rating">
-                          ⭐ {reportsMetrics?.avgRating || 0} avg rating
+                          ⭐ {currentMetrics?.avgRating || 0} avg rating
                         </p>
                       </div>
                       <FileText className="h-4 w-4 ml-auto text-primary" />
@@ -2130,10 +2245,10 @@ export default function AdminTabs() {
                           Completion Rate
                         </p>
                         <div className="text-2xl font-bold" data-testid="text-completion-percentage">
-                          {reportsMetrics?.completionRate || 0}%
+                          {currentMetrics?.avgCompletionRate || 0}%
                         </div>
                         <p className="text-xs text-orange-600" data-testid="text-pending-shipments">
-                          {reportsMetrics?.pendingShipments || 0} pending shipments
+                          {currentMetrics?.pendingShipments || 0} pending shipments
                         </p>
                       </div>
                       <BarChart3 className="h-4 w-4 ml-auto text-primary" />

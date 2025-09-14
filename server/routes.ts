@@ -108,6 +108,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // WebSocket auth token endpoint - for real-time metrics WebSocket authentication
+  app.get('/api/auth/ws-token', loadUserRBAC, requirePermission(PERMISSIONS.ALL), async (req: any, res) => {
+    try {
+      // Return the JWT access token for WebSocket authentication
+      const accessToken = req.user?.access_token;
+      
+      if (!accessToken) {
+        return res.status(401).json({ 
+          message: "Access token not available",
+          error: "NO_ACCESS_TOKEN" 
+        });
+      }
+      
+      res.json({ 
+        token: accessToken,
+        expiresAt: req.user?.expires_at 
+      });
+    } catch (error) {
+      console.error("Error getting WebSocket token:", error);
+      res.status(500).json({ messageKey: "server.error.getWSToken", params: {} });
+    }
+  });
+
   // Profile setup
   app.post('/api/profile/setup', isAuthenticated, async (req: any, res) => {
     try {
@@ -233,7 +256,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         totalApplicants: parsedData.totalApplicants ?? null,
         totalInvited: parsedData.totalInvited ?? null,
         totalCompleted: parsedData.totalCompleted ?? null,
-        totalAccepted: parsedData.totalAccepted ?? null
+        totalAccepted: parsedData.totalAccepted ?? null,
+        reviewSubmissionRate: parsedData.reviewSubmissionRate ?? null
       };
       const campaign = await storage.createCampaign(campaignData);
       
