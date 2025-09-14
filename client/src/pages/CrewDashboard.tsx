@@ -51,7 +51,7 @@ export default function CrewDashboard() {
         },
         body: JSON.stringify(data),
       });
-      if (!response.ok) throw new Error("Failed to update profile");
+      if (!response.ok) throw new Error(t('msg.profileUpdateFailed'));
       return response.json();
     },
     onSuccess: () => {
@@ -179,7 +179,7 @@ export default function CrewDashboard() {
             {t('crew.title', 'My Dashboard')}
           </h1>
           <p className="text-muted-foreground" data-testid="text-page-description">
-            {t('crew.subtitle', 'Track your campaigns and submit reviews')}
+            {t('crew.subtitle')}
           </p>
         </div>
 
@@ -202,11 +202,11 @@ export default function CrewDashboard() {
                 </p>
                 <div className="flex items-center space-x-4 text-sm">
                   <span className="inline-flex items-center px-2 py-1 rounded-full bg-accent/20 text-accent" data-testid="text-skin-type">
-                    <i className="fas fa-leaf mr-1"></i>{user?.skinType} Skin
+                    <i className="fas fa-leaf mr-1"></i>{user?.skinType && t(`crew.skinType.${user.skinType}`)} {t('crew.skinType.suffix')}
                   </span>
                   {user?.skinConcerns && user?.skinConcerns.length > 0 && (
                     <span className="inline-flex items-center px-2 py-1 rounded-full bg-secondary/20 text-secondary" data-testid="text-skin-concerns">
-                      <i className="fas fa-star mr-1"></i>{user?.skinConcerns.length} Concerns
+                      <i className="fas fa-star mr-1"></i>{user?.skinConcerns.length} {t('crew.concerns.suffix')}
                     </span>
                   )}
                 </div>
@@ -216,24 +216,24 @@ export default function CrewDashboard() {
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" data-testid="button-edit-profile">
                   <i className="fas fa-edit mr-2"></i>
-                  Edit Profile
+                  {t('crew.profile.edit')}
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-2xl">
                 <DialogHeader>
-                  <DialogTitle>Edit Your Profile</DialogTitle>
+                  <DialogTitle>{t('crew.profile.editTitle')}</DialogTitle>
                   <p className="text-sm text-muted-foreground">
                     <i className="fas fa-exclamation-triangle text-amber-500 mr-2"></i>
-                    Please ensure your address is accurate - we'll ship product samples to this address!
+                    {t('crew.shipping.addressAccuracy')}
                   </p>
                 </DialogHeader>
                 <form onSubmit={form.handleSubmit((data) => updateProfileMutation.mutate(data))} className="space-y-6 mt-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="country">Country *</Label>
+                      <Label htmlFor="country">{t('crew.form.country')} {t('crew.form.required')}</Label>
                       <Input
                         id="country"
-                        placeholder="South Korea, United States, Brazil..."
+                        placeholder={t('crew.form.countryPlaceholder')}
                         {...form.register("country")}
                         className={form.formState.errors.country ? "border-destructive" : ""}
                       />
@@ -242,18 +242,18 @@ export default function CrewDashboard() {
                       )}
                     </div>
                     <div>
-                      <Label htmlFor="state">Region / State / Province</Label>
+                      <Label htmlFor="state">{t('crew.form.state')}</Label>
                       <Input
                         id="state"
-                        placeholder="Gyeonggi-do, California, São Paulo..."
+                        placeholder={t('crew.form.statePlaceholder')}
                         {...form.register("state")}
                       />
                     </div>
                     <div>
-                      <Label htmlFor="city">City *</Label>
+                      <Label htmlFor="city">{t('crew.form.city')} {t('crew.form.required')}</Label>
                       <Input
                         id="city"
-                        placeholder="Seoul, Los Angeles, São Paulo..."
+                        placeholder={t('crew.form.cityPlaceholder')}
                         {...form.register("city")}
                         className={form.formState.errors.city ? "border-destructive" : ""}
                       />
@@ -262,17 +262,17 @@ export default function CrewDashboard() {
                       )}
                     </div>
                     <div>
-                      <Label htmlFor="skinType">Skin Type</Label>
+                      <Label htmlFor="skinType">{t('crew.form.skinType')}</Label>
                       <select 
                         id="skinType"
                         {...form.register("skinType")}
                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                       >
-                        <option value="dry">Dry</option>
-                        <option value="oily">Oily</option>
-                        <option value="combination">Combination</option>
-                        <option value="normal">Normal</option>
-                        <option value="sensitive">Sensitive</option>
+                        <option value="dry">{t('crew.skinType.dry')}</option>
+                        <option value="oily">{t('crew.skinType.oily')}</option>
+                        <option value="combination">{t('crew.skinType.combination')}</option>
+                        <option value="normal">{t('crew.skinType.normal')}</option>
+                        <option value="sensitive">{t('crew.skinType.sensitive')}</option>
                       </select>
                     </div>
                   </div>
@@ -282,7 +282,7 @@ export default function CrewDashboard() {
                       variant="outline" 
                       onClick={() => setShowEditProfile(false)}
                     >
-                      Cancel
+                      {t('common.cancel')}
                     </Button>
                     <Button 
                       type="submit" 
@@ -292,12 +292,12 @@ export default function CrewDashboard() {
                       {updateProfileMutation.isPending ? (
                         <>
                           <i className="fas fa-spinner fa-spin mr-2"></i>
-                          Saving...
+                          {t('crew.profile.saving')}
                         </>
                       ) : (
                         <>
                           <i className="fas fa-save mr-2"></i>
-                          Save Changes
+                          {t('common.save')} {t('common.edit')}
                         </>
                       )}
                     </Button>
@@ -315,7 +315,7 @@ export default function CrewDashboard() {
               <div className="text-2xl font-bold text-primary mb-2" data-testid="text-active-campaigns">
                 {campaigns?.filter((c: any) => ['accepted', 'shipping_confirmed', 'in_progress'].includes(c.status)).length || 0}
               </div>
-              <p className="text-muted-foreground">{t('crew.campaigns.active', 'Active Campaigns')}</p>
+              <p className="text-muted-foreground">{t('crew.campaigns.active')}</p>
             </CardContent>
           </Card>
           <Card>
@@ -323,7 +323,7 @@ export default function CrewDashboard() {
               <div className="text-2xl font-bold text-accent mb-2" data-testid="text-pending-reviews">
                 {campaigns?.filter((c: any) => c.status === 'in_progress').length || 0}
               </div>
-              <p className="text-muted-foreground">Pending Reviews</p>
+              <p className="text-muted-foreground">{t('crew.cards.pendingReviews')}</p>
             </CardContent>
           </Card>
           <Card>
@@ -331,7 +331,7 @@ export default function CrewDashboard() {
               <div className="text-2xl font-bold text-secondary mb-2" data-testid="text-completed-campaigns">
                 {campaigns?.filter((c: any) => c.status === 'completed').length || 0}
               </div>
-              <p className="text-muted-foreground">Completed</p>
+              <p className="text-muted-foreground">{t('crew.cards.completed')}</p>
             </CardContent>
           </Card>
         </div>
@@ -340,14 +340,14 @@ export default function CrewDashboard() {
         <Card className="mb-8">
           <div className="p-6 border-b border-border">
             <h2 className="text-xl font-semibold text-foreground" data-testid="text-section-title">
-              Active Campaigns
+              {t('crew.campaigns.active')}
             </h2>
           </div>
           <div className="p-6">
             {!campaigns || campaigns.length === 0 ? (
               <div className="text-center py-8">
                 <p className="text-muted-foreground" data-testid="text-no-campaigns">
-                  No campaigns assigned yet. Check back soon for new opportunities!
+                  {t('crew.campaigns.empty')}
                 </p>
               </div>
             ) : (
@@ -363,10 +363,10 @@ export default function CrewDashboard() {
                     </div>
                     <div className="flex-1">
                       <h3 className="font-semibold text-foreground mb-2" data-testid={`campaign-name-${campaign.id}`}>
-                        {campaign.name || "Beauty Product Campaign"}
+                        {campaign.name || t('crew.campaigns.defaultName')}
                       </h3>
                       <p className="text-sm text-muted-foreground mb-3" data-testid={`campaign-description-${campaign.id}`}>
-                        Product testing campaign
+                        {t('crew.campaigns.defaultDesc')}
                       </p>
                       <div className="flex items-center space-x-4 mb-3">
                         <span 
@@ -383,7 +383,7 @@ export default function CrewDashboard() {
                             className="bg-primary text-primary-foreground"
                             data-testid={`button-accept-${campaign.id}`}
                           >
-                            Accept & Confirm Address
+                            {t('crew.actions.acceptConfirm')}
                           </Button>
                         )}
                         {campaign.status === 'in_progress' && (
@@ -392,12 +392,12 @@ export default function CrewDashboard() {
                             className="bg-secondary text-secondary-foreground"
                             data-testid={`button-submit-review-${campaign.id}`}
                           >
-                            Submit Review
+                            {t('crew.review.submit')}
                           </Button>
                         )}
                         {campaign.status === 'shipping_confirmed' && (
                           <span className="text-sm text-muted-foreground" data-testid={`status-shipping-${campaign.id}`}>
-                            Product shipping soon...
+                            {t('crew.status.shipping')}
                           </span>
                         )}
                       </div>

@@ -147,7 +147,7 @@ export default function Landing() {
             <div className="flex items-center space-x-4">
               <img src={logoImage} alt="VeriCrew" className="h-8" data-testid="brand-logo" />
               <div className="hidden sm:block">
-                <span className="text-sm text-muted-foreground">Beauty Product Testing Platform</span>
+                <span className="text-sm text-muted-foreground">{t('global.beautyProductPlatform')}</span>
               </div>
             </div>
             <div className="flex items-center space-x-4">
@@ -220,15 +220,15 @@ export default function Landing() {
             <div className="flex justify-center gap-12 pt-6">
               <div className="text-center">
                 <div className="text-2xl font-bold text-primary" data-testid="stat-campaigns">500+</div>
-                <div className="text-sm text-muted-foreground whitespace-nowrap">Active Campaigns</div>
+                <div className="text-sm text-muted-foreground whitespace-nowrap">{t('global.activeCampaigns')}</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-secondary" data-testid="stat-brands">50+</div>
-                <div className="text-sm text-muted-foreground whitespace-nowrap">Partner Brands</div>
+                <div className="text-sm text-muted-foreground whitespace-nowrap">{t('global.partnerBrands')}</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-accent" data-testid="stat-reviews">25K+</div>
-                <div className="text-sm text-muted-foreground whitespace-nowrap">Reviews Created</div>
+                <div className="text-sm text-muted-foreground whitespace-nowrap">{t('global.reviewsCreated')}</div>
               </div>
             </div>
           </div>
@@ -291,15 +291,15 @@ export default function Landing() {
                   <div className="space-y-2 text-sm">
                     <div className="flex items-center text-left">
                       <CheckCircle className="h-4 w-4 text-primary mr-2 flex-shrink-0" />
-                      <span>Free products to test and keep</span>
+                      <span>{t('landing.features.freeProducts')}</span>
                     </div>
                     <div className="flex items-center text-left">
                       <CheckCircle className="h-4 w-4 text-primary mr-2 flex-shrink-0" />
-                      <span>Earn points and exclusive rewards</span>
+                      <span>{t('landing.features.earnRewards')}</span>
                     </div>
                     <div className="flex items-center text-left">
                       <CheckCircle className="h-4 w-4 text-primary mr-2 flex-shrink-0" />
-                      <span>Connect with beauty community</span>
+                      <span>{t('landing.features.connectCommunity')}</span>
                     </div>
                   </div>
                 </div>
@@ -321,15 +321,15 @@ export default function Landing() {
                   <div className="space-y-2 text-sm">
                     <div className="flex items-center text-left">
                       <CheckCircle className="h-4 w-4 text-secondary mr-2 flex-shrink-0" />
-                      <span>Professional content guidelines</span>
+                      <span>{t('landing.features.professionalGuidelines')}</span>
                     </div>
                     <div className="flex items-center text-left">
                       <CheckCircle className="h-4 w-4 text-secondary mr-2 flex-shrink-0" />
-                      <span>Before/after documentation</span>
+                      <span>{t('landing.features.beforeAfter')}</span>
                     </div>
                     <div className="flex items-center text-left">
                       <CheckCircle className="h-4 w-4 text-secondary mr-2 flex-shrink-0" />
-                      <span>Video tutorials and reviews</span>
+                      <span>{t('landing.features.videoTutorials')}</span>
                     </div>
                   </div>
                 </div>
@@ -351,15 +351,15 @@ export default function Landing() {
                   <div className="space-y-2 text-sm">
                     <div className="flex items-center text-left">
                       <CheckCircle className="h-4 w-4 text-accent mr-2 flex-shrink-0" />
-                      <span>Detailed analytics reports</span>
+                      <span>{t('landing.features.analyticsReports')}</span>
                     </div>
                     <div className="flex items-center text-left">
                       <CheckCircle className="h-4 w-4 text-accent mr-2 flex-shrink-0" />
-                      <span>Consumer behavior insights</span>
+                      <span>{t('landing.features.behaviorInsights')}</span>
                     </div>
                     <div className="flex items-center text-left">
                       <CheckCircle className="h-4 w-4 text-accent mr-2 flex-shrink-0" />
-                      <span>Market validation data</span>
+                      <span>{t('landing.features.validationData')}</span>
                     </div>
                   </div>
                 </div>
@@ -550,7 +550,7 @@ export default function Landing() {
             <div>
               <h2 className="text-4xl lg:text-5xl font-bold text-foreground mb-6" data-testid="text-final-cta-title">
                 Ready to Transform Your
-                <span className="text-primary block">Beauty Journey?</span>
+                <span className="text-primary block">{t('global.beautyJourney')}</span>
               </h2>
               <p className="text-xl text-muted-foreground max-w-2xl mx-auto" data-testid="text-final-cta-description">
                 Join thousands of beauty enthusiasts who are already testing exclusive products, earning rewards, and shaping the future of K-beauty.
@@ -603,11 +603,11 @@ export default function Landing() {
                 </div>
                 <div className="flex items-center">
                   <Globe className="h-4 w-4 mr-2" />
-                  <span>Global Community</span>
+                  <span>{t('global.globalCommunity')}</span>
                 </div>
                 <div className="flex items-center">
                   <Heart className="h-4 w-4 mr-2" />
-                  <span>Authentic Reviews Only</span>
+                  <span>{t('global.authenticReviews')}</span>
                 </div>
               </div>
             </div>
@@ -626,19 +626,19 @@ export default function Landing() {
               </p>
             </div>
             <div>
-              <h4 className="font-semibold text-foreground mb-4">For Beauty Lovers</h4>
+              <h4 className="font-semibold text-foreground mb-4">{t('landing.footer.beautyLovers')}</h4>
               <div className="space-y-2 text-sm text-muted-foreground">
-                <button onClick={handleViewAllCampaigns} className="block hover:text-primary transition-colors">Browse Campaigns</button>
-                <button onClick={handleLogin} className="block hover:text-primary transition-colors">Join Community</button>
+                <button onClick={handleViewAllCampaigns} className="block hover:text-primary transition-colors">{t('landing.footer.browseCampaigns')}</button>
+                <button onClick={handleLogin} className="block hover:text-primary transition-colors">{t('landing.footer.joinCommunity')}</button>
 {/* <button onClick={() => setLocation('/community')} className="block hover:text-primary transition-colors">Community</button> */} {/* Hidden per PRD v3.0 */}
               </div>
             </div>
             <div>
               <h4 className="font-semibold text-foreground mb-4">Support</h4>
               <div className="space-y-2 text-sm text-muted-foreground">
-                <a href="#" className="block hover:text-primary transition-colors">Help Center</a>
-                <a href="#" className="block hover:text-primary transition-colors">Contact Us</a>
-                <a href="#" className="block hover:text-primary transition-colors">Privacy Policy</a>
+                <a href="#" className="block hover:text-primary transition-colors">{t('landing.footer.helpCenter')}</a>
+                <a href="#" className="block hover:text-primary transition-colors">{t('landing.footer.contactUs')}</a>
+                <a href="#" className="block hover:text-primary transition-colors">{t('landing.footer.privacyPolicy')}</a>
               </div>
             </div>
           </div>

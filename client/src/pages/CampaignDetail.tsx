@@ -141,7 +141,7 @@ export default function CampaignDetail() {
   // Application mutation
   const applyMutation = useMutation({
     mutationFn: async () => {
-      if (!id) throw new Error("Campaign ID is required");
+      if (!id) throw new Error(t('campaign.detail.idRequired'));
       return await apiRequest("POST", `/api/campaigns/${id}/apply`);
     },
     onSuccess: () => {
@@ -299,15 +299,15 @@ export default function CampaignDetail() {
         // Fallback to clipboard
         navigator.clipboard.writeText(window.location.href);
         toast({
-          title: "Link Copied",
-          description: "Campaign link copied to clipboard!",
+          title: t('campaign.detail.linkCopied'),
+          description: t('campaign.detail.linkCopiedDesc'),
         });
       }
     } else if (campaign) {
       navigator.clipboard.writeText(window.location.href);
       toast({
-        title: "Link Copied",
-        description: "Campaign link copied to clipboard!",
+        title: t('campaign.detail.linkCopied'),
+        description: t('campaign.detail.linkCopiedDesc'),
       });
     }
   };
@@ -327,9 +327,9 @@ export default function CampaignDetail() {
   const getStatusMessage = (statusReason: string, slotsRemaining: number) => {
     switch (statusReason) {
       case 'campaign_inactive':
-        return 'Campaign Inactive';
+        return t('campaign.detail.inactive');
       case 'not_started':
-        return 'Applications Not Open';
+        return t('campaign.detail.notStarted');
       case 'deadline_passed':
         return 'Applications Closed';
       case 'fully_booked':
@@ -397,7 +397,7 @@ export default function CampaignDetail() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <AlertCircle className="h-12 w-12 text-destructive mx-auto mb-4" />
-          <h3 className="text-xl font-semibold mb-2">Invalid Campaign</h3>
+          <h3 className="text-xl font-semibold mb-2">{t('campaign.detail.invalidCampaign')}</h3>
           <p className="text-muted-foreground mb-4">The campaign ID is missing or invalid.</p>
           <Button onClick={() => setLocation("/discover")} data-testid="button-back-to-discovery">
             <ChevronLeft className="h-4 w-4 mr-2" />
@@ -472,7 +472,7 @@ export default function CampaignDetail() {
         <div className="text-center">
           <XCircle className="h-12 w-12 text-destructive mx-auto mb-4" />
           <h3 className="text-xl font-semibold mb-2" data-testid="text-error-title">
-            Campaign Not Found
+            {t('campaign.detail.notFound')}
           </h3>
           <p className="text-muted-foreground mb-4" data-testid="text-error-description">
             The campaign you're looking for doesn't exist or has been removed.

@@ -172,6 +172,50 @@ const enDict = {
   'common.readMore': 'Read More',
   'common.showLess': 'Show Less',
   
+  // Gamification Dashboard
+  'gamification.title': 'Rewards & Achievements',
+  'gamification.subtitle': 'Track your progress, earn points, and unlock achievements as you contribute to VeriCrew',
+  'gamification.totalPoints': 'Points',
+  'gamification.progressTo': 'Progress to',
+  'gamification.pointsToGo': 'points to go!',
+  'gamification.currentStreak': 'Current Streak',
+  'gamification.longestStreak': 'Longest Streak',
+  'gamification.recentActivity': 'Recent Activity',
+  'gamification.achievements': 'Achievements',
+  'gamification.leaderboard': 'Leaderboard',
+  'gamification.points.profileCompleted': 'Profile Completed',
+  'gamification.points.reviewSubmitted': 'Review Submitted',
+  'gamification.points.communityPost': 'Community Post',
+  'gamification.points.communityComment': 'Community Comment',
+  'gamification.points.dailyLogin': 'Daily Login',
+  'gamification.points.achievementEarned': 'Achievement Unlocked',
+  
+  // Landing Page Features
+  'landing.features.freeProducts': 'Free products to test and keep',
+  'landing.features.earnRewards': 'Earn points and exclusive rewards',
+  'landing.features.connectCommunity': 'Connect with beauty community',
+  'landing.features.professionalGuidelines': 'Professional content guidelines',
+  'landing.features.beforeAfter': 'Before/after documentation',
+  'landing.features.videoTutorials': 'Video tutorials and reviews',
+  'landing.features.analyticsReports': 'Detailed analytics reports',
+  'landing.features.behaviorInsights': 'Consumer behavior insights',
+  'landing.features.validationData': 'Market validation data',
+  'landing.footer.beautyLovers': 'For Beauty Lovers',
+  'landing.footer.browseCampaigns': 'Browse Campaigns',
+  'landing.footer.joinCommunity': 'Join Community',
+  'landing.footer.helpCenter': 'Help Center',
+  'landing.footer.contactUs': 'Contact Us',
+  'landing.footer.privacyPolicy': 'Privacy Policy',
+  
+  // Global UI
+  'global.beautyProductPlatform': 'Beauty Product Testing Platform',
+  'global.activeCampaigns': 'Active Campaigns',
+  'global.partnerBrands': 'Partner Brands',
+  'global.reviewsCreated': 'Reviews Created',
+  'global.globalCommunity': 'Global Community',
+  'global.authenticReviews': 'Authentic Reviews Only',
+  'global.beautyJourney': 'Beauty Journey?',
+  
   // Notifications & Messages
   'msg.loginRequired': 'Please log in to continue',
   'msg.applicationSubmitted': 'Application submitted successfully!',
@@ -180,6 +224,37 @@ const enDict = {
   'msg.profileUpdateFailed': 'Failed to update profile',
   'msg.unauthorized': 'You are not authorized to access this page',
   'msg.serverError': 'Server error occurred. Please try again.',
+  'msg.accessDenied': 'Access Denied',
+  'msg.adminRequired': 'Admin access required. Redirecting...',
+  
+  // Campaign Dashboard
+  'campaign.search.placeholder': 'Search campaigns by name or brand...',
+  'campaign.filter.allStatus': 'All Status',
+  'campaign.filter.allRegions': 'All Regions',
+  'campaign.filter.allBrands': 'All Brands',
+  'campaign.noResults.filters': 'Try adjusting your filters or search terms',
+  'campaign.noResults.empty': 'Create your first campaign to get started',
+  
+  // Campaign Details
+  'campaign.detail.invalidCampaign': 'Invalid Campaign',
+  'campaign.detail.notFound': 'Campaign Not Found',
+  'campaign.detail.idRequired': 'Campaign ID is required',
+  'campaign.detail.linkCopied': 'Link Copied',
+  'campaign.detail.linkCopiedDesc': 'Campaign link copied to clipboard!',
+  'campaign.detail.inactive': 'Campaign Inactive',
+  'campaign.detail.notStarted': 'Applications Not Open',
+  'campaign.detail.closed': 'Applications Closed',
+  'campaign.detail.fullyBooked': 'Fully Booked',
+  'campaign.detail.applyNow': 'Apply Now',
+  'campaign.detail.cannotApply': 'Cannot Apply',
+  'campaign.detail.totalCampaigns': 'Total Campaigns',
+  'campaign.detail.performance': 'Campaign Performance',
+  'campaign.detail.recent': 'Recent Campaigns',
+  'campaign.detail.eligibilityTitle': 'Eligibility Requirements',
+  'campaign.detail.eligibilityDesc': 'Please complete your profile to meet all eligibility requirements.',
+  'campaign.detail.idMissing': 'The campaign ID is missing or invalid.',
+  'campaign.detail.backToDiscovery': 'Back to Discovery',
+  'campaign.detail.notFoundDesc': "The campaign you're looking for doesn't exist or has been removed.",
 };
 
 // Language dictionaries - Korean
@@ -344,6 +419,50 @@ const koDict = {
   'common.readMore': '더 보기',
   'common.showLess': '간단히 보기',
   
+  // Gamification Dashboard
+  'gamification.title': '리워드 및 업적',
+  'gamification.subtitle': 'VeriCrew에 기여하면서 진행 상황을 추적하고, 포인트를 얻고, 업적을 달성하세요',
+  'gamification.totalPoints': '포인트',
+  'gamification.progressTo': '다음 단계까지 진행률',
+  'gamification.pointsToGo': '포인트 남음!',
+  'gamification.currentStreak': '현재 연속 기록',
+  'gamification.longestStreak': '최장 연속 기록',
+  'gamification.recentActivity': '최근 활동',
+  'gamification.achievements': '업적',
+  'gamification.leaderboard': '리더보드',
+  'gamification.points.profileCompleted': '프로필 완성',
+  'gamification.points.reviewSubmitted': '리뷰 제출',
+  'gamification.points.communityPost': '커뮤니티 게시글',
+  'gamification.points.communityComment': '커뮤니티 댓글',
+  'gamification.points.dailyLogin': '일일 로그인',
+  'gamification.points.achievementEarned': '업적 달성',
+  
+  // Landing Page Features
+  'landing.features.freeProducts': '무료 제품 테스트 및 증정',
+  'landing.features.earnRewards': '포인트 적립 및 독점 리워드',
+  'landing.features.connectCommunity': '뷰티 커뮤니티와 연결',
+  'landing.features.professionalGuidelines': '전문적인 콘텐츠 가이드라인',
+  'landing.features.beforeAfter': '사용 전후 비교 문서화',
+  'landing.features.videoTutorials': '비디오 튜토리얼 및 리뷰',
+  'landing.features.analyticsReports': '상세한 분석 리포트',
+  'landing.features.behaviorInsights': '소비자 행동 인사이트',
+  'landing.features.validationData': '시장 검증 데이터',
+  'landing.footer.beautyLovers': '뷰티 애호가들을 위해',
+  'landing.footer.browseCampaigns': '캠페인 둘러보기',
+  'landing.footer.joinCommunity': '커뮤니티 가입',
+  'landing.footer.helpCenter': '도움말 센터',
+  'landing.footer.contactUs': '문의하기',
+  'landing.footer.privacyPolicy': '개인정보처리방침',
+  
+  // Global UI
+  'global.beautyProductPlatform': '뷰티 제품 테스팅 플랫폼',
+  'global.activeCampaigns': '활성 캠페인',
+  'global.partnerBrands': '파트너 브랜드',
+  'global.reviewsCreated': '리뷰 생성',
+  'global.globalCommunity': '글로벌 커뮤니티',
+  'global.authenticReviews': '진정한 리뷰만',
+  'global.beautyJourney': '뷰티 여정?',
+  
   // Notifications & Messages
   'msg.loginRequired': '계속하려면 로그인해 주세요',
   'msg.applicationSubmitted': '지원서가 성공적으로 제출되었습니다!',
@@ -352,6 +471,28 @@ const koDict = {
   'msg.profileUpdateFailed': '프로필 업데이트에 실패했습니다',
   'msg.unauthorized': '이 페이지에 접근할 권한이 없습니다',
   'msg.serverError': '서버 오류가 발생했습니다. 다시 시도해 주세요.',
+  'msg.accessDenied': '접근 거부',
+  'msg.adminRequired': '관리자 권한이 필요합니다. 리다이렉트 중...',
+  
+  // Campaign Dashboard
+  'campaign.search.placeholder': '캠페인 이름이나 브랜드로 검색...',
+  'campaign.filter.allStatus': '전체 상태',
+  'campaign.filter.allRegions': '전체 지역',
+  'campaign.filter.allBrands': '전체 브랜드',
+  'campaign.noResults.filters': '필터나 검색어를 조정해보세요',
+  'campaign.noResults.empty': '첫 번째 캠페인을 만들어 시작하세요',
+  
+  // Campaign Details
+  'campaign.detail.invalidCampaign': '잘못된 캠페인',
+  'campaign.detail.notFound': '캠페인을 찾을 수 없습니다',
+  'campaign.detail.idRequired': '캠페인 ID가 필요합니다',
+  'campaign.detail.linkCopied': '링크 복사됨',
+  'campaign.detail.linkCopiedDesc': '캠페인 링크가 클립보드에 복사되었습니다!',
+  'campaign.detail.inactive': '비활성 캠페인',
+  'campaign.detail.notStarted': '지원 시작 전',
+  'campaign.detail.totalCampaigns': '전체 캠페인',
+  'campaign.detail.performance': '캠페인 성과',
+  'campaign.detail.recent': '최근 캠페인',
 };
 
 const dictionaries = {

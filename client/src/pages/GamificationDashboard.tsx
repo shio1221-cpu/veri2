@@ -7,6 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link, useLocation } from "wouter";
+import { useTranslation } from "@/lib/i18n";
 import logoImage from "@assets/11_1757763754936.png";
 
 interface GamificationStatus {
@@ -66,6 +67,7 @@ interface LeaderboardEntry {
 
 export default function GamificationDashboard() {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [, setLocation] = useLocation();
 
   const { data: gamificationStatus, isLoading: statusLoading } = useQuery<GamificationStatus>({
@@ -84,12 +86,12 @@ export default function GamificationDashboard() {
 
   const getPointReasonText = (reason: string) => {
     const reasons: { [key: string]: string } = {
-      PROFILE_COMPLETED: "Profile Completed",
-      REVIEW_SUBMITTED: "Review Submitted",
-      COMMUNITY_POST: "Community Post",
-      COMMUNITY_COMMENT: "Community Comment",
-      DAILY_LOGIN: "Daily Login",
-      ACHIEVEMENT_EARNED: "Achievement Unlocked",
+      PROFILE_COMPLETED: t('gamification.points.profileCompleted'),
+      REVIEW_SUBMITTED: t('gamification.points.reviewSubmitted'),
+      COMMUNITY_POST: t('gamification.points.communityPost'),
+      COMMUNITY_COMMENT: t('gamification.points.communityComment'),
+      DAILY_LOGIN: t('gamification.points.dailyLogin'),
+      ACHIEVEMENT_EARNED: t('gamification.points.achievementEarned'),
     };
     return reasons[reason] || reason;
   };
@@ -141,7 +143,7 @@ export default function GamificationDashboard() {
               <Link href="/">
                 <img src={logoImage} alt="VeriCrew" className="h-8 cursor-pointer" data-testid="brand-logo" />
               </Link>
-              <span className="text-lg font-semibold text-foreground">Rewards & Achievements</span>
+              <span className="text-lg font-semibold text-foreground">{t('gamification.title')}</span>
             </div>
             <div className="flex items-center space-x-4">
               {/* Hidden per PRD v3.0
@@ -160,7 +162,7 @@ export default function GamificationDashboard() {
                 data-testid="button-dashboard"
               >
                 <i className="fas fa-tachometer-alt mr-2"></i>
-                Dashboard
+                {t('nav.dashboard')}
               </Button>
               <Button 
                 variant="outline" 
@@ -168,7 +170,7 @@ export default function GamificationDashboard() {
                 data-testid="button-logout"
               >
                 <i className="fas fa-sign-out-alt mr-2"></i>
-                Logout
+                {t('nav.logout')}
               </Button>
             </div>
           </div>
@@ -179,10 +181,10 @@ export default function GamificationDashboard() {
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-foreground mb-2" data-testid="text-page-title">
-            Rewards & Achievements
+            {t('gamification.title')}
           </h1>
           <p className="text-muted-foreground" data-testid="text-page-description">
-            Track your progress, earn points, and unlock achievements as you contribute to VeriCrew
+            {t('gamification.subtitle')}
           </p>
         </div>
 
@@ -194,7 +196,7 @@ export default function GamificationDashboard() {
               <div className="flex items-center justify-between mb-6">
                 <div>
                   <h3 className="text-2xl font-bold text-foreground mb-2" data-testid="text-total-points">
-                    {gamificationStatus?.totalPoints.toLocaleString() || 0} Points
+                    {gamificationStatus?.totalPoints.toLocaleString() || 0} {t('gamification.totalPoints')}
                   </h3>
                   <div className="flex items-center space-x-2">
                     <Badge className={getTierColor(gamificationStatus?.currentTier || "bronze")}>
@@ -223,7 +225,7 @@ export default function GamificationDashboard() {
               {gamificationStatus?.nextTierInfo && (
                 <div className="mb-4">
                   <div className="flex justify-between text-sm text-muted-foreground mb-2">
-                    <span>Progress to {gamificationStatus.nextTierInfo.name}</span>
+                    <span>{t('gamification.progressTo')} {gamificationStatus.nextTierInfo.name}</span>
                     <span>
                       {gamificationStatus.totalPoints}/{gamificationStatus.nextTierInfo.min}
                     </span>
@@ -234,7 +236,7 @@ export default function GamificationDashboard() {
                     data-testid="progress-tier"
                   />
                   <div className="text-xs text-muted-foreground mt-2">
-                    {Math.max(0, gamificationStatus.nextTierInfo.min - gamificationStatus.totalPoints)} points to go!
+                    {Math.max(0, gamificationStatus.nextTierInfo.min - gamificationStatus.totalPoints)} {t('gamification.pointsToGo')}
                   </div>
                 </div>
               )}
@@ -250,7 +252,7 @@ export default function GamificationDashboard() {
               <h3 className="text-2xl font-bold text-foreground mb-1" data-testid="text-current-streak">
                 {gamificationStatus?.currentStreak || 0} Days
               </h3>
-              <p className="text-sm text-muted-foreground mb-3">Current Streak</p>
+              <p className="text-sm text-muted-foreground mb-3">{t('gamification.currentStreak')}</p>
               <div className="text-xs text-muted-foreground">
                 Best: {gamificationStatus?.longestStreak || 0} days
               </div>
@@ -261,9 +263,9 @@ export default function GamificationDashboard() {
         {/* Tabs for different sections */}
         <Tabs defaultValue="achievements" className="space-y-6">
           <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="achievements">Achievements</TabsTrigger>
-            <TabsTrigger value="activity">Recent Activity</TabsTrigger>
-            <TabsTrigger value="leaderboard">Leaderboard</TabsTrigger>
+            <TabsTrigger value="achievements">{t('gamification.achievements')}</TabsTrigger>
+            <TabsTrigger value="activity">{t('gamification.recentActivity')}</TabsTrigger>
+            <TabsTrigger value="leaderboard">{t('gamification.leaderboard')}</TabsTrigger>
           </TabsList>
 
           {/* Achievements Tab */}
@@ -303,13 +305,13 @@ export default function GamificationDashboard() {
               <Card>
                 <CardContent className="p-12 text-center">
                   <i className="fas fa-trophy text-4xl text-muted-foreground mb-4"></i>
-                  <h3 className="text-xl font-semibold text-foreground mb-2">No achievements yet</h3>
+                  <h3 className="text-xl font-semibold text-foreground mb-2">{t('gamification.achievements')}</h3>
                   <p className="text-muted-foreground mb-4">
-                    Start participating in reviews and community activities to unlock achievements!
+                    {t('gamification.subtitle')}
                   </p>
                   <Button onClick={() => setLocation("/crew")}>
                     <i className="fas fa-star mr-2"></i>
-                    Start Earning
+                    {t('common.submit')}
                   </Button>
                 </CardContent>
               </Card>
@@ -321,7 +323,7 @@ export default function GamificationDashboard() {
             {gamificationStatus?.recentTransactions && gamificationStatus.recentTransactions.length > 0 ? (
               <Card>
                 <CardHeader>
-                  <CardTitle>Recent Point Activities</CardTitle>
+                  <CardTitle>{t('gamification.recentActivity')}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
@@ -349,9 +351,9 @@ export default function GamificationDashboard() {
               <Card>
                 <CardContent className="p-12 text-center">
                   <i className="fas fa-history text-4xl text-muted-foreground mb-4"></i>
-                  <h3 className="text-xl font-semibold text-foreground mb-2">No recent activity</h3>
+                  <h3 className="text-xl font-semibold text-foreground mb-2">{t('gamification.recentActivity')}</h3>
                   <p className="text-muted-foreground">
-                    Your point activities will appear here
+                    {t('gamification.recentActivity')}
                   </p>
                 </CardContent>
               </Card>
@@ -373,7 +375,7 @@ export default function GamificationDashboard() {
             ) : leaderboard && leaderboard.length > 0 ? (
               <Card>
                 <CardHeader>
-                  <CardTitle>Top Contributors</CardTitle>
+                  <CardTitle>{t('gamification.leaderboard')}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
@@ -415,9 +417,9 @@ export default function GamificationDashboard() {
               <Card>
                 <CardContent className="p-12 text-center">
                   <i className="fas fa-users text-4xl text-muted-foreground mb-4"></i>
-                  <h3 className="text-xl font-semibold text-foreground mb-2">No leaderboard data</h3>
+                  <h3 className="text-xl font-semibold text-foreground mb-2">{t('gamification.leaderboard')}</h3>
                   <p className="text-muted-foreground">
-                    Be the first to earn points and appear on the leaderboard!
+                    {t('gamification.subtitle')}
                   </p>
                 </CardContent>
               </Card>
