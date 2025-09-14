@@ -141,17 +141,7 @@ export default function CrewDashboard() {
               </Button>
               <Button 
                 variant="outline" 
-                onClick={async () => {
-                  try {
-                    await fetch("/api/logout", { 
-                      method: "POST",
-                      credentials: "include" 
-                    });
-                  } catch (error) {
-                    console.log("Logout failed, redirecting anyway");
-                  }
-                  window.location.href = "/";
-                }}
+                onClick={() => setLocation("/")}
                 data-testid="button-home"
               >
                 <i className="fas fa-home mr-2"></i>
