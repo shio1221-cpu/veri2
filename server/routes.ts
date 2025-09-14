@@ -2,6 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth";
+import { loadUserRBAC, requirePermission, requireAnyPermission } from "./rbac";
+import { PERMISSIONS } from "@shared/rbac";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
 import {
@@ -124,7 +126,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin routes
-  app.get('/api/admin/crew-members', isAdmin, async (req: any, res) => {
+  app.get('/api/admin/crew-members', loadUserRBAC, requirePermission(PERMISSIONS.USER_READ), async (req: any, res) => {
     try {
       const { country, skinType } = req.query;
       const filters: any = {};
@@ -139,7 +141,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/products', isAdmin, async (req: any, res) => {
+  app.get('/api/admin/products', loadUserRBAC, requirePermission(PERMISSIONS.PRODUCT_READ), async (req: any, res) => {
     try {
       const products = await storage.getProducts();
       res.json(products);
@@ -149,7 +151,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/admin/products', isAdmin, async (req: any, res) => {
+  app.post('/api/admin/products', loadUserRBAC, requirePermission(PERMISSIONS.PRODUCT_CREATE), async (req: any, res) => {
     try {
       const parsedData = insertProductSchema.parse(req.body);
       const productData = {
@@ -167,7 +169,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/admin/products/:id', isAdmin, async (req: any, res) => {
+  app.put('/api/admin/products/:id', loadUserRBAC, requirePermission(PERMISSIONS.PRODUCT_UPDATE), async (req: any, res) => {
     try {
       const { id } = req.params;
       const parsedData = insertProductSchema.partial().parse(req.body);
@@ -188,7 +190,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/admin/products/:id', isAdmin, async (req: any, res) => {
+  app.delete('/api/admin/products/:id', loadUserRBAC, requirePermission(PERMISSIONS.PRODUCT_DELETE), async (req: any, res) => {
     try {
       const { id } = req.params;
       
@@ -209,7 +211,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/admin/campaigns', isAdmin, async (req: any, res) => {
+  app.post('/api/admin/campaigns', loadUserRBAC, requirePermission(PERMISSIONS.CAMPAIGN_CREATE), async (req: any, res) => {
     try {
       const parsedData = insertCampaignSchema.parse(req.body);
       const campaignData = {
@@ -237,7 +239,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/admin/campaign-assignments', isAdmin, async (req: any, res) => {
+  app.post('/api/admin/campaign-assignments', loadUserRBAC, requirePermission(PERMISSIONS.ASSIGNMENT_CREATE), async (req: any, res) => {
     try {
       const { campaignId, userIds } = req.body;
       
@@ -351,7 +353,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // QR Code routes
-  app.post('/api/admin/qr-codes', isAdmin, async (req: any, res) => {
+  app.post('/api/admin/qr-codes', loadUserRBAC, requirePermission(PERMISSIONS.QR_GENERATE), async (req: any, res) => {
     try {
       const qrData = qrCodeGenerationSchema.parse(req.body);
       
@@ -385,7 +387,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/qr-codes', isAdmin, async (req: any, res) => {
+  app.get('/api/admin/qr-codes', loadUserRBAC, requirePermission(PERMISSIONS.QR_READ), async (req: any, res) => {
     try {
       const qrCodes = await storage.getQRCodes();
       
@@ -605,7 +607,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/admin/users/:id/ban', isAdmin, async (req: any, res) => {
+  app.put('/api/admin/users/:id/ban', loadUserRBAC, requirePermission(PERMISSIONS.USER_BAN), async (req: any, res) => {
     try {
       const { id: userId } = req.params;
       const { reason } = req.body;

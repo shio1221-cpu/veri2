@@ -47,6 +47,9 @@ export const users = pgTable("users", {
   isBanned: boolean("is_banned").default(false),
   bannedAt: timestamp("banned_at"),
   
+  // RBAC fields
+  roles: text("roles").array(), // Array of role strings for RBAC system
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

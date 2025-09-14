@@ -15,6 +15,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { QrCode, Download, Copy, Eye, Users, TrendingUp, FileText, BarChart3, Calendar, Filter, Plus, Package, Loader2, Send, Star, Shield, Search, UserMinus, UserPlus, Edit, Trash2, Save, X } from "lucide-react";
 import type { User, Product, Review, QRCodeGeneration } from "@shared/schema";
+import { PermissionGuard } from "@/lib/rbac";
+import { PERMISSIONS } from "@shared/rbac";
 
 export default function AdminTabs() {
   const { toast } = useToast();
@@ -1006,18 +1008,22 @@ export default function AdminTabs() {
             isActive={activeTab === "crew"} 
             onClick={setActiveTab} 
           />
-          <TabButton 
-            tabId="products" 
-            label="Product Management" 
-            isActive={activeTab === "products"} 
-            onClick={setActiveTab} 
-          />
-          <TabButton 
-            tabId="brands" 
-            label="Brand Management" 
-            isActive={activeTab === "brands"} 
-            onClick={setActiveTab} 
-          />
+          <PermissionGuard permission={PERMISSIONS.PRODUCT_READ}>
+            <TabButton 
+              tabId="products" 
+              label="Product Management" 
+              isActive={activeTab === "products"} 
+              onClick={setActiveTab} 
+            />
+          </PermissionGuard>
+          <PermissionGuard permission={PERMISSIONS.BRAND_READ}>
+            <TabButton 
+              tabId="brands" 
+              label="Brand Management" 
+              isActive={activeTab === "brands"} 
+              onClick={setActiveTab} 
+            />
+          </PermissionGuard>
           <TabButton 
             tabId="assignments" 
             label="Campaign Assignments" 
@@ -1030,24 +1036,28 @@ export default function AdminTabs() {
             isActive={activeTab === "results"} 
             onClick={setActiveTab} 
           />
-          <TabButton 
-            tabId="qrcodes" 
-            label="QR Codes" 
-            isActive={activeTab === "qrcodes"} 
-            onClick={setActiveTab} 
-          />
+          <PermissionGuard permission={PERMISSIONS.QR_READ}>
+            <TabButton 
+              tabId="qrcodes" 
+              label="QR Codes" 
+              isActive={activeTab === "qrcodes"} 
+              onClick={setActiveTab} 
+            />
+          </PermissionGuard>
           <TabButton 
             tabId="reports" 
             label="Reports" 
             isActive={activeTab === "reports"} 
             onClick={setActiveTab} 
           />
-          <TabButton 
-            tabId="admins" 
-            label="Admins" 
-            isActive={activeTab === "admins"} 
-            onClick={setActiveTab} 
-          />
+          <PermissionGuard permission={PERMISSIONS.ADMIN_MANAGE}>
+            <TabButton 
+              tabId="admins" 
+              label="Admins" 
+              isActive={activeTab === "admins"} 
+              onClick={setActiveTab} 
+            />
+          </PermissionGuard>
         </nav>
       </div>
 
@@ -1174,44 +1184,48 @@ export default function AdminTabs() {
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                           <div className="flex items-center gap-2">
                             {!member.isBanned && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleRoleToggle(member)}
-                                className="text-xs"
-                                data-testid={`button-role-${member.isAdmin ? 'revoke' : 'grant'}-${member.id}`}
-                              >
-                                {member.isAdmin ? (
-                                  <><UserMinus className="h-3 w-3 mr-1" />Revoke</>
-                                ) : (
-                                  <><UserPlus className="h-3 w-3 mr-1" />Grant</>
-                                )}
-                              </Button>
+                              <PermissionGuard permission={PERMISSIONS.USER_ROLE_CHANGE}>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleRoleToggle(member)}
+                                  className="text-xs"
+                                  data-testid={`button-role-${member.isAdmin ? 'revoke' : 'grant'}-${member.id}`}
+                                >
+                                  {member.isAdmin ? (
+                                    <><UserMinus className="h-3 w-3 mr-1" />Revoke</>
+                                  ) : (
+                                    <><UserPlus className="h-3 w-3 mr-1" />Grant</>
+                                  )}
+                                </Button>
+                              </PermissionGuard>
                             )}
-                            {member.isBanned ? (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleUnbanUser(member)}
-                                className="text-xs text-green-600 hover:text-green-700"
-                                data-testid={`button-unban-${member.id}`}
-                              >
-                                <UserPlus className="h-3 w-3 mr-1" />
-                                Unban
-                              </Button>
-                            ) : (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleBanUser(member)}
-                                className="text-xs text-red-600 hover:text-red-700"
-                                disabled={member.isAdmin}
-                                data-testid={`button-ban-${member.id}`}
-                              >
-                                <UserMinus className="h-3 w-3 mr-1" />
-                                Ban
-                              </Button>
-                            )}
+                            <PermissionGuard permission={PERMISSIONS.USER_BAN}>
+                              {member.isBanned ? (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleUnbanUser(member)}
+                                  className="text-xs text-green-600 hover:text-green-700"
+                                  data-testid={`button-unban-${member.id}`}
+                                >
+                                  <UserPlus className="h-3 w-3 mr-1" />
+                                  Unban
+                                </Button>
+                              ) : (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleBanUser(member)}
+                                  className="text-xs text-red-600 hover:text-red-700"
+                                  disabled={member.isAdmin}
+                                  data-testid={`button-ban-${member.id}`}
+                                >
+                                  <UserMinus className="h-3 w-3 mr-1" />
+                                  Ban
+                                </Button>
+                              )}
+                            </PermissionGuard>
                           </div>
                         </td>
                       </tr>
@@ -1238,13 +1252,15 @@ export default function AdminTabs() {
               <h2 className="text-xl font-semibold text-foreground" data-testid="text-products-title">
                 Beauty Products
               </h2>
-              <Button 
-                onClick={handleCreateProduct}
-                className="bg-primary text-primary-foreground" 
-                data-testid="button-add-product"
-              >
-                <Plus className="h-4 w-4 mr-2" />Add Product
-              </Button>
+              <PermissionGuard permission={PERMISSIONS.PRODUCT_CREATE}>
+                <Button 
+                  onClick={handleCreateProduct}
+                  className="bg-primary text-primary-foreground" 
+                  data-testid="button-add-product"
+                >
+                  <Plus className="h-4 w-4 mr-2" />Add Product
+                </Button>
+              </PermissionGuard>
             </div>
           </div>
           <div className="p-6">
@@ -1281,26 +1297,30 @@ export default function AdminTabs() {
                         </span>
                       </div>
                       <div className="flex gap-2 mt-4">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleEditProduct(product)}
-                          className="flex-1"
-                          data-testid={`button-edit-product-${product.id}`}
-                        >
-                          <Edit className="h-3 w-3 mr-1" />
-                          Edit
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleDeleteProduct(product)}
-                          className="flex-1 text-destructive hover:text-destructive"
-                          data-testid={`button-delete-product-${product.id}`}
-                        >
-                          <Trash2 className="h-3 w-3 mr-1" />
-                          Delete
-                        </Button>
+                        <PermissionGuard permission={PERMISSIONS.PRODUCT_UPDATE}>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleEditProduct(product)}
+                            className="flex-1"
+                            data-testid={`button-edit-product-${product.id}`}
+                          >
+                            <Edit className="h-3 w-3 mr-1" />
+                            Edit
+                          </Button>
+                        </PermissionGuard>
+                        <PermissionGuard permission={PERMISSIONS.PRODUCT_DELETE}>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleDeleteProduct(product)}
+                            className="flex-1 text-destructive hover:text-destructive"
+                            data-testid={`button-delete-product-${product.id}`}
+                          >
+                            <Trash2 className="h-3 w-3 mr-1" />
+                            Delete
+                          </Button>
+                        </PermissionGuard>
                       </div>
                     </div>
                   </Card>
@@ -1854,24 +1874,26 @@ export default function AdminTabs() {
                   </div>
                   
                   <div className="pt-6">
-                    <Button
-                      onClick={handleGenerateQRCode}
-                      disabled={qrCodeMutation.isPending || !qrCodeForm.title?.trim()}
-                      className="w-full"
-                      data-testid="button-generate-qr"
-                    >
-                      {qrCodeMutation.isPending ? (
-                        <>
-                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                          Generating...
-                        </>
-                      ) : (
-                        <>
-                          <QrCode className="mr-2 h-4 w-4" />
-                          Generate QR Code
-                        </>
-                      )}
-                    </Button>
+                    <PermissionGuard permission={PERMISSIONS.QR_GENERATE}>
+                      <Button
+                        onClick={handleGenerateQRCode}
+                        disabled={qrCodeMutation.isPending || !qrCodeForm.title?.trim()}
+                        className="w-full"
+                        data-testid="button-generate-qr"
+                      >
+                        {qrCodeMutation.isPending ? (
+                          <>
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            Generating...
+                          </>
+                        ) : (
+                          <>
+                            <QrCode className="mr-2 h-4 w-4" />
+                            Generate QR Code
+                          </>
+                        )}
+                      </Button>
+                    </PermissionGuard>
                   </div>
                 </div>
               </div>
