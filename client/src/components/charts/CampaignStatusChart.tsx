@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, BarChart3 } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
+import { useFormatters } from "@/lib/format";
 
 interface CampaignStatusData {
   status: string;
@@ -36,6 +37,7 @@ export function CampaignStatusChart({
   total
 }: CampaignStatusChartProps) {
   const { t } = useTranslation();
+  const { formatNumber, formatPercent } = useFormatters();
 
   const chartConfig = {
     active: {

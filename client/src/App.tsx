@@ -17,6 +17,7 @@ import ReviewSystem from "@/pages/ReviewSystem";
 // import Community from "@/pages/Community"; // Hidden per PRD v3.0
 import CampaignDiscovery from "@/pages/CampaignDiscovery";
 import CampaignDetail from "@/pages/CampaignDetail";
+import { LocalizationTest } from "@/pages/LocalizationTest";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -55,6 +56,7 @@ function Router() {
               <Route path="/crew" component={CrewDashboard} />
               {/* <Route path="/community" component={Community} /> */} {/* Hidden per PRD v3.0 */}
               <Route path="/review/:assignmentId" component={ReviewSystem} />
+              <Route path="/localization-test" component={LocalizationTest} />
             </>
           )}
         </>

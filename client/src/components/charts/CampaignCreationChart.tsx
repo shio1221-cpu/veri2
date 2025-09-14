@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, Calendar } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
+import { useFormatters } from "@/lib/format";
 
 interface CampaignCreationData {
   month: string;
@@ -30,6 +31,7 @@ export function CampaignCreationChart({
   totalCampaigns
 }: CampaignCreationChartProps) {
   const { t } = useTranslation();
+  const { formatNumber, locale } = useFormatters();
 
   const chartConfig = {
     campaigns: {
@@ -48,14 +50,19 @@ export function CampaignCreationChart({
     ? t('charts.campaignCreation.total', { total: totalCampaigns }, `Total: ${totalCampaigns} campaigns`)
     : t('charts.campaignCreation.description', {}, 'Monthly campaign creation activity');
 
-  // Korean month names
-  const getKoreanMonth = (month: string) => {
-    const monthMap: Record<string, string> = {
-      'Jan': '1월', 'Feb': '2월', 'Mar': '3월', 'Apr': '4월',
-      'May': '5월', 'Jun': '6월', 'Jul': '7월', 'Aug': '8월',
-      'Sep': '9월', 'Oct': '10월', 'Nov': '11월', 'Dec': '12월'
-    };
-    return monthMap[month] || month;
+  // Localized month names formatting
+  const formatMonthName = (month: string) => {
+    const monthNumber = {
+      'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3,
+      'May': 4, 'Jun': 5, 'Jul': 6, 'Aug': 7,
+      'Sep': 8, 'Oct': 9, 'Nov': 10, 'Dec': 11
+    }[month];
+    
+    if (monthNumber !== undefined) {
+      const date = new Date(2024, monthNumber, 1);
+      return new Intl.DateTimeFormat(locale, { month: 'short' }).format(date);
+    }
+    return month;
   };
 
   if (isLoading) {
@@ -143,7 +150,7 @@ export function CampaignCreationChart({
               tick={{ fontSize: 12 }}
               axisLine={false}
               tickLine={false}
-              tickFormatter={(value) => getKoreanMonth(value)}
+              tickFormatter={(value) => formatMonthName(value)}
             />
             <YAxis 
               tick={{ fontSize: 12 }}
@@ -155,11 +162,11 @@ export function CampaignCreationChart({
               labelFormatter={(value) => {
                 const item = data.find(d => d.month === value);
                 return item?.year 
-                  ? `${getKoreanMonth(value)} ${item.year}`
-                  : getKoreanMonth(value);
+                  ? `${formatMonthName(value)} ${item.year}`
+                  : formatMonthName(value);
               }}
               formatter={(value: number) => [
-                `${value} ${t('charts.tooltips.campaigns', {}, 'campaigns')}`,
+                `${formatNumber(value)} ${t('charts.tooltips.campaigns', {}, 'campaigns')}`,
                 t('charts.tooltips.created', {}, 'Created')
               ]}
             />

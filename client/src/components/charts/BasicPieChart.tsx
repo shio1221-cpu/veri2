@@ -3,6 +3,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLe
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, PieChart as PieChartIcon } from "lucide-react";
+import { useFormatters } from "@/lib/format";
 
 interface PieDataPoint {
   name: string;
@@ -46,6 +47,8 @@ export function BasicPieChart({
   showLabels = true,
   showLegend = true
 }: BasicPieChartProps) {
+  const { formatNumber, formatPercent } = useFormatters();
+  
   // Create chart config from data
   const chartConfig = data.reduce((config, item, index) => {
     const color = item.color || colors[index % colors.length];
@@ -144,7 +147,7 @@ export function BasicPieChart({
               cy="50%"
               labelLine={false}
               label={showLabels ? ({ name, value }) => 
-                `${name}: ${value} (${Math.round((value / total) * 100)}%)`
+                `${name}: ${formatNumber(value)} (${formatPercent((value / total) * 100)})`
               : false}
               outerRadius={80}
               fill="#8884d8"
@@ -157,7 +160,7 @@ export function BasicPieChart({
             <ChartTooltip 
               content={<ChartTooltipContent />}
               formatter={(value: number, name: string) => [
-                `${value} (${Math.round((value / total) * 100)}%)`,
+                `${formatNumber(value)} (${formatPercent((value / total) * 100)})`,
                 name
               ]}
             />

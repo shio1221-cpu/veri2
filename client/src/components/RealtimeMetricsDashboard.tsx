@@ -1,6 +1,7 @@
 import { TrendingUp, TrendingDown, Minus, Users, MessageSquare, ThumbsUp, Calendar } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { FormattedNumber } from '@/components/ui/formatted-number';
 import { useRealtimeMetrics } from '@/hooks/useRealtimeMetrics';
 
 interface MetricCardProps {
@@ -36,7 +37,7 @@ function MetricCard({ title, value, trend, icon: Icon, testId, isConnected }: Me
       <CardContent>
         <div className="flex items-center justify-between">
           <div className="text-2xl font-bold" data-testid={`${testId}-value`}>
-            {value.toLocaleString()}
+            <FormattedNumber value={value} />
           </div>
           {trend !== undefined && trend !== 0 && (
             <div 
@@ -44,7 +45,7 @@ function MetricCard({ title, value, trend, icon: Icon, testId, isConnected }: Me
               data-testid={`${testId}-trend`}
             >
               {getTrendIcon()}
-              {Math.abs(trend).toFixed(1)}%
+              <FormattedNumber value={Math.abs(trend)} format="percent" decimals={1} />
             </div>
           )}
         </div>

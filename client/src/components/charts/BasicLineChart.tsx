@@ -3,6 +3,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, TrendingUp } from "lucide-react";
+import { useFormatters } from "@/lib/format";
 
 interface DataPoint {
   date: string;
@@ -36,6 +37,8 @@ export function BasicLineChart({
   error,
   className = ""
 }: BasicLineChartProps) {
+  const { formatNumber, formatDate } = useFormatters();
+  
   // Create chart config from lines
   const chartConfig = lines.reduce((config, line) => {
     config[line.dataKey] = {
@@ -145,17 +148,17 @@ export function BasicLineChart({
                 try {
                   const date = new Date(value);
                   if (!isNaN(date.getTime())) {
-                    return date.toLocaleDateString('ko-KR', {
-                      year: 'numeric',
-                      month: 'short', 
-                      day: 'numeric'
-                    });
+                    return formatDate(date);
                   }
                 } catch {
                   // Fall back to original value
                 }
                 return value;
               }}
+              formatter={(value: number, name: string) => [
+                formatNumber(value),
+                name
+              ]}
             />
             {lines.map((line) => (
               <Line

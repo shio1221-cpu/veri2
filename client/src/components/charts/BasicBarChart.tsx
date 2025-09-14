@@ -3,6 +3,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLe
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, BarChart3 } from "lucide-react";
+import { useFormatters } from "@/lib/format";
 
 interface BarDataPoint {
   name: string;
@@ -40,6 +41,8 @@ export function BasicBarChart({
   showLegend = true,
   layout = 'vertical'
 }: BasicBarChartProps) {
+  const { formatNumber } = useFormatters();
+  
   // Create chart config from bars
   const chartConfig = bars.reduce((config, bar) => {
     config[bar.dataKey] = {
@@ -148,6 +151,10 @@ export function BasicBarChart({
             />
             <ChartTooltip 
               content={<ChartTooltipContent />}
+              formatter={(value: number, name: string) => [
+                formatNumber(value),
+                name
+              ]}
             />
             {showLegend && bars.length > 1 && (
               <ChartLegend 
