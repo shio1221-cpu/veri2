@@ -276,7 +276,67 @@ const enDict = {
   'msg.generalError.title': 'Error',
   'msg.generalError.desc': 'An error occurred. Please try again.',
   
+  // About Page
+  'about.hero.title': 'About VeriCrew',
+  'about.hero.tagline': 'From Product to Pal',
+  'about.hero.subtitle': 'We bridge the gap between innovative K-beauty brands and passionate global consumers, creating authentic connections that drive real market success.',
+  
+  // Problem Section
+  'about.problem.title': 'The K-Beauty Challenge',
+  'about.problem.subtitle': 'Despite global love for K-beauty, brands face significant barriers to authentic market validation',
+  'about.problem.stat1.number': '90%',
+  'about.problem.stat1.text': 'Product failure rate in new markets',
+  'about.problem.stat2.number': '67%',
+  'about.problem.stat2.text': 'Cultural disconnect issues',
+  'about.problem.stat3.number': '0',
+  'about.problem.stat3.text': 'Reliable pre-launch data',
+  'about.problem.stat4.number': '$2.3M',
+  'about.problem.stat4.text': 'Average cost of failed product launch',
+  
+  // Solution Section
+  'about.solution.title': 'Our Promise',
+  'about.solution.subtitle': 'VeriCrew is your 나침반 (compass), not your 확성기 (megaphone)',
+  'about.solution.desc': 'We don\'t just amplify your message – we guide you to the right audience with precision and authenticity. Through our global network of beauty enthusiasts, we provide genuine insights that help you navigate new markets with confidence.',
+  'about.solution.feature1.title': 'Authentic Validation',
+  'about.solution.feature1.desc': 'Real feedback from genuine users in your target markets',
+  'about.solution.feature2.title': 'Cultural Intelligence',
+  'about.solution.feature2.desc': 'Deep understanding of local beauty preferences and trends',
+  'about.solution.feature3.title': 'Data-Driven Insights',
+  'about.solution.feature3.desc': 'Actionable analytics to inform your market strategy',
+  
+  // For Brands Section
+  'about.brands.title': 'For Brands',
+  'about.brands.subtitle': 'Transform your product development with real user insights',
+  'about.brands.benefit1.title': 'Reduce Risk',
+  'about.brands.benefit1.desc': 'Validate products before major investments with authentic user feedback',
+  'about.brands.benefit2.title': 'Expand Globally',
+  'about.brands.benefit2.desc': 'Access diverse markets and understand cultural preferences',
+  'about.brands.benefit3.title': 'Create Authentic Content',
+  'about.brands.benefit3.desc': 'Generate genuine reviews and user-generated content that converts',
+  'about.brands.benefit4.title': 'Build Community',
+  'about.brands.benefit4.desc': 'Cultivate lasting relationships with your most passionate customers',
+  
+  // For Crew Section
+  'about.crew.title': 'For The Crew',
+  'about.crew.subtitle': 'Discover, test, and share your beauty journey',
+  'about.crew.benefit1.title': 'Exclusive Access',
+  'about.crew.benefit1.desc': 'First access to the latest K-beauty innovations before they hit the market',
+  'about.crew.benefit2.title': 'Earn Rewards',
+  'about.crew.benefit2.desc': 'Get compensated for your honest reviews and quality content creation',
+  'about.crew.benefit3.title': 'Join Community',
+  'about.crew.benefit3.desc': 'Connect with fellow beauty enthusiasts from around the world',
+  'about.crew.benefit4.title': 'Make Impact',
+  'about.crew.benefit4.desc': 'Influence product development and help brands create better products',
+  
+  // CTA Section
+  'about.cta.title': 'Ready to Join the VeriCrew Revolution?',
+  'about.cta.subtitle': 'Whether you\'re a brand looking to validate your next big idea or a beauty enthusiast ready to discover amazing products, VeriCrew is your platform.',
+  'about.cta.brands': 'Partner With Us',
+  'about.cta.crew': 'Join The Crew',
+
   // SEO and Open Graph
+  'seo.about.title': 'About VeriCrew - K-Beauty Product Testing Platform',
+  'seo.about.description': 'Learn how VeriCrew connects K-beauty brands with global consumers for authentic product validation and market success.',
   'seo.landing.title': 'VeriCrew - Validate Your K-Beauty Products with Real Users',
   'seo.landing.description': 'Connect with global beauty enthusiasts who test and review your products, creating authentic content that drives real engagement.',
   'seo.og.title': 'VeriCrew - K-Beauty Product Testing Platform',
@@ -591,6 +651,68 @@ const koDict = {
   'msg.commentAdded.desc': '댓글이 성공적으로 추가되었습니다!',
   'msg.generalError.title': '오류',
   'msg.generalError.desc': '오류가 발생했습니다. 다시 시도해 주세요.',
+  
+  // About Page
+  'about.hero.title': 'VeriCrew 소개',
+  'about.hero.tagline': '제품에서 친구까지',
+  'about.hero.subtitle': '혁신적인 K-뷰티 브랜드와 열정적인 글로벌 소비자 사이의 간격을 메우고, 진정한 시장 성공을 이끄는 진정한 연결고리를 만듭니다.',
+  
+  // Problem Section
+  'about.problem.title': 'K-뷰티의 도전',
+  'about.problem.subtitle': 'K-뷰티에 대한 전 세계적인 사랑에도 불구하고, 브랜드들은 진정한 시장 검증에 있어 상당한 장벽에 직면하고 있습니다',
+  'about.problem.stat1.number': '90%',
+  'about.problem.stat1.text': '새로운 시장에서의 제품 실패율',
+  'about.problem.stat2.number': '67%',
+  'about.problem.stat2.text': '문화적 단절 문제',
+  'about.problem.stat3.number': '0',
+  'about.problem.stat3.text': '신뢰할 수 있는 사전 출시 데이터',
+  'about.problem.stat4.number': '$2.3M',
+  'about.problem.stat4.text': '실패한 제품 출시의 평균 비용',
+  
+  // Solution Section
+  'about.solution.title': '우리의 약속',
+  'about.solution.subtitle': 'VeriCrew는 여러분의 확성기가 아닌 나침반입니다',
+  'about.solution.desc': '우리는 단순히 메시지를 증폭시키지 않습니다 – 정밀함과 진정성을 바탕으로 올바른 고객에게 안내합니다. 글로벌 뷰티 애호가 네트워크를 통해 새로운 시장을 자신감 있게 탐색하는 데 도움이 되는 진정한 인사이트를 제공합니다.',
+  'about.solution.feature1.title': '진정한 검증',
+  'about.solution.feature1.desc': '타겟 시장의 진짜 사용자들로부터의 실제 피드백',
+  'about.solution.feature2.title': '문화적 인텔리전스',
+  'about.solution.feature2.desc': '지역 뷰티 선호도와 트렌드에 대한 깊은 이해',
+  'about.solution.feature3.title': '데이터 중심 인사이트',
+  'about.solution.feature3.desc': '시장 전략을 알려주는 실행 가능한 분석',
+  
+  // For Brands Section
+  'about.brands.title': '브랜드를 위해',
+  'about.brands.subtitle': '실제 사용자 인사이트로 제품 개발을 혁신하세요',
+  'about.brands.benefit1.title': '위험 감소',
+  'about.brands.benefit1.desc': '진정한 사용자 피드백으로 주요 투자 전 제품을 검증하세요',
+  'about.brands.benefit2.title': '글로벌 확장',
+  'about.brands.benefit2.desc': '다양한 시장에 접근하고 문화적 선호도를 이해하세요',
+  'about.brands.benefit3.title': '진정한 콘텐츠 생성',
+  'about.brands.benefit3.desc': '전환율을 높이는 진정한 리뷰와 사용자 생성 콘텐츠를 만드세요',
+  'about.brands.benefit4.title': '커뮤니티 구축',
+  'about.brands.benefit4.desc': '가장 열정적인 고객과 지속적인 관계를 형성하세요',
+  
+  // For Crew Section
+  'about.crew.title': '크루를 위해',
+  'about.crew.subtitle': '당신의 뷰티 여정을 발견하고, 테스트하고, 공유하세요',
+  'about.crew.benefit1.title': '독점 액세스',
+  'about.crew.benefit1.desc': '시장에 출시되기 전 최신 K-뷰티 혁신 제품에 먼저 접근하세요',
+  'about.crew.benefit2.title': '리워드 획득',
+  'about.crew.benefit2.desc': '정직한 리뷰와 품질 높은 콘텐츠 제작에 대한 보상을 받으세요',
+  'about.crew.benefit3.title': '커뮤니티 참여',
+  'about.crew.benefit3.desc': '전 세계의 동료 뷰티 애호가들과 연결하세요',
+  'about.crew.benefit4.title': '영향력 행사',
+  'about.crew.benefit4.desc': '제품 개발에 영향을 미치고 브랜드가 더 나은 제품을 만들도록 도우세요',
+  
+  // CTA Section
+  'about.cta.title': 'VeriCrew 혁명에 참여할 준비가 되셨나요?',
+  'about.cta.subtitle': '차세대 아이디어를 검증하고자 하는 브랜드든, 놀라운 제품을 발견할 준비가 된 뷰티 애호가든, VeriCrew가 여러분의 플랫폼입니다.',
+  'about.cta.brands': '파트너십 맺기',
+  'about.cta.crew': '크루 가입하기',
+  
+  // SEO and Open Graph
+  'seo.about.title': 'VeriCrew 소개 - K-뷰티 제품 테스팅 플랫폼',
+  'seo.about.description': 'VeriCrew가 어떻게 K-뷰티 브랜드와 글로벌 소비자를 연결하여 진정한 제품 검증과 시장 성공을 이끄는지 알아보세요.',
   
   // SEO 및 Open Graph
   'seo.landing.title': 'VeriCrew - 실제 사용자와 함께 K-뷰티 제품을 검증하세요',

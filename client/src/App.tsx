@@ -7,6 +7,7 @@ import { LanguageProvider } from "@/lib/i18n";
 import { useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/Landing";
+import About from "@/pages/About";
 import Onboarding from "@/pages/Onboarding";
 import AdminDashboard from "@/pages/AdminDashboard";
 import CampaignDashboard from "@/pages/CampaignDashboard";
@@ -30,7 +31,8 @@ function Router() {
 
   return (
     <Switch>
-      {/* Campaign discovery and detail pages are available to everyone */}
+      {/* Public pages available to everyone */}
+      <Route path="/about" component={About} />
       <Route path="/discover" component={CampaignDiscovery} />
       <Route path="/campaigns/:id" component={CampaignDetail} />
       
