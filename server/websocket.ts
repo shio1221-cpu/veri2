@@ -13,6 +13,10 @@ import {
   ConnectionState,
   WSErrorCode,
 } from '@shared/websocket';
+import type { 
+  RealtimeMetricEvent, 
+  DashboardMetricsUpdate 
+} from '@shared/types/realtime';
 import * as client from 'openid-client';
 import memoize from 'memoizee';
 
@@ -36,6 +40,10 @@ export class MetricsWebSocketServer {
   private pingInterval: NodeJS.Timeout | null = null;
   private readonly PING_INTERVAL = 30000; // 30 seconds
   private readonly CONNECTION_TIMEOUT = 60000; // 60 seconds
+  
+  // Real-time event storage and management
+  private recentEvents: RealtimeMetricEvent[] = [];
+  private readonly MAX_RECENT_EVENTS = 50; // Keep last 50 events
 
   constructor(server: any) {
     this.wss = new WebSocketServer({ 
@@ -179,13 +187,8 @@ export class MetricsWebSocketServer {
         message: 'Successfully subscribed to metrics updates'
       });
 
-      // Send initial metrics data
-      const metricsData = await this.getMetricsData();
-      this.sendMessage(connection, {
-        type: 'METRICS_UPDATE',
-        data: metricsData,
-        timestamp: Date.now()
-      });
+      // Send initial dashboard data with recent events
+      await this.sendInitialDashboardData(connection);
 
       console.log(`Admin user ${isAdmin.userId} subscribed to metrics updates`);
     } catch (error) {
@@ -422,6 +425,149 @@ export class MetricsWebSocketServer {
   }
 
   /**
+   * Broadcast real-time event to all subscribed admin connections
+   */
+  public async broadcastEvent(event: RealtimeMetricEvent): Promise<void> {
+    try {
+      // Add to recent events list
+      this.recentEvents.unshift(event);
+      if (this.recentEvents.length > this.MAX_RECENT_EVENTS) {
+        this.recentEvents = this.recentEvents.slice(0, this.MAX_RECENT_EVENTS);
+      }
+
+      // Get subscribed connections
+      const subscribedConnections = Array.from(this.connections.values())
+        .filter(conn => conn.isSubscribedToMetrics && conn.ws.readyState === 1);
+
+      if (subscribedConnections.length === 0) {
+        console.log(`No subscribers for event: ${event.type}`);
+        return;
+      }
+
+      // Broadcast to all subscribers
+      const message: ServerMessage = {
+        type: 'REALTIME_EVENT',
+        event
+      };
+
+      const messageJson = JSON.stringify(message);
+
+      subscribedConnections.forEach(connection => {
+        try {
+          connection.ws.send(messageJson);
+        } catch (error) {
+          console.error(`Failed to send real-time event to connection ${connection.id}:`, error);
+          this.connections.delete(connection.id);
+        }
+      });
+
+      console.log(`📡 Broadcasted ${event.type} event to ${subscribedConnections.length} admin connections: ${event.description}`);
+    } catch (error) {
+      console.error('Error broadcasting real-time event:', error);
+    }
+  }
+
+  /**
+   * Broadcast dashboard summary update with recent activity
+   */
+  public async broadcastDashboardSummaryUpdate(): Promise<void> {
+    try {
+      const dashboardData = await this.getDashboardSummaryData();
+      
+      const subscribedConnections = Array.from(this.connections.values())
+        .filter(conn => conn.isSubscribedToMetrics && conn.ws.readyState === 1);
+
+      if (subscribedConnections.length === 0) {
+        return;
+      }
+
+      const message: ServerMessage = {
+        type: 'DASHBOARD_SUMMARY_UPDATE',
+        data: dashboardData
+      };
+
+      const messageJson = JSON.stringify(message);
+
+      subscribedConnections.forEach(connection => {
+        try {
+          connection.ws.send(messageJson);
+        } catch (error) {
+          console.error(`Failed to send dashboard summary to connection ${connection.id}:`, error);
+          this.connections.delete(connection.id);
+        }
+      });
+
+      console.log(`📊 Broadcasted dashboard summary update to ${subscribedConnections.length} admin connections`);
+    } catch (error) {
+      console.error('Error broadcasting dashboard summary update:', error);
+    }
+  }
+
+  /**
+   * Send initial dashboard data to newly connected client
+   */
+  private async sendInitialDashboardData(connection: WebSocketConnection): Promise<void> {
+    try {
+      const dashboardData = await this.getDashboardSummaryData();
+      
+      this.sendMessage(connection, {
+        type: 'INITIAL_DASHBOARD_DATA',
+        data: dashboardData
+      });
+
+      console.log(`Sent initial dashboard data to connection ${connection.id}`);
+    } catch (error) {
+      console.error('Error sending initial dashboard data:', error);
+      // Fall back to basic metrics
+      const metricsData = await this.getMetricsData();
+      this.sendMessage(connection, {
+        type: 'METRICS_UPDATE',
+        data: metricsData,
+        timestamp: Date.now()
+      });
+    }
+  }
+
+  /**
+   * Get comprehensive dashboard summary data
+   */
+  private async getDashboardSummaryData(): Promise<DashboardMetricsUpdate['data']> {
+    try {
+      // Get current metrics
+      const campaignMetrics = await storage.getCampaignMetrics();
+      const reportsMetrics = await storage.getReportsMetrics();
+      
+      // Calculate totals
+      const totalUsers = reportsMetrics.totalCrewMembers || 0;
+      const totalReviews = reportsMetrics.totalReviews || 0;
+      const totalVotes = reportsMetrics.totalHelpfulVotes || 0;
+      const activeCampaigns = campaignMetrics.activeCampaigns || 0;
+
+      // Calculate growth trends (simplified - could be enhanced with historical data)
+      const trends = {
+        usersGrowth: 0, // Could be calculated from historical data
+        reviewsGrowth: 0, // Could be calculated from historical data  
+        votesGrowth: 0, // Could be calculated from historical data
+      };
+
+      // Get recent activity (last 10 events)
+      const recentActivity = this.recentEvents.slice(0, 10);
+
+      return {
+        totalUsers,
+        totalReviews,
+        totalVotes,
+        activeCampaigns,
+        recentActivity,
+        trends
+      };
+    } catch (error) {
+      console.error('Error getting dashboard summary data:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Get connection statistics
    */
   public getStats() {
@@ -435,6 +581,7 @@ export class MetricsWebSocketServer {
       totalConnections,
       authenticatedConnections,
       subscribedConnections,
+      recentEventsCount: this.recentEvents.length,
     };
   }
 
@@ -487,5 +634,27 @@ export async function broadcastMetricsUpdate(): Promise<void> {
     await metricsWSServer.broadcastMetricsUpdate();
   } else {
     console.warn('WebSocket server not initialized - cannot broadcast metrics update');
+  }
+}
+
+/**
+ * Broadcast real-time event (utility function for external use)
+ */
+export async function broadcastEvent(event: RealtimeMetricEvent): Promise<void> {
+  if (metricsWSServer) {
+    await metricsWSServer.broadcastEvent(event);
+  } else {
+    console.warn('WebSocket server not initialized - cannot broadcast event');
+  }
+}
+
+/**
+ * Broadcast dashboard summary update (utility function for external use)
+ */
+export async function broadcastDashboardSummaryUpdate(): Promise<void> {
+  if (metricsWSServer) {
+    await metricsWSServer.broadcastDashboardSummaryUpdate();
+  } else {
+    console.warn('WebSocket server not initialized - cannot broadcast dashboard summary');
   }
 }

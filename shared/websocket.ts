@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { RealtimeMetricEvent, DashboardMetricsUpdate } from './types/realtime';
 
 // WebSocket message types for real-time communication
 
@@ -58,11 +59,29 @@ export interface PongMessage {
   type: 'PONG';
 }
 
+export interface RealtimeEventMessage {
+  type: 'REALTIME_EVENT';
+  event: RealtimeMetricEvent;
+}
+
+export interface DashboardSummaryMessage {
+  type: 'DASHBOARD_SUMMARY_UPDATE';
+  data: DashboardMetricsUpdate['data'];
+}
+
+export interface InitialDashboardDataMessage {
+  type: 'INITIAL_DASHBOARD_DATA';
+  data: DashboardMetricsUpdate['data'];
+}
+
 export type ServerMessage = 
   | MetricsUpdateMessage
   | SubscriptionConfirmedMessage
   | ErrorMessage
-  | PongMessage;
+  | PongMessage
+  | RealtimeEventMessage
+  | DashboardSummaryMessage
+  | InitialDashboardDataMessage;
 
 // WebSocket connection states
 export enum ConnectionState {

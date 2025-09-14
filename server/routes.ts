@@ -34,7 +34,8 @@ import {
 } from "@shared/schema";
 import QRCode from 'qrcode';
 import { gamificationService } from "./gamificationService";
-import { broadcastMetricsUpdate } from "./websocket";
+import { broadcastMetricsUpdate, broadcastEvent, broadcastDashboardSummaryUpdate } from "./websocket";
+import type { RealtimeMetricEvent } from "@shared/types/realtime";
 import { z } from "zod";
 
 // Zod schemas for metrics validation
@@ -153,10 +154,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const profileData = profileSetupSchema.parse(req.body);
       
+      // Get user info before update to check if profile was already completed
+      const existingUser = await storage.getUser(userId);
+      const wasAlreadyCompleted = existingUser?.profileCompleted;
+      
       const user = await storage.updateUserProfile(userId, profileData);
       
       // Award points for completing profile
       await gamificationService.awardPoints(userId, "PROFILE_COMPLETED", userId, "profile");
+      
+      // Broadcast real-time event for new user joining (only if profile wasn't completed before)
+      if (!wasAlreadyCompleted && user.profileCompleted) {
+        const reportsMetrics = await storage.getReportsMetrics();
+        const event: RealtimeMetricEvent = {
+          type: 'user_joined',
+          timestamp: new Date().toISOString(),
+          data: {
+            userId: user.id,
+            userName: `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Anonymous',
+            totalUsers: reportsMetrics.totalCrewMembers || 0,
+          },
+          description: `${`${user.firstName || ''} ${user.lastName || ''}`.trim() || 'New user'} joined VeriCrew`
+        };
+        
+        await broadcastEvent(event);
+        
+        // Delayed dashboard summary update
+        setTimeout(async () => {
+          await broadcastDashboardSummaryUpdate();
+        }, 5000);
+      }
       
       // Broadcast metrics update after profile completion (affects active crew members)
       await broadcastMetricsUpdate();
@@ -1257,8 +1284,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updateCampaignAssignmentStatus(assignmentId, 'completed');
       await gamificationService.awardPoints(userId, "CAMPAIGN_COMPLETED", assignmentId, "campaign_complete");
 
+      // Get user and product info for real-time event
+      const user = await storage.getUser(userId);
+      const product = await storage.getProduct(productId);
+      const reportsMetrics = await storage.getReportsMetrics();
+
+      // Broadcast real-time event for review creation
+      const reviewEvent: RealtimeMetricEvent = {
+        type: 'review_created',
+        timestamp: new Date().toISOString(),
+        data: {
+          reviewId: submittedReview.id,
+          userId: user?.id,
+          userName: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
+          productName: product?.name || 'Unknown Product',
+          rating: review.overallRating,
+          totalReviews: (reportsMetrics.totalReviews || 0) + 1,
+        },
+        description: `${`${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'User'} wrote a ${review.overallRating}⭐ review for ${product?.name || 'a product'}`
+      };
+
+      await broadcastEvent(reviewEvent);
+
       // Broadcast metrics update after review submission (affects total reviews and completion rates)
       await broadcastMetricsUpdate();
+
+      // Delayed dashboard summary update
+      setTimeout(async () => {
+        await broadcastDashboardSummaryUpdate();
+      }, 5000);
 
       res.json(submittedReview);
     } catch (error) {
@@ -1306,6 +1360,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       if (vote) {
+        // Get user info and review details for real-time event
+        const voter = await storage.getUser(userId);
+        const reviewAuthor = await storage.getUser(review.userId);
+        const product = await storage.getProduct(review.productId);
+        const reportsMetrics = await storage.getReportsMetrics();
+
+        // Broadcast real-time event for helpful vote
+        const voteEvent: RealtimeMetricEvent = {
+          type: 'helpful_vote',
+          timestamp: new Date().toISOString(),
+          data: {
+            reviewId,
+            voterId: voter?.id,
+            voterName: `${voter?.firstName || ''} ${voter?.lastName || ''}`.trim() || 'Anonymous',
+            reviewAuthor: `${reviewAuthor?.firstName || ''} ${reviewAuthor?.lastName || ''}`.trim() || 'Anonymous',
+            productName: product?.name || 'Unknown Product',
+            totalVotes: reportsMetrics.totalHelpfulVotes || 0,
+          },
+          description: `${`${voter?.firstName || ''} ${voter?.lastName || ''}`.trim() || 'User'} found ${`${reviewAuthor?.firstName || ''} ${reviewAuthor?.lastName || ''}`.trim() || 'a user'}'s review helpful`
+        };
+
+        await broadcastEvent(voteEvent);
+
+        // Delayed dashboard summary update
+        setTimeout(async () => {
+          await broadcastDashboardSummaryUpdate();
+        }, 3000);
+
         res.status(201).json({
           success: true,
           vote,
@@ -1699,8 +1781,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Award points for applying to campaign
       await gamificationService.awardPoints(userId, "APPLICATION_SUBMITTED", campaignId, "campaign_apply");
       
+      // Get campaign and user info for real-time event
+      const campaign = await storage.getCampaign(campaignId);
+      const user = await storage.getUser(userId);
+      const campaignMetrics = await storage.getCampaignMetrics();
+
+      // Broadcast real-time event for campaign application
+      const applicationEvent: RealtimeMetricEvent = {
+        type: 'campaign_applied',
+        timestamp: new Date().toISOString(),
+        data: {
+          campaignId,
+          campaignName: campaign?.name || 'Unknown Campaign',
+          userId: user?.id,
+          userName: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
+          applicationCount: campaignMetrics.totalApplicants || 0,
+        },
+        description: `${`${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'User'} applied to ${campaign?.name || 'a campaign'}`
+      };
+
+      await broadcastEvent(applicationEvent);
+      
       // Broadcast metrics update after campaign application (affects total applicants)
       await broadcastMetricsUpdate();
+
+      // Delayed dashboard summary update
+      setTimeout(async () => {
+        await broadcastDashboardSummaryUpdate();
+      }, 5000);
       
       res.json({
         messageKey: "server.success.appliedToCampaign",
@@ -1906,6 +2014,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error setting photo ACL:", error);
       res.status(500).json({ messageKey: "server.error.internalError", params: {} });
+    }
+  });
+
+  // Test event trigger endpoint for WebSocket validation (development only)
+  app.post('/api/admin/test/trigger-event', isAuthenticated, async (req: any, res) => {
+    try {
+      const { eventType = 'user_joined' } = req.body;
+      
+      console.log('🧪 Triggering test event:', eventType);
+      
+      // Create a test event
+      const testEvent: RealtimeMetricEvent = {
+        type: eventType,
+        timestamp: new Date().toISOString(),
+        userId: `test-${Date.now()}`,
+        userName: 'Test User',
+        description: `Test ${eventType} event triggered manually for WebSocket validation`,
+        data: {
+          source: 'manual_trigger',
+          triggeredBy: req.user?.claims?.sub,
+          testId: `test-${Date.now()}`,
+        }
+      };
+
+      // Broadcast the test event using the imported broadcast function
+      await broadcastEvent(testEvent);
+      
+      console.log('✅ Test event broadcasted successfully');
+      
+      res.json({ 
+        success: true, 
+        message: `Test event '${eventType}' broadcasted to all connected admin clients`,
+        event: testEvent
+      });
+      
+    } catch (error) {
+      console.error('💥 Test event trigger failed:', error);
+      res.status(500).json({ 
+        error: 'Failed to trigger test event',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
     }
   });
 

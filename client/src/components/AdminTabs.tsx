@@ -33,6 +33,9 @@ import {
 } from "@/components/charts";
 import WebSocketStatus from "@/components/WebSocketStatus";
 import { MetricsApiTest } from "@/components/MetricsApiTest";
+import { RealtimeEventFeed } from "@/components/RealtimeEventFeed";
+import { RealtimeMetricsDashboard } from "@/components/RealtimeMetricsDashboard";
+import { WebSocketConnectionTest } from "@/components/WebSocketConnectionTest";
 
 export default function AdminTabs() {
   const { toast } = useToast();
@@ -1386,6 +1389,18 @@ export default function AdminTabs() {
             tabId="metrics-test" 
             label={t('admin.tabs.metricsTest', {}, 'API Test')} 
             isActive={activeTab === "metrics-test"} 
+            onClick={setActiveTab} 
+          />
+          <TabButton 
+            tabId="realtime" 
+            label={t('admin.tabs.realtime', {}, 'Real-time Metrics')} 
+            isActive={activeTab === "realtime"} 
+            onClick={setActiveTab} 
+          />
+          <TabButton 
+            tabId="websocket-test" 
+            label={t('admin.tabs.websocketTest', {}, 'WebSocket Test')} 
+            isActive={activeTab === "websocket-test"} 
             onClick={setActiveTab} 
           />
         </nav>
@@ -3824,6 +3839,45 @@ export default function AdminTabs() {
       {activeTab === "metrics-test" && (
         <div className="space-y-6">
           <MetricsApiTest />
+        </div>
+      )}
+
+      {/* Real-time Metrics Tab */}
+      {activeTab === "realtime" && (
+        <div className="space-y-6" data-testid="tab-content-realtime">
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-bold">Real-time Metrics Dashboard</h2>
+            <Badge variant="outline">
+              Live Data
+            </Badge>
+          </div>
+          
+          {/* Real-time Metrics Cards */}
+          <RealtimeMetricsDashboard />
+          
+          {/* Split Layout for Event Feed and Connection Status */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2">
+              <RealtimeEventFeed />
+            </div>
+            <div className="lg:col-span-1">
+              <WebSocketStatus />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* WebSocket Connection Test Tab */}
+      {activeTab === "websocket-test" && (
+        <div className="space-y-6" data-testid="tab-content-websocket-test">
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-bold">WebSocket Connection Test</h2>
+            <Badge variant="outline">
+              Development Tool
+            </Badge>
+          </div>
+          
+          <WebSocketConnectionTest />
         </div>
       )}
     </div>
