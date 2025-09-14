@@ -268,6 +268,7 @@ export default function CrewDashboard() {
               <Button 
                 variant="outline" 
                 onClick={() => setLocation("/")}
+                className="flex items-center justify-center"
                 data-testid="button-home"
               >
                 <i className="fas fa-home mr-2"></i>
@@ -277,6 +278,7 @@ export default function CrewDashboard() {
                 <Button 
                   variant="ghost" 
                   onClick={() => setLocation("/admin")}
+                  className="flex items-center justify-center"
                   data-testid="button-admin-dashboard"
                 >
                   <i className="fas fa-cog mr-2"></i>
@@ -289,6 +291,7 @@ export default function CrewDashboard() {
                   // Redirect to logout endpoint (it handles the redirect)
                   window.location.href = "/api/logout";
                 }}
+                className="flex items-center justify-center"
                 data-testid="button-logout"
               >
                 <i className="fas fa-sign-out-alt mr-2"></i>
