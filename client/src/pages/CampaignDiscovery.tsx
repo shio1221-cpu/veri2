@@ -314,6 +314,7 @@ export default function CampaignDiscovery() {
               <LanguageToggle />
               {isAuthenticated ? (
                 <>
+                  {/* Hidden per PRD v3.0
                   <Button
                     variant="ghost"
                     onClick={() => setLocation("/community")}
@@ -322,6 +323,7 @@ export default function CampaignDiscovery() {
                     <Users className="h-4 w-4 mr-2" />
                     <span className="hidden sm:inline">{t('nav.community', 'Community')}</span>
                   </Button>
+                  */}
                   <Button
                     variant="ghost"
                     onClick={() => setLocation("/rewards")}
