@@ -31,6 +31,7 @@ import {
   Eye,
   Globe,
   Target,
+  QrCode,
 } from "lucide-react";
 import logoImage from "@assets/11_1757763754936.png";
 import heroImage from "@assets/Artboard 1@2x_1757763465590.png";
@@ -360,6 +361,60 @@ export default function Landing() {
               {t('landing.benefits.learnMore', 'Learn More About Our Platform')}
               <ChevronRight className="h-4 w-4 ml-1" />
             </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* QR Code Section */}
+      <section className="py-12 bg-gradient-to-br from-primary/10 to-secondary/10">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-4">
+              <QrCode className="h-8 w-8 text-primary" data-testid="icon-qr-code" />
+            </div>
+            <h2 className="text-2xl lg:text-3xl font-bold text-foreground mb-3" data-testid="text-qr-title">
+              {t('landing.qrcode.title', 'Join via QR Code')}
+            </h2>
+            <p className="text-lg text-muted-foreground mb-6 max-w-2xl mx-auto" data-testid="text-qr-description">
+              {t('landing.qrcode.desc', 'Scan a QR code from VeriCrew recruiters to instantly join our community of beauty enthusiasts and start testing amazing K-Beauty products!')}
+            </p>
+            
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8">
+              <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                <Camera className="h-4 w-4" />
+                <span>{t('landing.qrcode.step1', 'Scan QR Code')}</span>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground rotate-90 sm:rotate-0" />
+              <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                <Users className="h-4 w-4" />
+                <span>{t('landing.qrcode.step2', 'Quick Onboarding')}</span>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground rotate-90 sm:rotate-0" />
+              <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                <Gift className="h-4 w-4" />
+                <span>{t('landing.qrcode.step3', 'Start Testing')}</span>
+              </div>
+            </div>
+            
+            <div className="bg-card/50 rounded-lg p-6 border border-border/50">
+              <p className="text-sm text-muted-foreground mb-4">
+                {t('landing.qrcode.recruit', 'VeriCrew recruiters are at beauty events, universities, and partner locations. Look for our QR codes to join instantly!')}
+              </p>
+              <div className="flex items-center justify-center space-x-6 text-xs text-muted-foreground">
+                <div className="flex items-center">
+                  <Shield className="h-3 w-3 mr-1" />
+                  <span>{t('landing.qrcode.secure', 'Secure')}</span>
+                </div>
+                <div className="flex items-center">
+                  <Zap className="h-3 w-3 mr-1" />
+                  <span>{t('landing.qrcode.instant', 'Instant')}</span>
+                </div>
+                <div className="flex items-center">
+                  <Globe className="h-3 w-3 mr-1" />
+                  <span>{t('landing.qrcode.global', 'Global')}</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>

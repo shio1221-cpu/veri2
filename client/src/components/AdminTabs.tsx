@@ -8,9 +8,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { User, Product, Review } from "@shared/schema";
+import { QrCode, Download, Copy, Eye, Users, TrendingUp, FileText, BarChart3, Calendar, Filter } from "lucide-react";
+import type { User, Product, Review, QRCodeGeneration } from "@shared/schema";
 
 export default function AdminTabs() {
   const { toast } = useToast();
@@ -19,6 +23,28 @@ export default function AdminTabs() {
   const [filters, setFilters] = useState({ country: "all", skinType: "all" });
   const [selectedProduct, setSelectedProduct] = useState("");
   const [selectedCrewMembers, setSelectedCrewMembers] = useState<string[]>([]);
+  
+  // QR Code state
+  const [qrCodeForm, setQrCodeForm] = useState<QRCodeGeneration>({
+    type: "recruitment",
+    title: "",
+    description: "",
+    data: {},
+    expiresAt: "",
+    maxUses: undefined,
+  });
+  const [showQRCodeDialog, setShowQRCodeDialog] = useState(false);
+  const [generatedQRCode, setGeneratedQRCode] = useState<any>(null);
+  
+  // Reports state - moved here to fix reference error
+  const [reportsFilters, setReportsFilters] = useState({
+    dateFrom: "",
+    dateTo: "",
+    reportType: "campaigns" as 'campaigns' | 'crew' | 'reviews' | 'shipping',
+    campaignId: "",
+    status: "all",
+  });
+  const [downloadingReport, setDownloadingReport] = useState<string | null>(null);
 
   // Fetch data
   const { data: crewMembers = [], isLoading: crewLoading } = useQuery<User[]>({
@@ -38,6 +64,25 @@ export default function AdminTabs() {
   const { data: submissionResults = [], isLoading: resultsLoading } = useQuery<Review[]>({
     queryKey: ["/api/admin/submission-results"],
     retry: false,
+  });
+
+  const { data: qrCodes = [], isLoading: qrCodesLoading, refetch: refetchQRCodes } = useQuery({
+    queryKey: ["/api/admin/qr-codes"],
+    retry: false,
+    enabled: activeTab === "qrcodes",
+  });
+
+  // Reports queries
+  const { data: reportsMetrics, isLoading: metricsLoading } = useQuery({
+    queryKey: ["/api/admin/reports/metrics"],
+    retry: false,
+    enabled: activeTab === "reports",
+  });
+
+  const { data: reportsData = [], isLoading: reportsDataLoading } = useQuery({
+    queryKey: ["/api/admin/reports", reportsFilters.reportType, reportsFilters],
+    retry: false,
+    enabled: activeTab === "reports",
   });
 
   // Mutations
@@ -73,6 +118,76 @@ export default function AdminTabs() {
     },
   });
 
+  // QR Code generation mutation
+  const qrCodeMutation = useMutation({
+    mutationFn: async (data: QRCodeGeneration) => {
+      return await apiRequest("POST", "/api/admin/qr-codes", data);
+    },
+    onSuccess: (result) => {
+      toast({
+        title: t('msg.qrCodeSuccess.title', 'QR Code Created'),
+        description: t('msg.qrCodeSuccess.desc', 'QR code generated successfully!'),
+      });
+      setQrCodeForm({
+        type: "recruitment",
+        title: "",
+        description: "",
+        data: {},
+        expiresAt: "",
+        maxUses: undefined,
+      });
+      refetchQRCodes();
+      setShowQRCodeDialog(true);
+      // Store the generated QR code for display
+      setGeneratedQRCode(result);
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: t('msg.unauthorized.title', 'Unauthorized'),
+          description: t('msg.unauthorized.desc', 'Admin access required.'),
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: t('msg.qrCodeFailed.title', 'Generation Failed'),
+        description: t('msg.qrCodeFailed.desc', 'Failed to generate QR code.'),
+        variant: "destructive",
+      });
+    },
+  });
+
+
+  const handleGenerateQRCode = () => {
+    if (!qrCodeForm.title?.trim()) {
+      toast({
+        title: t('msg.titleRequired.title', 'Title Required'),
+        description: t('msg.titleRequired.desc', 'Please provide a title for the QR code.'),
+        variant: "destructive",
+      });
+      return;
+    }
+    qrCodeMutation.mutate(qrCodeForm);
+  };
+
+  const copyQRCodeUrl = (url: string) => {
+    navigator.clipboard.writeText(url);
+    toast({
+      title: t('msg.copied.title', 'Copied'),
+      description: t('msg.copied.desc', 'QR code URL copied to clipboard.'),
+    });
+  };
+
+  const downloadQRCode = (dataUrl: string, title: string) => {
+    const link = document.createElement('a');
+    link.href = dataUrl;
+    link.download = `qrcode-${title.replace(/\s+/g, '-').toLowerCase()}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const handleCrewMemberSelect = (memberId: string) => {
     setSelectedCrewMembers(prev => 
       prev.includes(memberId) 
@@ -95,6 +210,58 @@ export default function AdminTabs() {
       campaignId: selectedProduct,
       userIds: selectedCrewMembers,
     });
+  };
+
+  // CSV download functionality
+  const downloadCSVReport = async (reportType: 'campaigns' | 'crew' | 'reviews' | 'shipping') => {
+    try {
+      setDownloadingReport(reportType);
+      
+      const queryParams = new URLSearchParams({
+        format: 'csv',
+        ...reportsFilters,
+        reportType,
+      });
+
+      const response = await fetch(`/api/admin/reports/${reportType}?${queryParams}`, {
+        method: 'GET',
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to download report');
+      }
+
+      // Get filename from response headers
+      const contentDisposition = response.headers.get('Content-Disposition');
+      const filename = contentDisposition 
+        ? contentDisposition.split('filename="')[1]?.split('"')[0] 
+        : `vericrew_${reportType}_report_${new Date().toISOString().split('T')[0]}.csv`;
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast({
+        title: t('msg.downloadSuccess.title', 'Download Complete'),
+        description: t('msg.downloadSuccess.desc', `${reportType} report downloaded successfully!`),
+      });
+    } catch (error) {
+      console.error('Error downloading CSV report:', error);
+      toast({
+        title: t('msg.downloadFailed.title', 'Download Failed'),
+        description: t('msg.downloadFailed.desc', 'Failed to download report. Please try again.'),
+        variant: "destructive",
+      });
+    } finally {
+      setDownloadingReport(null);
+    }
   };
 
   const TabButton = ({ tabId, label, isActive, onClick }: any) => (
@@ -138,6 +305,18 @@ export default function AdminTabs() {
             tabId="results" 
             label="Submission Results" 
             isActive={activeTab === "results"} 
+            onClick={setActiveTab} 
+          />
+          <TabButton 
+            tabId="qrcodes" 
+            label="QR Codes" 
+            isActive={activeTab === "qrcodes"} 
+            onClick={setActiveTab} 
+          />
+          <TabButton 
+            tabId="reports" 
+            label="Reports" 
+            isActive={activeTab === "reports"} 
             onClick={setActiveTab} 
           />
         </nav>
@@ -540,6 +719,516 @@ export default function AdminTabs() {
             )}
           </div>
         </Card>
+      )}
+
+      {/* QR Codes Tab */}
+      {activeTab === "qrcodes" && (
+        <div className="space-y-6">
+          {/* QR Code Generation Form */}
+          <Card>
+            <div className="p-6 border-b border-border">
+              <h2 className="text-xl font-semibold text-foreground mb-1" data-testid="text-qr-generation-title">
+                Generate QR Code
+              </h2>
+              <p className="text-muted-foreground">Create QR codes for crew recruitment</p>
+            </div>
+            <div className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="qr-title" data-testid="label-qr-title">Title *</Label>
+                    <Input
+                      id="qr-title"
+                      value={qrCodeForm.title}
+                      onChange={(e) => setQrCodeForm(prev => ({ ...prev, title: e.target.value }))}
+                      placeholder="e.g., Crew Recruitment QR"
+                      data-testid="input-qr-title"
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="qr-description" data-testid="label-qr-description">Description</Label>
+                    <Textarea
+                      id="qr-description"
+                      value={qrCodeForm.description}
+                      onChange={(e) => setQrCodeForm(prev => ({ ...prev, description: e.target.value }))}
+                      placeholder="Optional description for this QR code"
+                      rows={3}
+                      data-testid="input-qr-description"
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="qr-type" data-testid="label-qr-type">Type</Label>
+                    <Select 
+                      value={qrCodeForm.type} 
+                      onValueChange={(value: "recruitment" | "campaign") => 
+                        setQrCodeForm(prev => ({ ...prev, type: value }))
+                      }
+                    >
+                      <SelectTrigger data-testid="select-qr-type">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="recruitment">Recruitment</SelectItem>
+                        <SelectItem value="campaign">Campaign</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="qr-max-uses" data-testid="label-qr-max-uses">Max Uses (Optional)</Label>
+                    <Input
+                      id="qr-max-uses"
+                      type="number"
+                      value={qrCodeForm.maxUses || ""}
+                      onChange={(e) => setQrCodeForm(prev => ({ 
+                        ...prev, 
+                        maxUses: e.target.value ? parseInt(e.target.value) : undefined 
+                      }))}
+                      placeholder="Leave empty for unlimited"
+                      data-testid="input-qr-max-uses"
+                    />
+                  </div>
+                </div>
+                
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="qr-expires" data-testid="label-qr-expires">Expires At (Optional)</Label>
+                    <Input
+                      id="qr-expires"
+                      type="datetime-local"
+                      value={qrCodeForm.expiresAt}
+                      onChange={(e) => setQrCodeForm(prev => ({ ...prev, expiresAt: e.target.value }))}
+                      data-testid="input-qr-expires"
+                    />
+                  </div>
+                  
+                  <div className="pt-6">
+                    <Button
+                      onClick={handleGenerateQRCode}
+                      disabled={qrCodeMutation.isPending || !qrCodeForm.title?.trim()}
+                      className="w-full"
+                      data-testid="button-generate-qr"
+                    >
+                      {qrCodeMutation.isPending ? (
+                        <>
+                          <i className="fas fa-spinner fa-spin mr-2"></i>
+                          Generating...
+                        </>
+                      ) : (
+                        <>
+                          <QrCode className="mr-2 h-4 w-4" />
+                          Generate QR Code
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          {/* Existing QR Codes List */}
+          <Card>
+            <div className="p-6 border-b border-border">
+              <h2 className="text-xl font-semibold text-foreground mb-1" data-testid="text-qr-list-title">
+                Existing QR Codes
+              </h2>
+              <p className="text-muted-foreground">Manage and track QR code usage</p>
+            </div>
+            <div className="p-6">
+              {qrCodesLoading ? (
+                <div className="space-y-4">
+                  {[1, 2, 3].map((i) => (
+                    <Card key={i} className="p-4">
+                      <div className="flex items-center justify-between">
+                        <div className="space-y-2">
+                          <Skeleton className="h-4 w-32" />
+                          <Skeleton className="h-3 w-48" />
+                        </div>
+                        <Skeleton className="h-8 w-24" />
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              ) : qrCodes && qrCodes.length > 0 ? (
+                <div className="space-y-4">
+                  {qrCodes.map((qrCode: any) => (
+                    <Card key={qrCode.id} className="p-4" data-testid={`qr-card-${qrCode.id}`}>
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center space-x-3 mb-2">
+                            <h3 className="font-semibold text-foreground" data-testid={`qr-title-${qrCode.id}`}>
+                              {qrCode.title}
+                            </h3>
+                            <Badge 
+                              variant={qrCode.isActive ? "default" : "secondary"}
+                              data-testid={`qr-status-${qrCode.id}`}
+                            >
+                              {qrCode.isActive ? "Active" : "Inactive"}
+                            </Badge>
+                            <Badge variant="outline" data-testid={`qr-type-${qrCode.id}`}>
+                              {qrCode.type}
+                            </Badge>
+                          </div>
+                          
+                          {qrCode.description && (
+                            <p className="text-sm text-muted-foreground mb-2" data-testid={`qr-description-${qrCode.id}`}>
+                              {qrCode.description}
+                            </p>
+                          )}
+                          
+                          <div className="flex items-center space-x-4 text-sm text-muted-foreground">
+                            <div className="flex items-center" data-testid={`qr-usage-${qrCode.id}`}>
+                              <Eye className="h-4 w-4 mr-1" />
+                              {qrCode.usageCount || 0} scans
+                            </div>
+                            <div className="flex items-center" data-testid={`qr-registrations-${qrCode.id}`}>
+                              <Users className="h-4 w-4 mr-1" />
+                              {qrCode.registrationCount || 0} registered
+                            </div>
+                            <div data-testid={`qr-created-${qrCode.id}`}>
+                              Created {new Date(qrCode.createdAt).toLocaleDateString()}
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center space-x-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => copyQRCodeUrl(`${window.location.origin}/qr/${qrCode.code}`)}
+                            data-testid={`button-copy-${qrCode.id}`}
+                          >
+                            <Copy className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => window.open(`/qr/${qrCode.code}`, '_blank')}
+                            data-testid={`button-view-${qrCode.id}`}
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8" data-testid="text-no-qr-codes">
+                  <QrCode className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <p className="text-muted-foreground">No QR codes generated yet</p>
+                </div>
+              )}
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* QR Code Display Dialog */}
+      <Dialog open={showQRCodeDialog} onOpenChange={setShowQRCodeDialog}>
+        <DialogContent className="max-w-md" data-testid="dialog-qr-display">
+          <DialogHeader>
+            <DialogTitle data-testid="text-qr-dialog-title">QR Code Generated</DialogTitle>
+            <DialogDescription data-testid="text-qr-dialog-description">
+              Your QR code has been generated successfully. You can download or copy the link.
+            </DialogDescription>
+          </DialogHeader>
+          
+          {generatedQRCode && (
+            <div className="space-y-4">
+              <div className="text-center">
+                <img 
+                  src={generatedQRCode.qrCodeDataUrl} 
+                  alt="Generated QR Code" 
+                  className="mx-auto border rounded-lg"
+                  data-testid="img-generated-qr"
+                />
+              </div>
+              
+              <div className="text-sm text-muted-foreground text-center" data-testid="text-qr-url">
+                {generatedQRCode.qrCodeUrl}
+              </div>
+              
+              <div className="flex space-x-2">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => copyQRCodeUrl(generatedQRCode.qrCodeUrl)}
+                  data-testid="button-copy-qr-url"
+                >
+                  <Copy className="h-4 w-4 mr-2" />
+                  Copy URL
+                </Button>
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => downloadQRCode(generatedQRCode.qrCodeDataUrl, generatedQRCode.qrCode.title)}
+                  data-testid="button-download-qr"
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  Download
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+      
+      {/* Reports Tab */}
+      {activeTab === "reports" && (
+        <div className="space-y-6">
+          {/* Analytics Overview Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {metricsLoading ? (
+              Array.from({ length: 4 }).map((_, i) => (
+                <Card key={i}>
+                  <CardContent className="p-6">
+                    <Skeleton className="h-4 w-16 mb-2" />
+                    <Skeleton className="h-8 w-12 mb-1" />
+                    <Skeleton className="h-3 w-20" />
+                  </CardContent>
+                </Card>
+              ))
+            ) : (
+              <>
+                <Card>
+                  <CardContent className="p-6">
+                    <div className="flex items-center">
+                      <div>
+                        <p className="text-sm font-medium text-muted-foreground" data-testid="text-total-campaigns">
+                          Total Campaigns
+                        </p>
+                        <div className="text-2xl font-bold" data-testid="text-campaigns-count">
+                          {reportsMetrics?.totalCampaigns || 0}
+                        </div>
+                        <p className="text-xs text-green-600" data-testid="text-active-campaigns">
+                          {reportsMetrics?.activeCampaigns || 0} active
+                        </p>
+                      </div>
+                      <TrendingUp className="h-4 w-4 ml-auto text-primary" />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardContent className="p-6">
+                    <div className="flex items-center">
+                      <div>
+                        <p className="text-sm font-medium text-muted-foreground" data-testid="text-total-crew">
+                          Total Crew Members
+                        </p>
+                        <div className="text-2xl font-bold" data-testid="text-crew-count">
+                          {reportsMetrics?.totalCrewMembers || 0}
+                        </div>
+                        <p className="text-xs text-green-600" data-testid="text-active-crew">
+                          {reportsMetrics?.activeCrewMembers || 0} active
+                        </p>
+                      </div>
+                      <Users className="h-4 w-4 ml-auto text-primary" />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardContent className="p-6">
+                    <div className="flex items-center">
+                      <div>
+                        <p className="text-sm font-medium text-muted-foreground" data-testid="text-total-reviews">
+                          Total Reviews
+                        </p>
+                        <div className="text-2xl font-bold" data-testid="text-reviews-count">
+                          {reportsMetrics?.totalReviews || 0}
+                        </div>
+                        <p className="text-xs text-blue-600" data-testid="text-avg-rating">
+                          ⭐ {reportsMetrics?.avgRating || 0} avg rating
+                        </p>
+                      </div>
+                      <FileText className="h-4 w-4 ml-auto text-primary" />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardContent className="p-6">
+                    <div className="flex items-center">
+                      <div>
+                        <p className="text-sm font-medium text-muted-foreground" data-testid="text-completion-rate">
+                          Completion Rate
+                        </p>
+                        <div className="text-2xl font-bold" data-testid="text-completion-percentage">
+                          {reportsMetrics?.completionRate || 0}%
+                        </div>
+                        <p className="text-xs text-orange-600" data-testid="text-pending-shipments">
+                          {reportsMetrics?.pendingShipments || 0} pending shipments
+                        </p>
+                      </div>
+                      <BarChart3 className="h-4 w-4 ml-auto text-primary" />
+                    </div>
+                  </CardContent>
+                </Card>
+              </>
+            )}
+          </div>
+
+          {/* Filtering Controls */}
+          <Card>
+            <div className="p-6 border-b border-border">
+              <h3 className="text-lg font-semibold flex items-center" data-testid="text-filters-title">
+                <Filter className="h-5 w-5 mr-2" />
+                Report Filters
+              </h3>
+            </div>
+            <CardContent className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="report-type">Report Type</Label>
+                  <Select 
+                    value={reportsFilters.reportType} 
+                    onValueChange={(value: any) => setReportsFilters(prev => ({ ...prev, reportType: value }))}
+                  >
+                    <SelectTrigger data-testid="select-report-type">
+                      <SelectValue placeholder="Select report type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="campaigns">Campaign Summary</SelectItem>
+                      <SelectItem value="crew">Crew Performance</SelectItem>
+                      <SelectItem value="reviews">Review & UGC Data</SelectItem>
+                      <SelectItem value="shipping">Shipping & Logistics</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="date-from">From Date</Label>
+                  <Input
+                    id="date-from"
+                    type="date"
+                    value={reportsFilters.dateFrom}
+                    onChange={(e) => setReportsFilters(prev => ({ ...prev, dateFrom: e.target.value }))}
+                    data-testid="input-date-from"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="date-to">To Date</Label>
+                  <Input
+                    id="date-to"
+                    type="date"
+                    value={reportsFilters.dateTo}
+                    onChange={(e) => setReportsFilters(prev => ({ ...prev, dateTo: e.target.value }))}
+                    data-testid="input-date-to"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="status">Status Filter</Label>
+                  <Select 
+                    value={reportsFilters.status} 
+                    onValueChange={(value) => setReportsFilters(prev => ({ ...prev, status: value }))}
+                  >
+                    <SelectTrigger data-testid="select-status">
+                      <SelectValue placeholder="All statuses" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Statuses</SelectItem>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="completed">Completed</SelectItem>
+                      <SelectItem value="pending">Pending</SelectItem>
+                      <SelectItem value="invited">Invited</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Report Data and Download Section */}
+          <Card>
+            <div className="p-6 border-b border-border">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h3 className="text-lg font-semibold" data-testid="text-report-data-title">
+                    {reportsFilters.reportType.charAt(0).toUpperCase() + reportsFilters.reportType.slice(1)} Report
+                  </h3>
+                  <p className="text-sm text-muted-foreground mt-1" data-testid="text-report-description">
+                    {reportsDataLoading ? 'Loading...' : `${reportsData.length} records found`}
+                  </p>
+                </div>
+                <div className="flex space-x-2">
+                  <Button
+                    onClick={() => downloadCSVReport(reportsFilters.reportType)}
+                    disabled={downloadingReport === reportsFilters.reportType || reportsDataLoading}
+                    data-testid="button-download-csv"
+                  >
+                    <Download className="h-4 w-4 mr-2" />
+                    {downloadingReport === reportsFilters.reportType ? 'Downloading...' : 'Download CSV'}
+                  </Button>
+                </div>
+              </div>
+            </div>
+            <CardContent className="p-6">
+              {reportsDataLoading ? (
+                <div className="space-y-3">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <div key={i} className="flex space-x-4">
+                      <Skeleton className="h-4 flex-1" />
+                      <Skeleton className="h-4 flex-1" />
+                      <Skeleton className="h-4 flex-1" />
+                      <Skeleton className="h-4 flex-1" />
+                    </div>
+                  ))}
+                </div>
+              ) : reportsData.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-border">
+                        {Object.keys(reportsData[0]).slice(0, 6).map((header) => (
+                          <th key={header} className="text-left py-2 px-3 font-medium text-sm text-muted-foreground">
+                            {header.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {reportsData.slice(0, 10).map((row, index) => (
+                        <tr key={index} className="border-b border-border/50" data-testid={`row-report-${index}`}>
+                          {Object.entries(row).slice(0, 6).map(([key, value], cellIndex) => (
+                            <td key={cellIndex} className="py-2 px-3 text-sm" data-testid={`cell-${key}-${index}`}>
+                              {value === null || value === undefined ? '-' : 
+                               Array.isArray(value) ? value.join(', ') :
+                               typeof value === 'object' ? JSON.stringify(value) :
+                               value instanceof Date ? value.toLocaleDateString() :
+                               String(value).length > 50 ? String(value).substring(0, 50) + '...' :
+                               String(value)
+                              }
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {reportsData.length > 10 && (
+                    <div className="mt-4 text-sm text-muted-foreground text-center">
+                      Showing first 10 records. Download CSV to see all {reportsData.length} records.
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <h4 className="text-lg font-medium mb-2" data-testid="text-no-data">No Data Found</h4>
+                  <p className="text-muted-foreground" data-testid="text-no-data-description">
+                    No records match the current filters. Try adjusting your filter criteria.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   );

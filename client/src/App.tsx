@@ -9,6 +9,7 @@ import NotFound from "@/pages/not-found";
 import Landing from "@/pages/Landing";
 import About from "@/pages/About";
 import Onboarding from "@/pages/Onboarding";
+import QRCodeOnboarding from "@/pages/QRCodeOnboarding";
 import AdminDashboard from "@/pages/AdminDashboard";
 import CampaignDashboard from "@/pages/CampaignDashboard";
 import CrewDashboard from "@/pages/CrewDashboard";
@@ -34,6 +35,7 @@ function Router() {
       <Route path="/about" component={About} />
       <Route path="/discover" component={CampaignDiscovery} />
       <Route path="/campaigns/:id" component={CampaignDetail} />
+      <Route path="/qr/:code" component={QRCodeOnboarding} />
       
       {!isAuthenticated ? (
         <>

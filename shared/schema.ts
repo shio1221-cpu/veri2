@@ -695,6 +695,35 @@ export const tierRewards = pgTable("tier_rewards", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// QR Codes table for crew recruitment and tracking
+export const qrCodes = pgTable("qr_codes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  code: varchar("code").notNull().unique(), // unique QR code identifier
+  type: varchar("type").notNull().default("recruitment"), // recruitment, campaign, etc.
+  title: varchar("title"), // optional title for the QR code
+  description: text("description"), // optional description
+  data: jsonb("data"), // additional data stored as JSONB (campaigns, regions, etc.)
+  createdBy: varchar("created_by").notNull().references(() => users.id), // admin who created it
+  isActive: boolean("is_active").default(true), // whether QR code is still valid
+  expiresAt: timestamp("expires_at"), // optional expiration timestamp
+  maxUses: integer("max_uses"), // optional maximum number of uses (null = unlimited)
+  currentUses: integer("current_uses").default(0), // current usage count
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// QR Code Usage Tracking table for analytics
+export const qrCodeUsage = pgTable("qr_code_usage", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  qrCodeId: varchar("qr_code_id").notNull().references(() => qrCodes.id),
+  userId: varchar("user_id").references(() => users.id), // null if not registered yet
+  ipAddress: varchar("ip_address"), // for tracking before registration
+  userAgent: text("user_agent"), // browser info
+  scannedAt: timestamp("scanned_at").defaultNow(),
+  registrationCompleted: boolean("registration_completed").default(false),
+  registrationCompletedAt: timestamp("registration_completed_at"),
+});
+
 // Gamification Relations
 export const userPointsRelations = relations(userPoints, ({ one, many }) => ({
   user: one(users, {
@@ -726,6 +755,26 @@ export const userAchievementsRelations = relations(userAchievements, ({ one }) =
   }),
 }));
 
+// QR Code Relations
+export const qrCodesRelations = relations(qrCodes, ({ one, many }) => ({
+  createdBy: one(users, {
+    fields: [qrCodes.createdBy],
+    references: [users.id],
+  }),
+  usage: many(qrCodeUsage),
+}));
+
+export const qrCodeUsageRelations = relations(qrCodeUsage, ({ one }) => ({
+  qrCode: one(qrCodes, {
+    fields: [qrCodeUsage.qrCodeId],
+    references: [qrCodes.id],
+  }),
+  user: one(users, {
+    fields: [qrCodeUsage.userId],
+    references: [users.id],
+  }),
+}));
+
 // Gamification insert schemas
 export const insertUserPointsSchema = createInsertSchema(userPoints).omit({
   id: true,
@@ -748,6 +797,35 @@ export const insertUserAchievementSchema = createInsertSchema(userAchievements).
   earnedAt: true,
 });
 
+// QR Code insert schemas
+export const insertQRCodeSchema = createInsertSchema(qrCodes).omit({
+  id: true,
+  currentUses: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertQRCodeUsageSchema = createInsertSchema(qrCodeUsage).omit({
+  id: true,
+  scannedAt: true,
+  registrationCompleted: true,
+  registrationCompletedAt: true,
+});
+
+// QR Code validation schemas
+export const qrCodeValidationSchema = z.object({
+  code: z.string().min(1, "QR code is required"),
+});
+
+export const qrCodeGenerationSchema = z.object({
+  type: z.enum(["recruitment", "campaign"]).default("recruitment"),
+  title: z.string().optional(),
+  description: z.string().optional(),
+  data: z.record(z.any()).optional(), // flexible data storage
+  expiresAt: z.string().datetime().optional(),
+  maxUses: z.number().positive().optional(),
+});
+
 // Gamification types
 export type UserPoints = typeof userPoints.$inferSelect;
 export type PointTransaction = typeof pointTransactions.$inferSelect;
@@ -758,3 +836,11 @@ export type InsertUserPoints = z.infer<typeof insertUserPointsSchema>;
 export type InsertPointTransaction = z.infer<typeof insertPointTransactionSchema>;
 export type InsertAchievement = z.infer<typeof insertAchievementSchema>;
 export type InsertUserAchievement = z.infer<typeof insertUserAchievementSchema>;
+
+// QR Code types
+export type QRCode = typeof qrCodes.$inferSelect;
+export type QRCodeUsage = typeof qrCodeUsage.$inferSelect;
+export type InsertQRCode = z.infer<typeof insertQRCodeSchema>;
+export type InsertQRCodeUsage = z.infer<typeof insertQRCodeUsageSchema>;
+export type QRCodeGeneration = z.infer<typeof qrCodeGenerationSchema>;
+export type QRCodeValidation = z.infer<typeof qrCodeValidationSchema>;

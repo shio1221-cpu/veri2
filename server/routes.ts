@@ -17,13 +17,68 @@ import {
   campaignDTOSchema,
   campaignAssignmentDTOSchema,
   userCampaignAssignmentDTOSchema,
+  qrCodeGenerationSchema,
+  qrCodeValidationSchema,
   type CampaignListResponse,
   type CampaignDTO,
   type CampaignAssignmentDTO,
   type UserCampaignAssignmentDTO,
+  type QRCodeGeneration,
+  type QRCodeValidation,
 } from "@shared/schema";
+import QRCode from 'qrcode';
 import { gamificationService } from "./gamificationService";
 import { z } from "zod";
+
+// CSV conversion helper function
+function convertToCSV(data: any[], type: string): string {
+  if (!data || data.length === 0) {
+    return '';
+  }
+
+  // Get headers from the first data object
+  const headers = Object.keys(data[0]);
+  const csvHeaders = headers.join(',');
+
+  // Convert data to CSV rows
+  const csvRows = data.map(item => {
+    return headers.map(header => {
+      let value = item[header];
+      
+      // Handle null/undefined values
+      if (value === null || value === undefined) {
+        value = '';
+      }
+      
+      // Handle arrays (convert to semicolon-separated string)
+      if (Array.isArray(value)) {
+        value = value.join('; ');
+      }
+      
+      // Handle objects (convert to JSON string)
+      if (typeof value === 'object' && value !== null) {
+        value = JSON.stringify(value);
+      }
+      
+      // Convert dates to readable format
+      if (value instanceof Date) {
+        value = value.toISOString().split('T')[0];
+      }
+      
+      // Handle string values - escape quotes and wrap in quotes if contains comma/newline
+      if (typeof value === 'string') {
+        value = value.replace(/"/g, '""'); // Escape quotes
+        if (value.includes(',') || value.includes('\n') || value.includes('"')) {
+          value = `"${value}"`; // Wrap in quotes
+        }
+      }
+      
+      return value;
+    }).join(',');
+  });
+
+  return [csvHeaders, ...csvRows].join('\n');
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -233,6 +288,187 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching admin campaigns:", error);
       res.status(500).json({ message: "Failed to fetch campaigns" });
+    }
+  });
+
+  // QR Code routes
+  app.post('/api/admin/qr-codes', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user?.isAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const qrData = qrCodeGenerationSchema.parse(req.body);
+      
+      // Generate unique QR code
+      const code = `vc-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
+      
+      // Create QR code record
+      const qrCode = await storage.createQRCode({
+        code,
+        type: qrData.type,
+        title: qrData.title,
+        description: qrData.description,
+        data: qrData.data || {},
+        createdBy: user.id,
+        expiresAt: qrData.expiresAt ? new Date(qrData.expiresAt) : null,
+        maxUses: qrData.maxUses || null,
+      });
+
+      // Generate QR code image as data URL
+      const qrCodeUrl = `${req.protocol}://${req.get('host')}/qr/${code}`;
+      const qrCodeDataUrl = await QRCode.toDataURL(qrCodeUrl);
+
+      res.json({ 
+        qrCode, 
+        qrCodeUrl,
+        qrCodeDataUrl 
+      });
+    } catch (error) {
+      console.error("Error creating QR code:", error);
+      res.status(400).json({ message: "Failed to create QR code" });
+    }
+  });
+
+  app.get('/api/admin/qr-codes', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user?.isAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const qrCodes = await storage.getQRCodes();
+      
+      // Add usage statistics for each QR code
+      const qrCodesWithUsage = await Promise.all(
+        qrCodes.map(async (qrCode) => {
+          const usage = await storage.getQRCodeUsage(qrCode.id);
+          return {
+            ...qrCode,
+            usageCount: usage.length,
+            registrationCount: usage.filter(u => u.registrationCompleted).length,
+          };
+        })
+      );
+
+      res.json(qrCodesWithUsage);
+    } catch (error) {
+      console.error("Error fetching QR codes:", error);
+      res.status(500).json({ message: "Failed to fetch QR codes" });
+    }
+  });
+
+  app.post('/api/qr-codes/validate', async (req, res) => {
+    try {
+      const { code } = qrCodeValidationSchema.parse(req.body);
+      
+      const validation = await storage.validateQRCode(code);
+      res.json(validation);
+    } catch (error) {
+      console.error("Error validating QR code:", error);
+      res.status(400).json({ message: "Failed to validate QR code" });
+    }
+  });
+
+  // Reports API endpoints
+  app.get('/api/admin/reports/metrics', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user?.isAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const metrics = await storage.getReportsMetrics();
+      res.json(metrics);
+    } catch (error) {
+      console.error("Error fetching reports metrics:", error);
+      res.status(500).json({ message: "Failed to fetch reports metrics" });
+    }
+  });
+
+  app.get('/api/admin/reports/:type', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user?.isAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { type } = req.params;
+      const { format, ...filters } = req.query;
+
+      if (!['campaigns', 'crew', 'reviews', 'shipping'].includes(type)) {
+        return res.status(400).json({ message: "Invalid report type" });
+      }
+
+      const data = await storage.getReportsData(type as any, filters);
+
+      if (format === 'csv') {
+        // Convert data to CSV format
+        const csv = convertToCSV(data, type);
+        const timestamp = new Date().toISOString().split('T')[0];
+        const filename = `vericrew_${type}_report_${timestamp}.csv`;
+        
+        res.setHeader('Content-Type', 'text/csv');
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+        res.send(csv);
+      } else {
+        res.json(data);
+      }
+    } catch (error) {
+      console.error(`Error fetching ${req.params.type} report:`, error);
+      res.status(500).json({ message: "Failed to fetch report data" });
+    }
+  });
+
+  app.post('/api/qr-codes/track', async (req, res) => {
+    try {
+      const { qrCodeId, ipAddress, userAgent } = req.body;
+      
+      if (!qrCodeId) {
+        return res.status(400).json({ message: "QR code ID is required" });
+      }
+
+      const usage = await storage.createQRCodeUsage({
+        qrCodeId,
+        ipAddress: ipAddress || req.ip,
+        userAgent: userAgent || req.get('User-Agent'),
+      });
+
+      // Update QR code usage count
+      await storage.updateQRCodeUsage(qrCodeId);
+
+      res.json(usage);
+    } catch (error) {
+      console.error("Error tracking QR code usage:", error);
+      res.status(400).json({ message: "Failed to track QR code usage" });
+    }
+  });
+
+  app.get('/api/qr-codes/:code', async (req, res) => {
+    try {
+      const { code } = req.params;
+      
+      const qrCode = await storage.getQRCodeByCode(code);
+      
+      if (!qrCode) {
+        return res.status(404).json({ message: "QR code not found" });
+      }
+
+      // Return only public information
+      res.json({
+        id: qrCode.id,
+        code: qrCode.code,
+        type: qrCode.type,
+        title: qrCode.title,
+        description: qrCode.description,
+        data: qrCode.data,
+        isActive: qrCode.isActive,
+        expiresAt: qrCode.expiresAt,
+      });
+    } catch (error) {
+      console.error("Error fetching QR code:", error);
+      res.status(500).json({ message: "Failed to fetch QR code" });
     }
   });
 

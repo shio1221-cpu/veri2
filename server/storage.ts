@@ -9,6 +9,8 @@ import {
   communityComments,
   communityPostLikes,
   communityCommentLikes,
+  qrCodes,
+  qrCodeUsage,
   type User,
   type UpsertUser,
   type Brand,
@@ -25,6 +27,10 @@ import {
   type InsertCommunityPost,
   type InsertCommunityComment,
   type CampaignFilters,
+  type QRCode,
+  type QRCodeUsage,
+  type InsertQRCode,
+  type InsertQRCodeUsage,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, sql, desc, gte, lte, like, inArray } from "drizzle-orm";
@@ -90,6 +96,39 @@ export interface IStorage {
   toggleCommunityCommentLike(commentId: string, userId: string): Promise<{ liked: boolean; likesCount: number }>;
   getCommunityPostOwner(postId: string): Promise<string | undefined>;
   getCommunityCommentOwner(commentId: string): Promise<string | undefined>;
+
+  // QR Code operations
+  createQRCode(qrCode: InsertQRCode): Promise<QRCode>;
+  getQRCodes(): Promise<QRCode[]>;
+  getQRCodeByCode(code: string): Promise<QRCode | undefined>;
+  getQRCode(id: string): Promise<QRCode | undefined>;
+  updateQRCodeUsage(qrCodeId: string, increment?: number): Promise<QRCode>;
+  deactivateQRCode(id: string): Promise<QRCode>;
+  
+  // QR Code usage tracking
+  createQRCodeUsage(usage: InsertQRCodeUsage): Promise<QRCodeUsage>;
+  getQRCodeUsage(qrCodeId: string): Promise<QRCodeUsage[]>;
+  markQRCodeUsageAsRegistered(usageId: string, userId: string): Promise<QRCodeUsage>;
+  
+  // QR Code validation
+  validateQRCode(code: string): Promise<{ valid: boolean; qrCode?: QRCode; reason?: string }>;
+  
+  // Reports operations
+  getReportsData(type: 'campaigns' | 'crew' | 'reviews' | 'shipping', filters?: any): Promise<any[]>;
+  getCampaignReportsData(filters?: { dateFrom?: string; dateTo?: string; campaignId?: string; status?: string }): Promise<any[]>;
+  getCrewReportsData(filters?: { dateFrom?: string; dateTo?: string; country?: string; skinType?: string }): Promise<any[]>;
+  getReviewsReportsData(filters?: { dateFrom?: string; dateTo?: string; campaignId?: string; productId?: string }): Promise<any[]>;
+  getShippingReportsData(filters?: { dateFrom?: string; dateTo?: string; status?: string; country?: string }): Promise<any[]>;
+  getReportsMetrics(): Promise<{
+    totalCampaigns: number;
+    activeCampaigns: number;
+    totalCrewMembers: number;
+    activeCrewMembers: number;
+    totalReviews: number;
+    avgRating: number;
+    completionRate: number;
+    pendingShipments: number;
+  }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -723,6 +762,345 @@ export class DatabaseStorage implements IStorage {
       total: result.length, // In a real implementation, you'd want a separate count query
       limit: filters?.limit || 50,
       offset: filters?.offset || 0,
+    };
+  }
+
+  // QR Code operations
+  async createQRCode(qrCodeData: InsertQRCode): Promise<QRCode> {
+    const [qrCode] = await db.insert(qrCodes).values(qrCodeData).returning();
+    return qrCode;
+  }
+
+  async getQRCodes(): Promise<QRCode[]> {
+    return await db.select().from(qrCodes).orderBy(desc(qrCodes.createdAt));
+  }
+
+  async getQRCodeByCode(code: string): Promise<QRCode | undefined> {
+    const [qrCode] = await db.select().from(qrCodes).where(eq(qrCodes.code, code));
+    return qrCode;
+  }
+
+  async getQRCode(id: string): Promise<QRCode | undefined> {
+    const [qrCode] = await db.select().from(qrCodes).where(eq(qrCodes.id, id));
+    return qrCode;
+  }
+
+  async updateQRCodeUsage(qrCodeId: string, increment: number = 1): Promise<QRCode> {
+    const [qrCode] = await db
+      .update(qrCodes)
+      .set({
+        currentUses: sql`${qrCodes.currentUses} + ${increment}`,
+        updatedAt: new Date(),
+      })
+      .where(eq(qrCodes.id, qrCodeId))
+      .returning();
+    return qrCode;
+  }
+
+  async deactivateQRCode(id: string): Promise<QRCode> {
+    const [qrCode] = await db
+      .update(qrCodes)
+      .set({ isActive: false, updatedAt: new Date() })
+      .where(eq(qrCodes.id, id))
+      .returning();
+    return qrCode;
+  }
+
+  // QR Code usage tracking
+  async createQRCodeUsage(usageData: InsertQRCodeUsage): Promise<QRCodeUsage> {
+    const [usage] = await db.insert(qrCodeUsage).values(usageData).returning();
+    return usage;
+  }
+
+  async getQRCodeUsage(qrCodeId: string): Promise<QRCodeUsage[]> {
+    return await db
+      .select()
+      .from(qrCodeUsage)
+      .where(eq(qrCodeUsage.qrCodeId, qrCodeId))
+      .orderBy(desc(qrCodeUsage.scannedAt));
+  }
+
+  async markQRCodeUsageAsRegistered(usageId: string, userId: string): Promise<QRCodeUsage> {
+    const [usage] = await db
+      .update(qrCodeUsage)
+      .set({
+        userId,
+        registrationCompleted: true,
+        registrationCompletedAt: new Date(),
+      })
+      .where(eq(qrCodeUsage.id, usageId))
+      .returning();
+    return usage;
+  }
+
+  // QR Code validation
+  async validateQRCode(code: string): Promise<{ valid: boolean; qrCode?: QRCode; reason?: string }> {
+    const qrCode = await this.getQRCodeByCode(code);
+    
+    if (!qrCode) {
+      return { valid: false, reason: "QR code not found" };
+    }
+
+    if (!qrCode.isActive) {
+      return { valid: false, qrCode, reason: "QR code is deactivated" };
+    }
+
+    if (qrCode.expiresAt && new Date() > qrCode.expiresAt) {
+      return { valid: false, qrCode, reason: "QR code has expired" };
+    }
+
+    if (qrCode.maxUses && qrCode.currentUses >= qrCode.maxUses) {
+      return { valid: false, qrCode, reason: "QR code usage limit exceeded" };
+    }
+
+    return { valid: true, qrCode };
+  }
+
+  // Reports operations
+  async getReportsData(type: 'campaigns' | 'crew' | 'reviews' | 'shipping', filters?: any): Promise<any[]> {
+    switch (type) {
+      case 'campaigns':
+        return await this.getCampaignReportsData(filters);
+      case 'crew':
+        return await this.getCrewReportsData(filters);
+      case 'reviews':
+        return await this.getReviewsReportsData(filters);
+      case 'shipping':
+        return await this.getShippingReportsData(filters);
+      default:
+        return [];
+    }
+  }
+
+  async getCampaignReportsData(filters?: { dateFrom?: string; dateTo?: string; campaignId?: string; status?: string }): Promise<any[]> {
+    let query = db
+      .select({
+        campaignId: campaigns.id,
+        campaignName: campaigns.name,
+        campaignDescription: campaigns.description,
+        brandName: brands.name,
+        productName: products.name,
+        status: campaigns.status,
+        slotsTotal: campaigns.slotsTotal,
+        slotsRemaining: campaigns.slotsRemaining,
+        region: campaigns.region,
+        applicationStart: campaigns.applicationStart,
+        applicationEnd: campaigns.applicationEnd,
+        testingPeriodDays: campaigns.testingPeriodDays,
+        createdAt: campaigns.createdAt,
+        totalAssignments: sql<number>`count(${campaignAssignments.id})`,
+        completedAssignments: sql<number>`count(case when ${campaignAssignments.status} = 'completed' then 1 end)`,
+        acceptedAssignments: sql<number>`count(case when ${campaignAssignments.status} = 'accepted' then 1 end)`,
+        avgReviewRating: sql<number>`avg(${reviews.rating})`,
+      })
+      .from(campaigns)
+      .leftJoin(brands, eq(campaigns.brandId, brands.id))
+      .leftJoin(products, eq(campaigns.productId, products.id))
+      .leftJoin(campaignAssignments, eq(campaigns.id, campaignAssignments.campaignId))
+      .leftJoin(reviews, eq(campaignAssignments.id, reviews.assignmentId))
+      .groupBy(campaigns.id, brands.name, products.name);
+
+    if (filters?.dateFrom) {
+      query = query.where(and(query.where(), gte(campaigns.createdAt, new Date(filters.dateFrom))));
+    }
+    if (filters?.dateTo) {
+      query = query.where(and(query.where(), lte(campaigns.createdAt, new Date(filters.dateTo))));
+    }
+    if (filters?.campaignId) {
+      query = query.where(and(query.where(), eq(campaigns.id, filters.campaignId)));
+    }
+    if (filters?.status) {
+      query = query.where(and(query.where(), eq(campaigns.status, filters.status)));
+    }
+
+    return await query;
+  }
+
+  async getCrewReportsData(filters?: { dateFrom?: string; dateTo?: string; country?: string; skinType?: string }): Promise<any[]> {
+    let query = db
+      .select({
+        userId: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        email: users.email,
+        country: users.country,
+        state: users.state,
+        city: users.city,
+        skinType: users.skinType,
+        skinConcerns: users.skinConcerns,
+        profileCompleted: users.profileCompleted,
+        createdAt: users.createdAt,
+        totalAssignments: sql<number>`count(${campaignAssignments.id})`,
+        completedAssignments: sql<number>`count(case when ${campaignAssignments.status} = 'completed' then 1 end)`,
+        acceptedAssignments: sql<number>`count(case when ${campaignAssignments.status} = 'accepted' then 1 end)`,
+        pendingAssignments: sql<number>`count(case when ${campaignAssignments.status} = 'invited' then 1 end)`,
+        totalReviews: sql<number>`count(${reviews.id})`,
+        avgReviewRating: sql<number>`avg(${reviews.rating})`,
+      })
+      .from(users)
+      .leftJoin(campaignAssignments, eq(users.id, campaignAssignments.userId))
+      .leftJoin(reviews, eq(campaignAssignments.id, reviews.assignmentId))
+      .where(eq(users.profileCompleted, true))
+      .groupBy(users.id);
+
+    if (filters?.dateFrom) {
+      query = query.where(and(query.where(), gte(users.createdAt, new Date(filters.dateFrom))));
+    }
+    if (filters?.dateTo) {
+      query = query.where(and(query.where(), lte(users.createdAt, new Date(filters.dateTo))));
+    }
+    if (filters?.country) {
+      query = query.where(and(query.where(), eq(users.country, filters.country)));
+    }
+    if (filters?.skinType) {
+      query = query.where(and(query.where(), eq(users.skinType, filters.skinType)));
+    }
+
+    return await query;
+  }
+
+  async getReviewsReportsData(filters?: { dateFrom?: string; dateTo?: string; campaignId?: string; productId?: string }): Promise<any[]> {
+    let query = db
+      .select({
+        reviewId: reviews.id,
+        userId: users.id,
+        userName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
+        userEmail: users.email,
+        campaignId: campaigns.id,
+        campaignName: campaigns.name,
+        productId: products.id,
+        productName: products.name,
+        brandName: brands.name,
+        rating: reviews.rating,
+        reviewText: reviews.reviewText,
+        beforeImages: reviews.beforeImages,
+        afterImages: reviews.afterImages,
+        videoUrl: reviews.videoUrl,
+        skinImprovements: reviews.skinImprovements,
+        wouldRecommend: reviews.wouldRecommend,
+        isPublic: reviews.isPublic,
+        createdAt: reviews.createdAt,
+        assignmentStatus: campaignAssignments.status,
+      })
+      .from(reviews)
+      .leftJoin(campaignAssignments, eq(reviews.assignmentId, campaignAssignments.id))
+      .leftJoin(users, eq(campaignAssignments.userId, users.id))
+      .leftJoin(campaigns, eq(campaignAssignments.campaignId, campaigns.id))
+      .leftJoin(products, eq(campaigns.productId, products.id))
+      .leftJoin(brands, eq(products.brandId, brands.id));
+
+    if (filters?.dateFrom) {
+      query = query.where(and(query.where(), gte(reviews.createdAt, new Date(filters.dateFrom))));
+    }
+    if (filters?.dateTo) {
+      query = query.where(and(query.where(), lte(reviews.createdAt, new Date(filters.dateTo))));
+    }
+    if (filters?.campaignId) {
+      query = query.where(and(query.where(), eq(campaigns.id, filters.campaignId)));
+    }
+    if (filters?.productId) {
+      query = query.where(and(query.where(), eq(products.id, filters.productId)));
+    }
+
+    return await query;
+  }
+
+  async getShippingReportsData(filters?: { dateFrom?: string; dateTo?: string; status?: string; country?: string }): Promise<any[]> {
+    let query = db
+      .select({
+        assignmentId: campaignAssignments.id,
+        userId: users.id,
+        userName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
+        userEmail: users.email,
+        campaignId: campaigns.id,
+        campaignName: campaigns.name,
+        productName: products.name,
+        brandName: brands.name,
+        status: campaignAssignments.status,
+        shippingAddress: campaignAssignments.shippingAddress,
+        assignedAt: campaignAssignments.assignedAt,
+        acceptedAt: campaignAssignments.acceptedAt,
+        shippingConfirmedAt: campaignAssignments.shippingConfirmedAt,
+        reviewSubmittedAt: campaignAssignments.reviewSubmittedAt,
+        completedAt: campaignAssignments.completedAt,
+        userCountry: users.country,
+        userState: users.state,
+        userCity: users.city,
+      })
+      .from(campaignAssignments)
+      .leftJoin(users, eq(campaignAssignments.userId, users.id))
+      .leftJoin(campaigns, eq(campaignAssignments.campaignId, campaigns.id))
+      .leftJoin(products, eq(campaigns.productId, products.id))
+      .leftJoin(brands, eq(products.brandId, brands.id));
+
+    if (filters?.dateFrom) {
+      query = query.where(and(query.where(), gte(campaignAssignments.assignedAt, new Date(filters.dateFrom))));
+    }
+    if (filters?.dateTo) {
+      query = query.where(and(query.where(), lte(campaignAssignments.assignedAt, new Date(filters.dateTo))));
+    }
+    if (filters?.status) {
+      query = query.where(and(query.where(), eq(campaignAssignments.status, filters.status)));
+    }
+    if (filters?.country) {
+      query = query.where(and(query.where(), eq(users.country, filters.country)));
+    }
+
+    return await query;
+  }
+
+  async getReportsMetrics(): Promise<{
+    totalCampaigns: number;
+    activeCampaigns: number;
+    totalCrewMembers: number;
+    activeCrewMembers: number;
+    totalReviews: number;
+    avgRating: number;
+    completionRate: number;
+    pendingShipments: number;
+  }> {
+    const [campaignMetrics] = await db
+      .select({
+        totalCampaigns: sql<number>`count(*)`,
+        activeCampaigns: sql<number>`count(case when status = 'active' then 1 end)`,
+      })
+      .from(campaigns);
+
+    const [crewMetrics] = await db
+      .select({
+        totalCrewMembers: sql<number>`count(*)`,
+        activeCrewMembers: sql<number>`count(case when profile_completed = true then 1 end)`,
+      })
+      .from(users);
+
+    const [reviewMetrics] = await db
+      .select({
+        totalReviews: sql<number>`count(*)`,
+        avgRating: sql<number>`round(avg(rating), 2)`,
+      })
+      .from(reviews);
+
+    const [assignmentMetrics] = await db
+      .select({
+        totalAssignments: sql<number>`count(*)`,
+        completedAssignments: sql<number>`count(case when status = 'completed' then 1 end)`,
+        pendingShipments: sql<number>`count(case when status IN ('accepted', 'shipping_confirmed') then 1 end)`,
+      })
+      .from(campaignAssignments);
+
+    const completionRate = assignmentMetrics.totalAssignments > 0 
+      ? Math.round((assignmentMetrics.completedAssignments / assignmentMetrics.totalAssignments) * 100)
+      : 0;
+
+    return {
+      totalCampaigns: campaignMetrics.totalCampaigns || 0,
+      activeCampaigns: campaignMetrics.activeCampaigns || 0,
+      totalCrewMembers: crewMetrics.totalCrewMembers || 0,
+      activeCrewMembers: crewMetrics.activeCrewMembers || 0,
+      totalReviews: reviewMetrics.totalReviews || 0,
+      avgRating: reviewMetrics.avgRating || 0,
+      completionRate,
+      pendingShipments: assignmentMetrics.pendingShipments || 0,
     };
   }
 }
