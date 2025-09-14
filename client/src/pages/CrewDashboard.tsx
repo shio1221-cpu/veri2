@@ -270,12 +270,12 @@ export default function CrewDashboard() {
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" data-testid="button-edit-profile">
                   <i className="fas fa-edit mr-2"></i>
-                  {t('crew.profile.edit')}
+                  {t('common.edit.profile')}
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-2xl">
                 <DialogHeader>
-                  <DialogTitle>{t('crew.profile.editTitle')}</DialogTitle>
+                  <DialogTitle>{t('common.edit.profile')}</DialogTitle>
                   <p className="text-sm text-muted-foreground">
                     <i className="fas fa-exclamation-triangle text-amber-500 mr-2"></i>
                     {t('crew.shipping.addressAccuracy')}
@@ -346,7 +346,7 @@ export default function CrewDashboard() {
                       {updateProfileMutation.isPending ? (
                         <>
                           <i className="fas fa-spinner fa-spin mr-2"></i>
-                          {t('crew.profile.saving')}
+                          {t('common.saving')}
                         </>
                       ) : (
                         <>
@@ -446,7 +446,7 @@ export default function CrewDashboard() {
                             className="bg-secondary text-secondary-foreground"
                             data-testid={`button-submit-review-${campaign.id}`}
                           >
-                            {t('crew.review.submit')}
+                            {t('common.submit.review')}
                           </Button>
                         )}
                         {campaign.status === 'shipping_confirmed' && (
