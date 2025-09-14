@@ -516,7 +516,7 @@ const enDict = {
 
   // Review Form Placeholders
   'review.form.texturePlaceholder': 'Share your thoughts on how the product felt and blended...',
-  'review.form.overallPlaceholder': 'Please share your detailed experience with this product. Include what you liked, didn\\'t like, and any tips for other users...',
+  'review.form.overallPlaceholder': 'Please share your detailed experience with this product. Include what you liked, didn\'t like, and any tips for other users...',
 
   // Community Comments
   'community.comment.placeholder': 'Share your thoughts or advice...',
