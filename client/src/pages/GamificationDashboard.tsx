@@ -144,6 +144,7 @@ export default function GamificationDashboard() {
               <span className="text-lg font-semibold text-foreground">Rewards & Achievements</span>
             </div>
             <div className="flex items-center space-x-4">
+              {/* Hidden per PRD v3.0
               <Button 
                 variant="outline"
                 onClick={() => setLocation("/community")}
@@ -152,6 +153,7 @@ export default function GamificationDashboard() {
                 <i className="fas fa-users mr-2"></i>
                 Community
               </Button>
+              */}
               <Button 
                 variant="outline"
                 onClick={() => setLocation("/crew")}

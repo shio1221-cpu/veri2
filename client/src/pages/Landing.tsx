@@ -630,7 +630,7 @@ export default function Landing() {
               <div className="space-y-2 text-sm text-muted-foreground">
                 <button onClick={handleViewAllCampaigns} className="block hover:text-primary transition-colors">Browse Campaigns</button>
                 <button onClick={handleLogin} className="block hover:text-primary transition-colors">Join Community</button>
-                <button onClick={() => setLocation('/community')} className="block hover:text-primary transition-colors">Community</button>
+{/* <button onClick={() => setLocation('/community')} className="block hover:text-primary transition-colors">Community</button> */} {/* Hidden per PRD v3.0 */}
               </div>
             </div>
             <div>

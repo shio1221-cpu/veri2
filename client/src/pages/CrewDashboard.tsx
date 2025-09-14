@@ -121,6 +121,7 @@ export default function CrewDashboard() {
             </div>
             <div className="flex items-center space-x-4">
               <LanguageToggle />
+              {/* Hidden per PRD v3.0
               <Button 
                 variant="outline"
                 onClick={() => setLocation("/community")}
@@ -129,6 +130,7 @@ export default function CrewDashboard() {
                 <i className="fas fa-users mr-2"></i>
                 {t('nav.community', 'Community')}
               </Button>
+              */}
               <Button 
                 variant="outline"
                 onClick={() => setLocation("/rewards")}
