@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Search, X, Filter } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -24,39 +25,10 @@ interface SearchBarProps {
   showAdvancedFilters?: boolean;
 }
 
-const regions = [
-  { value: "all", label: "All Regions" },
-  { value: "korea", label: "Korea" },
-  { value: "asia", label: "Asia Pacific" },
-  { value: "global", label: "Global" },
-  { value: "north-america", label: "North America" },
-  { value: "europe", label: "Europe" },
-];
-
-const skinTypes = [
-  { value: "all", label: "All Skin Types" },
-  { value: "dry", label: "Dry" },
-  { value: "oily", label: "Oily" },
-  { value: "combination", label: "Combination" },
-  { value: "normal", label: "Normal" },
-  { value: "sensitive", label: "Sensitive" },
-];
-
-const statuses = [
-  { value: "all", label: "All Campaigns" },
-  { value: "active", label: "Active" },
-  { value: "upcoming", label: "Upcoming" },
-  { value: "paused", label: "Paused" },
-  { value: "completed", label: "Completed" },
-];
-
-const categories = [
-  { value: "all", label: "All Categories" },
-  { value: "skincare", label: "Skincare" },
-  { value: "makeup", label: "Makeup" },
-];
+// Static arrays moved inside component to access t() function
 
 function SearchBar({ onSearch, className = "", showAdvancedFilters = true }: SearchBarProps) {
+  const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBrand, setSelectedBrand] = useState("all");
   const [selectedRegion, setSelectedRegion] = useState("all");
@@ -70,6 +42,39 @@ function SearchBar({ onSearch, className = "", showAdvancedFilters = true }: Sea
     queryKey: ["/api/brands"],
     retry: false,
   });
+
+  // Dynamic arrays using t() function calls
+  const regions = [
+    { value: "all", label: t('search.filter.allRegions', {}, 'All Regions') },
+    { value: "korea", label: t('search.filter.korea', {}, 'Korea') },
+    { value: "asia", label: t('search.filter.asiaPacific', {}, 'Asia Pacific') },
+    { value: "global", label: t('search.filter.global', {}, 'Global') },
+    { value: "north-america", label: t('search.filter.northAmerica', {}, 'North America') },
+    { value: "europe", label: t('search.filter.europe', {}, 'Europe') },
+  ];
+
+  const skinTypes = [
+    { value: "all", label: t('search.filter.allSkinTypes', {}, 'All Skin Types') },
+    { value: "dry", label: t('search.filter.dry', {}, 'Dry') },
+    { value: "oily", label: t('search.filter.oily', {}, 'Oily') },
+    { value: "combination", label: t('search.filter.combination', {}, 'Combination') },
+    { value: "normal", label: t('search.filter.normal', {}, 'Normal') },
+    { value: "sensitive", label: t('search.filter.sensitive', {}, 'Sensitive') },
+  ];
+
+  const statuses = [
+    { value: "all", label: t('search.filter.allCampaigns', {}, 'All Campaigns') },
+    { value: "active", label: t('search.filter.active', {}, 'Active') },
+    { value: "upcoming", label: t('search.filter.upcoming', {}, 'Upcoming') },
+    { value: "paused", label: t('search.filter.paused', {}, 'Paused') },
+    { value: "completed", label: t('search.filter.completed', {}, 'Completed') },
+  ];
+
+  const categories = [
+    { value: "all", label: t('search.filter.allCategories', {}, 'All Categories') },
+    { value: "skincare", label: t('search.filter.skincare', {}, 'Skincare') },
+    { value: "makeup", label: t('search.filter.makeup', {}, 'Makeup') },
+  ];
 
   const handleSearch = () => {
     const filters: SearchFilters = {
@@ -114,7 +119,7 @@ function SearchBar({ onSearch, className = "", showAdvancedFilters = true }: Sea
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
             <Input
               type="text"
-              placeholder="Search campaigns, brands, or products..."
+              placeholder={t('search.placeholder.main', {}, 'Search campaigns, brands, or products...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyPress={(e) => e.key === "Enter" && handleSearch()}
@@ -128,10 +133,10 @@ function SearchBar({ onSearch, className = "", showAdvancedFilters = true }: Sea
             {/* Brand Filter */}
             <Select value={selectedBrand} onValueChange={setSelectedBrand}>
               <SelectTrigger className="w-full lg:w-40 h-12" data-testid="select-brand-filter">
-                <SelectValue placeholder="Brand" />
+                <SelectValue placeholder={t('search.filter.brandPlaceholder', {}, 'Brand')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Brands</SelectItem>
+                <SelectItem value="all">{t('search.filter.allBrands', {}, 'All Brands')}</SelectItem>
                 {brands.map((brand) => (
                   <SelectItem key={brand} value={brand}>
                     {brand}
@@ -143,7 +148,7 @@ function SearchBar({ onSearch, className = "", showAdvancedFilters = true }: Sea
             {/* Region Filter */}
             <Select value={selectedRegion} onValueChange={setSelectedRegion}>
               <SelectTrigger className="w-full lg:w-40 h-12" data-testid="select-region-filter">
-                <SelectValue placeholder="Region" />
+                <SelectValue placeholder={t('search.filter.regionPlaceholder', {}, 'Region')} />
               </SelectTrigger>
               <SelectContent>
                 {regions.map((region) => (
@@ -164,7 +169,7 @@ function SearchBar({ onSearch, className = "", showAdvancedFilters = true }: Sea
                     data-testid="button-toggle-filters"
                   >
                     <Filter className="h-4 w-4 mr-2" />
-                    Filters
+                    {t('search.label.filters', {}, 'Filters')}
                     {activeFiltersCount > 0 && (
                       <Badge 
                         variant="secondary" 
@@ -186,7 +191,7 @@ function SearchBar({ onSearch, className = "", showAdvancedFilters = true }: Sea
               data-testid="button-search"
             >
               <Search className="h-4 w-4 lg:mr-2" />
-              <span className="hidden lg:inline">Search</span>
+              <span className="hidden lg:inline">{t('search.label.search', {}, 'Search')}</span>
             </Button>
 
             {/* Clear Button */}
@@ -198,7 +203,7 @@ function SearchBar({ onSearch, className = "", showAdvancedFilters = true }: Sea
                 data-testid="button-clear-filters"
               >
                 <X className="h-4 w-4 lg:mr-2" />
-                <span className="hidden lg:inline">Clear</span>
+                <span className="hidden lg:inline">{t('search.label.clear', {}, 'Clear')}</span>
               </Button>
             )}
           </div>
@@ -213,7 +218,7 @@ function SearchBar({ onSearch, className = "", showAdvancedFilters = true }: Sea
               <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {/* Skin Type Filter */}
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-foreground">Skin Type</label>
+                  <label className="text-sm font-medium text-foreground">{t('search.label.skinType', {}, 'Skin Type')}</label>
                   <Select value={selectedSkinType} onValueChange={setSelectedSkinType}>
                     <SelectTrigger data-testid="select-skin-type-filter">
                       <SelectValue />
@@ -230,7 +235,7 @@ function SearchBar({ onSearch, className = "", showAdvancedFilters = true }: Sea
 
                 {/* Status Filter */}
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-foreground">Status</label>
+                  <label className="text-sm font-medium text-foreground">{t('search.label.status', {}, 'Status')}</label>
                   <Select value={selectedStatus} onValueChange={setSelectedStatus}>
                     <SelectTrigger data-testid="select-status-filter">
                       <SelectValue />
@@ -247,7 +252,7 @@ function SearchBar({ onSearch, className = "", showAdvancedFilters = true }: Sea
 
                 {/* Category Filter */}
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-foreground">Category</label>
+                  <label className="text-sm font-medium text-foreground">{t('search.label.category', {}, 'Category')}</label>
                   <Select value={selectedCategory} onValueChange={setSelectedCategory}>
                     <SelectTrigger data-testid="select-category-filter">
                       <SelectValue />
@@ -269,7 +274,7 @@ function SearchBar({ onSearch, className = "", showAdvancedFilters = true }: Sea
                   <div className="flex flex-wrap gap-2">
                     {searchQuery && (
                       <Badge variant="secondary" className="text-sm" data-testid="badge-search-query">
-                        Search: {searchQuery}
+                        {t('search.badge.search', {}, 'Search')}: {searchQuery}
                         <X 
                           className="h-3 w-3 ml-2 cursor-pointer" 
                           onClick={() => setSearchQuery("")}
@@ -278,7 +283,7 @@ function SearchBar({ onSearch, className = "", showAdvancedFilters = true }: Sea
                     )}
                     {selectedBrand !== "all" && (
                       <Badge variant="secondary" className="text-sm" data-testid="badge-brand-filter">
-                        Brand: {selectedBrand}
+                        {t('search.badge.brand', {}, 'Brand')}: {selectedBrand}
                         <X 
                           className="h-3 w-3 ml-2 cursor-pointer" 
                           onClick={() => setSelectedBrand("all")}
@@ -287,7 +292,7 @@ function SearchBar({ onSearch, className = "", showAdvancedFilters = true }: Sea
                     )}
                     {selectedRegion !== "all" && (
                       <Badge variant="secondary" className="text-sm" data-testid="badge-region-filter">
-                        Region: {regions.find(r => r.value === selectedRegion)?.label}
+                        {t('search.badge.region', {}, 'Region')}: {regions.find(r => r.value === selectedRegion)?.label}
                         <X 
                           className="h-3 w-3 ml-2 cursor-pointer" 
                           onClick={() => setSelectedRegion("all")}
@@ -296,7 +301,7 @@ function SearchBar({ onSearch, className = "", showAdvancedFilters = true }: Sea
                     )}
                     {selectedSkinType !== "all" && (
                       <Badge variant="secondary" className="text-sm" data-testid="badge-skin-type-filter">
-                        Skin: {skinTypes.find(s => s.value === selectedSkinType)?.label}
+                        {t('search.badge.skin', {}, 'Skin')}: {skinTypes.find(s => s.value === selectedSkinType)?.label}
                         <X 
                           className="h-3 w-3 ml-2 cursor-pointer" 
                           onClick={() => setSelectedSkinType("all")}
@@ -305,7 +310,7 @@ function SearchBar({ onSearch, className = "", showAdvancedFilters = true }: Sea
                     )}
                     {selectedStatus !== "all" && (
                       <Badge variant="secondary" className="text-sm" data-testid="badge-status-filter">
-                        Status: {statuses.find(s => s.value === selectedStatus)?.label}
+                        {t('search.badge.status', {}, 'Status')}: {statuses.find(s => s.value === selectedStatus)?.label}
                         <X 
                           className="h-3 w-3 ml-2 cursor-pointer" 
                           onClick={() => setSelectedStatus("all")}
@@ -314,7 +319,7 @@ function SearchBar({ onSearch, className = "", showAdvancedFilters = true }: Sea
                     )}
                     {selectedCategory !== "all" && (
                       <Badge variant="secondary" className="text-sm" data-testid="badge-category-filter">
-                        Category: {categories.find(c => c.value === selectedCategory)?.label}
+                        {t('search.badge.category', {}, 'Category')}: {categories.find(c => c.value === selectedCategory)?.label}
                         <X 
                           className="h-3 w-3 ml-2 cursor-pointer" 
                           onClick={() => setSelectedCategory("all")}

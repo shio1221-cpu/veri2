@@ -93,13 +93,13 @@ export default function Community() {
   });
 
   const categories = [
-    { value: "all", label: "All Posts" },
-    { value: "general", label: "General Discussion" },
-    { value: "product-reviews", label: "Product Reviews" },
-    { value: "skincare-tips", label: "Skincare Tips" },
-    { value: "ingredients", label: "Ingredients" },
-    { value: "beginner-tips", label: "Beginner Tips" },
-    { value: "troubleshooting", label: "Troubleshooting" }
+    { value: "all", label: t('community.categories.all') },
+    { value: "general", label: t('community.categories.general') },
+    { value: "product-reviews", label: t('community.categories.reviews') },
+    { value: "skincare-tips", label: t('community.categories.tips') },
+    { value: "ingredients", label: t('community.categories.ingredients') },
+    { value: "beginner-tips", label: t('community.categories.beginner') },
+    { value: "troubleshooting", label: t('community.categories.troubleshooting') }
   ];
 
   const createPostMutation = useMutation({
@@ -193,8 +193,8 @@ export default function Community() {
     const now = new Date();
     const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
     
-    if (diffInHours < 1) return "Just now";
-    if (diffInHours < 24) return `${diffInHours}h ago`;
+    if (diffInHours < 1) return t('community.time.justNow');
+    if (diffInHours < 24) return `${diffInHours}${t('community.time.hoursAgo')}`;
     const diffInDays = Math.floor(diffInHours / 24);
     return `${diffInDays}d ago`;
   };
@@ -279,7 +279,7 @@ export default function Community() {
                   <Label htmlFor="title">Title *</Label>
                   <Input
                     id="title"
-                    placeholder="What's your question or topic?"
+                    placeholder={t('community.form.titlePlaceholder', {}, "What's your question or topic?")}
                     {...form.register("title", { required: true })}
                   />
                 </div>
@@ -287,7 +287,7 @@ export default function Community() {
                   <Label htmlFor="category">Category *</Label>
                   <Select onValueChange={(value) => form.setValue("category", value)}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select a category" />
+                      <SelectValue placeholder={t('community.form.selectCategory')} />
                     </SelectTrigger>
                     <SelectContent>
                       {categories.slice(1).map((category) => (
@@ -302,7 +302,7 @@ export default function Community() {
                   <Label htmlFor="content">Content *</Label>
                   <Textarea
                     id="content"
-                    placeholder="Share your thoughts, experiences, or questions..."
+                    placeholder={t('community.form.contentPlaceholder', {}, 'Share your thoughts, experiences, or questions...')}
                     rows={5}
                     {...form.register("content", { required: true })}
                   />
@@ -311,7 +311,7 @@ export default function Community() {
                   <Label htmlFor="tags">Tags (comma-separated)</Label>
                   <Input
                     id="tags"
-                    placeholder="acne, routine, winter-skincare"
+                    placeholder={t('community.form.tagsPlaceholder', {}, 'acne, routine, winter-skincare')}
                     {...form.register("tags")}
                   />
                 </div>
@@ -323,7 +323,7 @@ export default function Community() {
                     {createPostMutation.isPending ? (
                       <>
                         <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Posting...
+                        {t('community.buttons.posting')}
                       </>
                     ) : (
                       <>
@@ -546,7 +546,7 @@ export default function Community() {
                 {/* Add Comment Form */}
                 <div className="mb-6 p-4 bg-muted/50 rounded-lg">
                   <Textarea 
-                    placeholder="Share your thoughts or advice..." 
+                    placeholder={t('community.comment.placeholder', {}, 'Share your thoughts or advice...')} 
                     rows={3} 
                     className="mb-3" 
                     value={newComment}
@@ -566,7 +566,7 @@ export default function Community() {
                       data-testid="button-submit-comment"
                     >
                       <Reply className="h-4 w-4 mr-2" />
-                      {createCommentMutation.isPending ? "Posting..." : "Reply"}
+                      {createCommentMutation.isPending ? t('community.buttons.posting') : t('community.buttons.reply')}
                     </Button>
                   </div>
                 </div>

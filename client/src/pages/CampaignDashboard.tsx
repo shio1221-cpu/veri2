@@ -86,8 +86,8 @@ export default function CampaignDashboard() {
   useEffect(() => {
     if (!authLoading && (!user || !user.isAdmin)) {
       toast({
-        title: t('msg.accessDenied.title', 'Access Denied'),
-        description: t('msg.accessDenied.desc', 'Admin access required. Redirecting...'),
+        title: t('msg.accessDenied.title', {}, 'Access Denied'),
+        description: t('msg.accessDenied.desc', {}, 'Admin access required. Redirecting...'),
         variant: "destructive",
       });
       setTimeout(() => {
@@ -108,8 +108,8 @@ export default function CampaignDashboard() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-foreground mb-2">Access Denied</h1>
-          <p className="text-muted-foreground">Admin access required</p>
+          <h1 className="text-2xl font-bold text-foreground mb-2">{t('msg.error.accessDenied', {}, 'Access Denied')}</h1>
+          <p className="text-muted-foreground">{t('msg.error.adminRequired', {}, 'Admin access required')}</p>
         </div>
       </div>
     );
@@ -146,23 +146,23 @@ export default function CampaignDashboard() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
               <img src={logoImage} alt="VeriCrew" className="h-8 cursor-pointer" onClick={() => window.location.href = "/discover"} data-testid="brand-logo" />
-              <span className="text-sm text-muted-foreground">Campaign Management</span>
+              <span className="text-sm text-muted-foreground">{t('campaign.management.title')}</span>
             </div>
             <div className="flex items-center space-x-4">
               <Link href="/admin" className="text-muted-foreground hover:text-foreground">
                 <Users className="w-4 h-4 mr-2 inline" />
-                Admin Dashboard
+                {t('nav.adminDashboard', {}, 'Admin Dashboard')}
               </Link>
               <Link href="/" className="text-muted-foreground hover:text-foreground">
                 <ArrowUpRight className="w-4 h-4 mr-2 inline" />
-                Crew View
+                {t('nav.crewView', {}, 'Crew View')}
               </Link>
               <button 
                 onClick={() => window.location.href = "/api/logout"}
                 className="text-muted-foreground hover:text-foreground"
                 data-testid="button-logout"
               >
-                Logout
+                {t('nav.logout', {}, 'Logout')}
               </button>
             </div>
           </div>
@@ -174,15 +174,15 @@ export default function CampaignDashboard() {
         <div className="flex justify-between items-center mb-8">
           <div>
             <h1 className="text-3xl font-bold text-foreground mb-2" data-testid="text-page-title">
-              Campaign Dashboard
+              {t('nav.campaignDashboard', {}, 'Campaign Dashboard')}
             </h1>
             <p className="text-muted-foreground" data-testid="text-page-description">
-              Manage your K-beauty testing campaigns with hotel reservation board style interface
+              {t('campaign.page.description', {}, 'Manage your K-beauty testing campaigns with hotel reservation board style interface')}
             </p>
           </div>
           <Button className="bg-primary text-primary-foreground" data-testid="button-create-campaign">
             <Plus className="w-4 h-4 mr-2" />
-            Create Campaign
+            {t('campaign.actions.create', {}, 'Create Campaign')}
           </Button>
         </div>
 
@@ -201,27 +201,27 @@ export default function CampaignDashboard() {
               <Card className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Total Campaigns</p>
+                    <p className="text-sm font-medium text-muted-foreground">{t('campaign.metrics.total', {}, 'Total Campaigns')}</p>
                     <p className="text-2xl font-bold" data-testid="metric-total-campaigns">
                       {metrics?.totalCampaigns || campaigns.length}
                     </p>
                   </div>
                   <Target className="w-8 h-8 text-primary" />
                 </div>
-                <p className="text-xs text-muted-foreground mt-2">All time</p>
+                <p className="text-xs text-muted-foreground mt-2">{t('common.timeframe.allTime', {}, 'All time')}</p>
               </Card>
 
               <Card className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Active Campaigns</p>
+                    <p className="text-sm font-medium text-muted-foreground">{t('campaign.metrics.active', {}, 'Active Campaigns')}</p>
                     <p className="text-2xl font-bold text-green-600" data-testid="metric-active-campaigns">
                       {metrics?.activeCampaigns || campaigns.filter((c: Campaign) => c.status === 'active').length}
                     </p>
                   </div>
                   <Calendar className="w-8 h-8 text-green-600" />
                 </div>
-                <p className="text-xs text-muted-foreground mt-2">Currently running</p>
+                <p className="text-xs text-muted-foreground mt-2">{t('common.status.currentlyRunning', {}, 'Currently running')}</p>
               </Card>
 
               <Card className="p-6">
@@ -260,7 +260,7 @@ export default function CampaignDashboard() {
               <div className="relative">
                 <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  placeholder="Search campaigns by name or brand..."
+                  placeholder={t('campaign.search.placeholder', {}, 'Search campaigns by name or brand...')}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10"
@@ -271,10 +271,10 @@ export default function CampaignDashboard() {
             <div className="flex flex-wrap gap-4">
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger className="w-40" data-testid="select-status-filter">
-                  <SelectValue placeholder="All Status" />
+                  <SelectValue placeholder={t('campaign.filter.allStatus')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="all">{t('campaign.filter.allStatus')}</SelectItem>
                   <SelectItem value="active">Active</SelectItem>
                   <SelectItem value="draft">Draft</SelectItem>
                   <SelectItem value="paused">Paused</SelectItem>
@@ -284,10 +284,10 @@ export default function CampaignDashboard() {
 
               <Select value={regionFilter} onValueChange={setRegionFilter}>
                 <SelectTrigger className="w-40" data-testid="select-region-filter">
-                  <SelectValue placeholder="All Regions" />
+                  <SelectValue placeholder={t('campaign.filter.allRegions')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Regions</SelectItem>
+                  <SelectItem value="all">{t('campaign.filter.allRegions')}</SelectItem>
                   {uniqueRegions.map((region) => (
                     <SelectItem key={region} value={region}>{region}</SelectItem>
                   ))}
@@ -296,10 +296,10 @@ export default function CampaignDashboard() {
 
               <Select value={brandFilter} onValueChange={setBrandFilter}>
                 <SelectTrigger className="w-40" data-testid="select-brand-filter">
-                  <SelectValue placeholder="All Brands" />
+                  <SelectValue placeholder={t('campaign.filter.allBrands')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Brands</SelectItem>
+                  <SelectItem value="all">{t('campaign.filter.allBrands')}</SelectItem>
                   {brands && brands.map((brand: string) => (
                     <SelectItem key={brand} value={brand}>{brand}</SelectItem>
                   ))}
@@ -432,13 +432,13 @@ export default function CampaignDashboard() {
               <h3 className="text-lg font-semibold text-foreground mb-2">No campaigns found</h3>
               <p className="text-muted-foreground mb-6">
                 {searchTerm || statusFilter !== "all" || regionFilter !== "all" || brandFilter !== "all"
-                  ? "Try adjusting your filters or search terms"
-                  : "Create your first campaign to get started"
+                  ? t('campaign.noResults.filters')
+                  : t('campaign.noResults.empty')
                 }
               </p>
               <Button data-testid="button-create-first-campaign">
                 <Plus className="w-4 h-4 mr-2" />
-                Create Campaign
+                {t('campaign.actions.create', {}, 'Create Campaign')}
               </Button>
             </Card>
           )}

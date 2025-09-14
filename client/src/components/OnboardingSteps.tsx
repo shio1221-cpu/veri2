@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { profileSetupSchema, type ProfileSetup } from "@shared/schema";
 import { HelpCircle, Check, Loader2, Mail, UserCheck, Star } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 interface OnboardingStepsProps {
   currentStep: number;
@@ -24,6 +25,7 @@ export default function OnboardingSteps({
   onGoToDashboard,
   isLoading,
 }: OnboardingStepsProps) {
+  const { t } = useTranslation();
   const [selectedConcerns, setSelectedConcerns] = useState<string[]>([]);
 
   const form = useForm<ProfileSetup>({
@@ -86,29 +88,29 @@ export default function OnboardingSteps({
       <Card>
         <CardContent className="p-8">
           <div className="text-center mb-8">
-            <h2 className="text-3xl font-bold text-foreground mb-2" data-testid="text-step-title">Join VeriCrew</h2>
-            <p className="text-muted-foreground" data-testid="text-step-description">Start your journey as a beauty product reviewer</p>
+            <h2 className="text-3xl font-bold text-foreground mb-2" data-testid="text-step-title">{t('onboarding.step1.title')}</h2>
+            <p className="text-muted-foreground" data-testid="text-step-description">{t('onboarding.step1.subtitle')}</p>
           </div>
           
           <ProgressIndicator />
 
           <div className="space-y-6">
             <div>
-              <Label htmlFor="email" data-testid="label-email">Email Address</Label>
+              <Label htmlFor="email" data-testid="label-email">{t('onboarding.form.email')}</Label>
               <Input 
                 id="email"
                 type="email" 
-                placeholder="Enter your email"
+                placeholder={t('onboarding.placeholders.email')}
                 data-testid="input-email"
               />
             </div>
             
             <div>
-              <Label htmlFor="password" data-testid="label-password">Password</Label>
+              <Label htmlFor="password" data-testid="label-password">{t('onboarding.form.password')}</Label>
               <Input 
                 id="password"
                 type="password" 
-                placeholder="Create a password"
+                placeholder={t('onboarding.placeholders.password')}
                 data-testid="input-password"
               />
             </div>
@@ -119,7 +121,7 @@ export default function OnboardingSteps({
                   <div className="w-full border-t border-border"></div>
                 </div>
                 <div className="relative flex justify-center text-sm">
-                  <span className="px-2 bg-card text-muted-foreground">Or continue with</span>
+                  <span className="px-2 bg-card text-muted-foreground">{t('onboarding.actions.orContinueWith')}</span>
                 </div>
               </div>
               
@@ -130,7 +132,7 @@ export default function OnboardingSteps({
                 onClick={onGoogleLogin}
                 data-testid="button-google-login"
               >
-                Continue with Google
+{t('onboarding.actions.googleLogin')}
               </Button>
             </div>
             
@@ -138,12 +140,12 @@ export default function OnboardingSteps({
               className="w-full bg-primary text-primary-foreground"
               data-testid="button-create-account"
             >
-              Create Account
+{t('onboarding.actions.createAccount')}
             </Button>
             
             <div className="text-center">
               <p className="text-sm text-muted-foreground" data-testid="text-terms">
-                By signing up, you agree to our Terms & Privacy Policy
+{t('onboarding.actions.terms')}
               </p>
             </div>
           </div>
@@ -158,15 +160,15 @@ export default function OnboardingSteps({
       <Card>
         <CardContent className="p-8">
           <div className="text-center mb-8">
-            <h2 className="text-2xl font-bold text-foreground mb-2" data-testid="text-step-title">Complete Your Profile</h2>
-            <p className="text-muted-foreground" data-testid="text-step-description">Help us personalize your experience</p>
+            <h2 className="text-2xl font-bold text-foreground mb-2" data-testid="text-step-title">{t('onboarding.step2.title')}</h2>
+            <p className="text-muted-foreground" data-testid="text-step-description">{t('onboarding.step2.subtitle')}</p>
           </div>
           
           <ProgressIndicator />
 
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <div>
-              <Label data-testid="label-skin-type">Primary Skin Type</Label>
+              <Label data-testid="label-skin-type">{t('onboarding.form.skinTypeLabel')}</Label>
               <div className="grid grid-cols-2 gap-3 mt-3">
                 {["dry", "oily", "combination", "normal", "sensitive"].map((type) => (
                   <label 
@@ -180,29 +182,29 @@ export default function OnboardingSteps({
                       value={type}
                       className="mr-3"
                     />
-                    <span className="text-sm capitalize">{type}</span>
+                    <span className="text-sm">{t(`onboarding.skincare.types.${type}.label`)}</span>
                   </label>
                 ))}
               </div>
             </div>
             
             <div>
-              <Label data-testid="label-skin-concerns" className="text-lg font-semibold">Primary Skin Concerns</Label>
+              <Label data-testid="label-skin-concerns" className="text-lg font-semibold">{t('onboarding.form.skinConcernsLabel')}</Label>
               <p className="text-sm text-muted-foreground mt-2 mb-4">
-                Select up to 3 of your primary skin concerns. This helps us recommend the best products for you!
+                {t('onboarding.form.skinConcernsDescription')}
               </p>
               <TooltipProvider>
                 <div className="space-y-2">
                   {[
-                    { value: "acne", label: "Acne / Breakouts", tooltip: "For pimples, whiteheads, or frequent blemishes." },
-                    { value: "pores", label: "Pores / Blackheads", tooltip: "For enlarged pores or clogged pores that appear as black dots, often on the nose and chin." },
-                    { value: "wrinkles", label: "Wrinkles / Fine Lines", tooltip: "For visible lines on the skin, often around the eyes and mouth." },
-                    { value: "firmness", label: "Loss of Firmness / Elasticity", tooltip: "When skin feels less bouncy or firm, and pillow marks tend to stay longer." },
-                    { value: "pigmentation", label: "Dark Spots / Blemishes", tooltip: "For post-acne marks, sun spots, or any kind of hyperpigmentation." },
-                    { value: "redness", label: "Redness", tooltip: "For skin that often looks flushed or has persistent red patches." },
-                    { value: "dullness", label: "Dullness / Lack of Radiance", tooltip: "When skin looks tired, lacks a healthy glow, and appears lackluster." },
-                    { value: "texture", label: "Uneven Skin Tone / Texture", tooltip: "When skin color is blotchy or the surface feels rough and bumpy." },
-                    { value: "dehydration", label: "Dehydration / Dry Patches", tooltip: "When skin feels tight on the inside, even if oily on the surface, or has flaky spots." },
+                    { value: "acne", label: t('onboarding.skincare.concerns.acne.label'), tooltip: t('onboarding.skincare.concerns.acne.tooltip') },
+                    { value: "pores", label: t('onboarding.skincare.concerns.pores.label'), tooltip: t('onboarding.skincare.concerns.pores.tooltip') },
+                    { value: "wrinkles", label: t('onboarding.skincare.concerns.wrinkles.label'), tooltip: t('onboarding.skincare.concerns.wrinkles.tooltip') },
+                    { value: "firmness", label: t('onboarding.skincare.concerns.firmness.label'), tooltip: t('onboarding.skincare.concerns.firmness.tooltip') },
+                    { value: "pigmentation", label: t('onboarding.skincare.concerns.pigmentation.label'), tooltip: t('onboarding.skincare.concerns.pigmentation.tooltip') },
+                    { value: "redness", label: t('onboarding.skincare.concerns.redness.label'), tooltip: t('onboarding.skincare.concerns.redness.tooltip') },
+                    { value: "dullness", label: t('onboarding.skincare.concerns.dullness.label'), tooltip: t('onboarding.skincare.concerns.dullness.tooltip') },
+                    { value: "texture", label: t('onboarding.skincare.concerns.texture.label'), tooltip: t('onboarding.skincare.concerns.texture.tooltip') },
+                    { value: "dehydration", label: t('onboarding.skincare.concerns.dehydration.label'), tooltip: t('onboarding.skincare.concerns.dehydration.tooltip') },
                   ].map((concern) => (
                     <label 
                       key={concern.value}
@@ -233,11 +235,11 @@ export default function OnboardingSteps({
             
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="birthYear" data-testid="label-birth-year">Birth Year</Label>
+                <Label htmlFor="birthYear" data-testid="label-birth-year">{t('onboarding.form.birthYear')}</Label>
                 <Input
                   id="birthYear"
                   type="number"
-                  placeholder="1990"
+                  placeholder={t('onboarding.placeholders.birthYear')}
                   min="1920"
                   max="2010"
                   {...form.register("birthYear", { valueAsNumber: true })}
@@ -245,11 +247,11 @@ export default function OnboardingSteps({
                 />
               </div>
               <div>
-                <Label htmlFor="birthMonth" data-testid="label-birth-month">Birth Month</Label>
+                <Label htmlFor="birthMonth" data-testid="label-birth-month">{t('onboarding.form.birthMonth')}</Label>
                 <Input
                   id="birthMonth"
                   type="number"
-                  placeholder="12"
+                  placeholder={t('onboarding.placeholders.birthMonth')}
                   min="1"
                   max="12"
                   {...form.register("birthMonth", { valueAsNumber: true })}
@@ -259,10 +261,10 @@ export default function OnboardingSteps({
             </div>
             
             <div>
-              <Label htmlFor="country" data-testid="label-country">Country</Label>
+              <Label htmlFor="country" data-testid="label-country">{t('onboarding.form.country')}</Label>
               <Input
                 id="country"
-                placeholder="South Korea, Brazil, France..."
+                placeholder={t('onboarding.placeholders.country')}
                 {...form.register("country")}
                 data-testid="input-country"
               />
@@ -270,19 +272,19 @@ export default function OnboardingSteps({
             
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="state" data-testid="label-region">Region / State / Province</Label>
+                <Label htmlFor="state" data-testid="label-region">{t('onboarding.form.region')}</Label>
                 <Input
                   id="state"
-                  placeholder="Gyeonggi-do, Ontario, Queensland..."
+                  placeholder={t('onboarding.placeholders.region')}
                   {...form.register("state")}
                   data-testid="input-region"
                 />
               </div>
               <div>
-                <Label htmlFor="city" data-testid="label-city">City</Label>
+                <Label htmlFor="city" data-testid="label-city">{t('onboarding.form.city')}</Label>
                 <Input
                   id="city"
-                  placeholder="Seoul, São Paulo, Berlin..."
+                  placeholder={t('onboarding.placeholders.city')}
                   {...form.register("city")}
                   data-testid="input-city"
                 />
@@ -299,10 +301,10 @@ export default function OnboardingSteps({
                 {isLoading ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Saving...
+                    {t('common.saving')}
                   </>
                 ) : (
-                  "Continue"
+                  t('onboarding.actions.continue')
                 )}
               </Button>
             </div>
@@ -320,8 +322,8 @@ export default function OnboardingSteps({
           <div className="w-16 h-16 bg-accent text-accent-foreground rounded-full flex items-center justify-center mx-auto mb-4">
             <Check className="h-8 w-8" data-testid="icon-success" />
           </div>
-          <h2 className="text-2xl font-bold text-foreground mb-2" data-testid="text-step-title">Welcome to VeriCrew!</h2>
-          <p className="text-muted-foreground" data-testid="text-step-description">You're all set to start receiving campaign invitations</p>
+          <h2 className="text-2xl font-bold text-foreground mb-2" data-testid="text-step-title">{t('onboarding.step3.title')}</h2>
+          <p className="text-muted-foreground" data-testid="text-step-description">{t('onboarding.step3.subtitle')}</p>
         </div>
         
         <ProgressIndicator />
@@ -329,19 +331,19 @@ export default function OnboardingSteps({
         <div className="space-y-6">
           <Card className="bg-muted/50">
             <CardContent className="p-6">
-              <h3 className="font-semibold text-foreground mb-3" data-testid="text-what-next">What happens next?</h3>
+              <h3 className="font-semibold text-foreground mb-3" data-testid="text-what-next">{t('onboarding.welcome.whatNext')}</h3>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li className="flex items-center" data-testid="text-step-email">
                   <Mail className="h-4 w-4 text-secondary mr-3" />
-                  We'll send you campaign invitations via email
+                  {t('onboarding.welcome.emailNotification')}
                 </li>
                 <li className="flex items-center" data-testid="text-step-dashboard">
                   <UserCheck className="h-4 w-4 text-secondary mr-3" />
-                  Check your dashboard for assigned campaigns
+                  {t('onboarding.welcome.checkDashboard')}
                 </li>
                 <li className="flex items-center" data-testid="text-step-reviews">
                   <Star className="h-4 w-4 text-secondary mr-3" />
-                  Test products and submit authentic reviews
+                  {t('onboarding.welcome.submitReviews')}
                 </li>
               </ul>
             </CardContent>
@@ -352,7 +354,7 @@ export default function OnboardingSteps({
             className="w-full bg-primary text-primary-foreground"
             data-testid="button-go-dashboard"
           >
-            Go to My Dashboard
+{t('onboarding.actions.goToDashboard')}
           </Button>
         </div>
       </CardContent>

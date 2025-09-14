@@ -1589,7 +1589,7 @@ export default function AdminTabs() {
                   <div className="relative">
                     <Search className="h-4 w-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
                     <Input
-                      placeholder="Search crew, campaign, or product..."
+                      placeholder={t('admin.search.placeholder', {}, 'Search crew, campaign, or product...')}
                       value={assignmentFilters.search}
                       onChange={(e) => handleAssignmentSearch(e.target.value)}
                       className="pl-10"
@@ -1602,19 +1602,19 @@ export default function AdminTabs() {
                   onValueChange={(value) => handleAssignmentFilterChange('status', value)}
                 >
                   <SelectTrigger className="w-48" data-testid="select-status-filter">
-                    <SelectValue placeholder="Filter by status" />
+                    <SelectValue placeholder={t('admin.filter.statusPlaceholder', {}, 'Filter by status')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Statuses</SelectItem>
-                    <SelectItem value="invited">Invited</SelectItem>
-                    <SelectItem value="accepted">Accepted</SelectItem>
-                    <SelectItem value="shipping_confirmed">Address Confirmed</SelectItem>
-                    <SelectItem value="shipped">Shipped</SelectItem>
-                    <SelectItem value="in_progress">In Progress</SelectItem>
-                    <SelectItem value="review_submitted">Review Submitted</SelectItem>
-                    <SelectItem value="completed">Completed</SelectItem>
-                    <SelectItem value="declined">Declined</SelectItem>
-                    <SelectItem value="cancelled">Cancelled</SelectItem>
+                    <SelectItem value="all">{t('admin.status.allStatuses', {}, 'All Statuses')}</SelectItem>
+                    <SelectItem value="invited">{t('admin.status.invited', {}, 'Invited')}</SelectItem>
+                    <SelectItem value="accepted">{t('admin.status.accepted', {}, 'Accepted')}</SelectItem>
+                    <SelectItem value="shipping_confirmed">{t('admin.status.addressConfirmed', {}, 'Address Confirmed')}</SelectItem>
+                    <SelectItem value="shipped">{t('admin.status.shipped', {}, 'Shipped')}</SelectItem>
+                    <SelectItem value="in_progress">{t('admin.status.inProgress', {}, 'In Progress')}</SelectItem>
+                    <SelectItem value="review_submitted">{t('admin.status.reviewSubmitted', {}, 'Review Submitted')}</SelectItem>
+                    <SelectItem value="completed">{t('admin.status.completed', {}, 'Completed')}</SelectItem>
+                    <SelectItem value="declined">{t('admin.status.declined', {}, 'Declined')}</SelectItem>
+                    <SelectItem value="cancelled">{t('admin.status.cancelled', {}, 'Cancelled')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -1895,7 +1895,7 @@ export default function AdminTabs() {
                       id="qr-title"
                       value={qrCodeForm.title}
                       onChange={(e) => setQrCodeForm(prev => ({ ...prev, title: e.target.value }))}
-                      placeholder="e.g., Crew Recruitment QR"
+                      placeholder={t('admin.qr.namePlaceholder', {}, 'e.g., Crew Recruitment QR')}
                       data-testid="input-qr-title"
                     />
                   </div>
@@ -1906,7 +1906,7 @@ export default function AdminTabs() {
                       id="qr-description"
                       value={qrCodeForm.description}
                       onChange={(e) => setQrCodeForm(prev => ({ ...prev, description: e.target.value }))}
-                      placeholder="Optional description for this QR code"
+                      placeholder={t('admin.qr.descriptionPlaceholder', {}, 'Optional description for this QR code')}
                       rows={3}
                       data-testid="input-qr-description"
                     />
@@ -1940,7 +1940,7 @@ export default function AdminTabs() {
                         ...prev, 
                         maxUses: e.target.value ? parseInt(e.target.value) : undefined 
                       }))}
-                      placeholder="Leave empty for unlimited"
+                      placeholder={t('admin.qr.usagePlaceholder', {}, 'Leave empty for unlimited')}
                       data-testid="input-qr-max-uses"
                     />
                   </div>
@@ -2608,7 +2608,7 @@ export default function AdminTabs() {
                 <div className="flex items-center space-x-4">
                   <div className="flex-1">
                     <Input
-                      placeholder="Search users by name or email..."
+                      placeholder={t('admin.users.searchPlaceholder', {}, 'Search users by name or email...')}
                       value={userSearchQuery}
                       onChange={(e) => setUserSearchQuery(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && handleUserSearch()}
@@ -2696,10 +2696,10 @@ export default function AdminTabs() {
         <DialogContent className="max-w-md" data-testid="modal-product-form">
           <DialogHeader>
             <DialogTitle>
-              {editingProduct ? "Edit Product" : "Create New Product"}
+              {editingProduct ? t('admin.product.editTitle', {}, 'Edit Product') : t('admin.product.createTitle', {}, 'Create New Product')}
             </DialogTitle>
             <DialogDescription>
-              {editingProduct ? "Update the product information below." : "Fill in the details to create a new product."}
+              {editingProduct ? t('admin.product.editDescription', {}, 'Update the product information below.') : t('admin.product.createDescription', {}, 'Fill in the details to create a new product.')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -2709,7 +2709,7 @@ export default function AdminTabs() {
                 id="product-name"
                 value={productForm.name}
                 onChange={(e) => setProductForm(prev => ({ ...prev, name: e.target.value }))}
-                placeholder="Enter product name"
+                placeholder={t('admin.product.namePlaceholder', {}, 'Enter product name')}
                 data-testid="input-product-name"
               />
             </div>
@@ -2720,7 +2720,7 @@ export default function AdminTabs() {
                 id="product-brand"
                 value={productForm.brandId}
                 onChange={(e) => setProductForm(prev => ({ ...prev, brandId: e.target.value }))}
-                placeholder="Enter brand name"
+                placeholder={t('admin.product.brandPlaceholder', {}, 'Enter brand name')}
                 data-testid="input-product-brand"
               />
             </div>
@@ -2732,13 +2732,13 @@ export default function AdminTabs() {
                 onValueChange={(value) => setProductForm(prev => ({ ...prev, category: value }))}
               >
                 <SelectTrigger data-testid="select-product-category">
-                  <SelectValue placeholder="Select a category" />
+                  <SelectValue placeholder={t('admin.product.categoryPlaceholder', {}, 'Select a category')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="skincare">Skincare</SelectItem>
-                  <SelectItem value="makeup">Makeup</SelectItem>
-                  <SelectItem value="haircare">Haircare</SelectItem>
-                  <SelectItem value="bodycare">Bodycare</SelectItem>
+                  <SelectItem value="skincare">{t('product.category.skincare', {}, 'Skincare')}</SelectItem>
+                  <SelectItem value="makeup">{t('product.category.makeup', {}, 'Makeup')}</SelectItem>
+                  <SelectItem value="haircare">{t('product.category.haircare', {}, 'Haircare')}</SelectItem>
+                  <SelectItem value="bodycare">{t('product.category.bodycare', {}, 'Bodycare')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -2749,7 +2749,7 @@ export default function AdminTabs() {
                 id="product-description"
                 value={productForm.description}
                 onChange={(e) => setProductForm(prev => ({ ...prev, description: e.target.value }))}
-                placeholder="Enter product description"
+                placeholder={t('admin.product.descriptionPlaceholder', {}, 'Enter product description')}
                 rows={3}
                 data-testid="textarea-product-description"
               />
@@ -2761,7 +2761,7 @@ export default function AdminTabs() {
                 id="product-image"
                 value={productForm.imageUrl}
                 onChange={(e) => setProductForm(prev => ({ ...prev, imageUrl: e.target.value }))}
-                placeholder="Enter image URL"
+                placeholder={t('admin.product.imagePlaceholder', {}, 'Enter image URL')}
                 data-testid="input-product-image"
               />
             </div>
@@ -2787,7 +2787,7 @@ export default function AdminTabs() {
                 ) : (
                   <Save className="h-4 w-4 mr-2" />
                 )}
-                {editingProduct ? "Update" : "Create"}
+                {editingProduct ? t('admin.buttons.update', {}, 'Update') : t('admin.buttons.create', {}, 'Create')}
               </Button>
             </div>
           </div>
@@ -2835,10 +2835,10 @@ export default function AdminTabs() {
         <DialogContent className="max-w-md" data-testid="modal-brand-form">
           <DialogHeader>
             <DialogTitle>
-              {editingBrand ? "Edit Brand" : "Create New Brand"}
+              {editingBrand ? t('admin.brand.editTitle', {}, 'Edit Brand') : t('admin.brand.createTitle', {}, 'Create New Brand')}
             </DialogTitle>
             <DialogDescription>
-              {editingBrand ? "Update the brand information below." : "Fill in the details to create a new brand."}
+              {editingBrand ? t('admin.brand.editDescription', {}, 'Update the brand information below.') : t('admin.brand.createDescription', {}, 'Fill in the details to create a new brand.')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -2848,7 +2848,7 @@ export default function AdminTabs() {
                 id="brand-name"
                 value={brandForm.name}
                 onChange={(e) => setBrandForm(prev => ({ ...prev, name: e.target.value }))}
-                placeholder="Enter brand name"
+                placeholder={t('admin.brand.namePlaceholder', {}, 'Enter brand name')}
                 data-testid="input-brand-name"
               />
             </div>
@@ -2859,7 +2859,7 @@ export default function AdminTabs() {
                 id="brand-description"
                 value={brandForm.description}
                 onChange={(e) => setBrandForm(prev => ({ ...prev, description: e.target.value }))}
-                placeholder="Enter brand description"
+                placeholder={t('admin.brand.descriptionPlaceholder', {}, 'Enter brand description')}
                 rows={3}
                 data-testid="input-brand-description"
               />
@@ -2871,7 +2871,7 @@ export default function AdminTabs() {
                 id="brand-logo"
                 value={brandForm.logoUrl}
                 onChange={(e) => setBrandForm(prev => ({ ...prev, logoUrl: e.target.value }))}
-                placeholder="https://example.com/logo.png"
+                placeholder={t('admin.brand.logoPlaceholder', {}, 'https://example.com/logo.png')}
                 data-testid="input-brand-logo"
               />
             </div>
@@ -2882,7 +2882,7 @@ export default function AdminTabs() {
                 id="brand-website"
                 value={brandForm.website}
                 onChange={(e) => setBrandForm(prev => ({ ...prev, website: e.target.value }))}
-                placeholder="https://example.com"
+                placeholder={t('admin.brand.websitePlaceholder', {}, 'https://example.com')}
                 data-testid="input-brand-website"
               />
             </div>
@@ -2894,7 +2894,7 @@ export default function AdminTabs() {
                 onValueChange={(value) => setBrandForm(prev => ({ ...prev, country: value }))}
               >
                 <SelectTrigger data-testid="select-brand-country">
-                  <SelectValue placeholder="Select a country" />
+                  <SelectValue placeholder={t('admin.brand.countryPlaceholder', {}, 'Select a country')} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="South Korea">South Korea</SelectItem>

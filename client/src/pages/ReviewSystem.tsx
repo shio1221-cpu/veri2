@@ -15,16 +15,16 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 
-const reviewSchema = z.object({
+const createReviewSchema = (t: any) => z.object({
   overallRating: z.number().min(1).max(5),
   recommendation: z.enum(["definitely", "probably", "maybe", "no"]),
   colorPayoff: z.string().optional(),
   longevity: z.string().optional(),
-  textureDescription: z.string().min(1, "Please describe the texture"),
-  overallReview: z.string().min(10, "Please provide a detailed review"),
+  textureDescription: z.string().min(1, t('review.form.textureDescription')),
+  overallReview: z.string().min(10, t('review.form.detailedReview')),
 });
 
-type ReviewForm = z.infer<typeof reviewSchema>;
+type ReviewForm = z.infer<ReturnType<typeof createReviewSchema>>;
 
 export default function ReviewSystem() {
   const { assignmentId } = useParams();
@@ -40,7 +40,7 @@ export default function ReviewSystem() {
   });
 
   const form = useForm<ReviewForm>({
-    resolver: zodResolver(reviewSchema),
+    resolver: zodResolver(createReviewSchema(t)),
     defaultValues: {
       overallRating: 0,
       recommendation: "maybe",
@@ -55,7 +55,7 @@ export default function ReviewSystem() {
     mutationFn: async (reviewData: ReviewForm) => {
       return await apiRequest("POST", "/api/crew/submit-review", {
         assignmentId,
-        productId: assignment?.campaign?.productId,
+        productId: (assignment as any)?.campaign?.productId,
         ...reviewData,
         photoUrls: uploadedPhotos,
       });
@@ -63,8 +63,8 @@ export default function ReviewSystem() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/crew/campaigns"] });
       toast({
-        title: t('msg.reviewSubmitted.title', 'Review Submitted'),
-        description: t('msg.reviewSubmitted.desc', 'Your review has been submitted successfully!'),
+        title: t('msg.reviewSubmitted.title', {}, 'Review Submitted'),
+        description: t('msg.reviewSubmitted.desc', {}, 'Your review has been submitted successfully!'),
       });
       setTimeout(() => {
         window.location.href = "/";
@@ -73,8 +73,8 @@ export default function ReviewSystem() {
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: t('msg.unauthorized.title', 'Unauthorized'),
-          description: t('msg.unauthorized.desc', 'You are logged out. Logging in again...'),
+          title: t('msg.unauthorized.title', {}, 'Unauthorized'),
+          description: t('msg.unauthorized.desc', {}, 'You are logged out. Logging in again...'),
           variant: "destructive",
         });
         setTimeout(() => {
@@ -83,8 +83,8 @@ export default function ReviewSystem() {
         return;
       }
       toast({
-        title: t('msg.reviewFailed.title', 'Review Error'),
-        description: t('msg.reviewFailed.desc', 'Failed to submit review. Please try again.'),
+        title: t('msg.reviewFailed.title', {}, 'Review Error'),
+        description: t('msg.reviewFailed.desc', {}, 'Failed to submit review. Please try again.'),
         variant: "destructive",
       });
     },
@@ -100,8 +100,8 @@ export default function ReviewSystem() {
       };
     } catch (error) {
       toast({
-        title: t('msg.uploadError.title', 'Error'),
-        description: t('msg.uploadError.desc', 'Failed to get upload URL'),
+        title: t('msg.uploadError.title', {}, 'Error'),
+        description: t('msg.uploadError.desc', {}, 'Failed to get upload URL'),
         variant: "destructive",
       });
       throw error;
@@ -120,14 +120,14 @@ export default function ReviewSystem() {
         setUploadedPhotos(prev => [...prev, uploadURL]);
         
         toast({
-          title: t('msg.photoUploaded.title', 'Photo Uploaded'),
-          description: t('msg.photoUploaded.desc', 'Photo uploaded successfully!'),
+          title: t('msg.photoUploaded.title', {}, 'Photo Uploaded'),
+          description: t('msg.photoUploaded.desc', {}, 'Photo uploaded successfully!'),
         });
       } catch (error) {
         console.error("Error setting photo ACL:", error);
         toast({
-          title: t('msg.uploadWarning.title', 'Warning'),
-          description: t('msg.uploadWarning.desc', 'Photo uploaded but permissions may not be set correctly'),
+          title: t('msg.uploadWarning.title', {}, 'Warning'),
+          description: t('msg.uploadWarning.desc', {}, 'Photo uploaded but permissions may not be set correctly'),
           variant: "destructive",
         });
       }
@@ -137,8 +137,8 @@ export default function ReviewSystem() {
   const onSubmit = (data: ReviewForm) => {
     if (rating === 0) {
       toast({
-        title: t('msg.ratingRequired.title', 'Rating Required'),
-        description: t('msg.ratingRequired.desc', 'Please provide an overall rating'),
+        title: t('msg.ratingRequired.title', {}, 'Rating Required'),
+        description: t('msg.ratingRequired.desc', {}, 'Please provide an overall rating'),
         variant: "destructive",
       });
       return;
@@ -156,8 +156,15 @@ export default function ReviewSystem() {
   };
 
   const getRatingText = (rating: number) => {
-    const texts = ["Click to rate", "Poor", "Fair", "Good", "Very Good", "Excellent"];
-    return texts[rating] || "Click to rate";
+    const texts = [
+      t('review.rating.clickToRate', {}, 'Click to rate'),
+      t('review.rating.poor', {}, 'Poor'),
+      t('review.rating.fair', {}, 'Fair'),
+      t('review.rating.good', {}, 'Good'),
+      t('review.rating.veryGood', {}, 'Very Good'),
+      t('review.rating.excellent', {}, 'Excellent')
+    ];
+    return texts[rating] || t('review.rating.clickToRate', {}, 'Click to rate');
   };
 
   if (isLoading) {
@@ -172,10 +179,10 @@ export default function ReviewSystem() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-foreground mb-2">Campaign Not Found</h1>
-          <p className="text-muted-foreground mb-4">The campaign assignment could not be found.</p>
+          <h1 className="text-2xl font-bold text-foreground mb-2">{t('review.errors.campaignNotFound', {}, 'Campaign Not Found')}</h1>
+          <p className="text-muted-foreground mb-4">{t('review.errors.campaignNotFoundDesc', {}, 'The campaign you are looking for could not be found.')}</p>
           <Button onClick={() => window.location.href = "/"} data-testid="button-back-home">
-            Back to Dashboard
+            {t('review.buttons.backToDashboard', {}, 'Back to Dashboard')}
           </Button>
         </div>
       </div>
@@ -195,7 +202,7 @@ export default function ReviewSystem() {
               data-testid="button-back"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
+              {t('common.back', {}, 'Back')}
             </Button>
             <div>
               <h1 className="text-2xl font-bold text-primary" data-testid="brand-logo">VeriCrew</h1>
@@ -207,10 +214,10 @@ export default function ReviewSystem() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-foreground mb-2" data-testid="text-page-title">
-            Submit Review
+            {t('review.page.title', {}, 'Submit Your Review')}
           </h1>
           <p className="text-muted-foreground" data-testid="text-page-description">
-            Share your experience with this product
+            {t('review.page.description', {}, 'Share your experience with this product')}
           </p>
           
           {/* Product Info Card */}
@@ -222,13 +229,13 @@ export default function ReviewSystem() {
                 </div>
                 <div>
                   <h2 className="text-xl font-semibold text-foreground" data-testid="text-product-name">
-                    {assignment.campaign?.name || "Product Campaign"}
+                    {(assignment as any)?.campaign?.name || t('review.default.productCampaign', {}, 'Product Campaign')}
                   </h2>
                   <p className="text-muted-foreground" data-testid="text-product-description">
-                    Beauty product testing campaign
+                    {t('review.default.beautyProductTesting', {}, 'Beauty product testing campaign')}
                   </p>
                   <p className="text-sm text-muted-foreground mt-1" data-testid="text-testing-period">
-                    Testing period: {assignment.campaign?.testingPeriodDays || 14} days
+                    Testing period: {(assignment as any)?.campaign?.testingPeriodDays || 14} days
                   </p>
                 </div>
               </div>
@@ -242,7 +249,7 @@ export default function ReviewSystem() {
               {/* Overall Rating */}
               <div>
                 <label className="block text-lg font-semibold text-foreground mb-4" data-testid="label-rating">
-                  Overall Rating
+                  {t('review.labels.overallRating', {}, 'Overall Rating')}
                 </label>
                 <div className="flex items-center space-x-2">
                   {[1, 2, 3, 4, 5].map((star) => (
@@ -332,7 +339,7 @@ export default function ReviewSystem() {
                   <Textarea
                     {...form.register("textureDescription")}
                     rows={4}
-                    placeholder="Share your thoughts on how the product felt and blended..."
+                    placeholder={t('review.form.texturePlaceholder', {}, 'Share your thoughts on how the product felt and blended...')}
                     data-testid="textarea-texture"
                   />
                   {form.formState.errors.textureDescription && (
@@ -379,7 +386,7 @@ export default function ReviewSystem() {
                   <Textarea
                     {...form.register("overallReview")}
                     rows={6}
-                    placeholder="Please share your detailed experience with this product. Include what you liked, didn't like, and any tips for other users..."
+                    placeholder={t('review.form.overallPlaceholder', {}, 'Please share your detailed experience with this product. Include what you liked, didn\'t like, and any tips for other users...')}
                     data-testid="textarea-overall-review"
                   />
                   {form.formState.errors.overallReview && (

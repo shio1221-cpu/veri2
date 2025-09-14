@@ -19,6 +19,9 @@ const enDict = {
   'nav.community': 'Community',
   'nav.rewards': 'Rewards',
   'nav.admin': 'Admin',
+  'nav.adminDashboard': 'Admin Dashboard',
+  'nav.crewView': 'Crew View',
+  'nav.campaignDashboard': 'Campaign Dashboard',
   'nav.logout': 'Logout',
   'nav.login': 'Login',
   'nav.discover': 'Discover',
@@ -106,6 +109,13 @@ const enDict = {
   'detail.applicationForm.terms': 'I accept the terms and conditions',
   'detail.applicationForm.marketing': 'I agree to receive marketing communications',
   
+  // Campaign Management
+  'campaign.management.title': 'Campaign Management',
+  'campaign.page.description': 'Manage your K-beauty testing campaigns with hotel reservation board style interface',
+  'campaign.actions.create': 'Create Campaign',
+  'campaign.metrics.total': 'Total Campaigns',
+  'campaign.metrics.active': 'Active Campaigns',
+
   // Crew Dashboard
   'crew.title': 'Your Dashboard',
   'crew.subtitle': 'Track your campaigns and submit reviews',
@@ -156,6 +166,11 @@ const enDict = {
   'community.post.create': 'Create Post',
   'community.comment.add': 'Add Comment',
   'community.comment.post': 'Post Comment',
+  'community.form.selectCategory': 'Select a category',
+  'community.time.justNow': 'Just now',
+  'community.time.hoursAgo': 'h ago',
+  'community.buttons.posting': 'Posting...',
+  'community.buttons.reply': 'Reply',
   
   // Common UI - Actions
   'common.submit': 'Submit',
@@ -176,6 +191,9 @@ const enDict = {
   'common.viewAll': 'View All',
   'common.readMore': 'Read More',
   'common.showLess': 'Show Less',
+
+  // Common UI - Timeframes
+  'common.timeframe.allTime': 'All time',
   
   // Common UI - Status
   'common.loading': 'Loading...',
@@ -183,6 +201,7 @@ const enDict = {
   'common.submitting': 'Submitting...',
   'common.error': 'Error',
   'common.success': 'Success',
+  'common.status.currentlyRunning': 'Currently running',
   
   // Gamification Dashboard
   'gamification.title': 'Rewards & Achievements',
@@ -270,6 +289,8 @@ const enDict = {
   'msg.noAssignment.desc': 'No assignment selected',
   'msg.accessDenied.title': 'Access Denied',
   'msg.accessDenied.desc': 'You are not authorized to access this page',
+  'msg.error.accessDenied': 'Access Denied',
+  'msg.error.adminRequired': 'Admin access required',
   'msg.eligibilityRequired.title': 'Eligibility Requirements',
   'msg.eligibilityRequired.desc': 'Please complete your profile to meet all eligibility requirements.',
   'msg.uploadError.title': 'Error',
@@ -344,6 +365,161 @@ const enDict = {
   'about.cta.subtitle': 'Whether you\'re a brand looking to validate your next big idea or a beauty enthusiast ready to discover amazing products, VeriCrew is your platform.',
   'about.cta.brands': 'Partner With Us',
   'about.cta.crew': 'Join The Crew',
+
+  // Review System
+  'review.labels.overallRating': 'Overall Rating',
+  'review.page.title': 'Submit Review',
+  'review.page.description': 'Share your experience with this product',
+  'review.errors.campaignNotFound': 'Campaign Not Found',
+  'review.errors.campaignNotFoundDesc': 'The campaign assignment could not be found.',
+  'review.buttons.backToDashboard': 'Back to Dashboard',
+  'review.rating.clickToRate': 'Click to rate',
+  'review.rating.poor': 'Poor',
+  'review.rating.fair': 'Fair',
+  'review.rating.good': 'Good',
+  'review.rating.veryGood': 'Very Good',
+  'review.rating.excellent': 'Excellent',
+  'review.form.textureDescription': 'Please describe the texture',
+  'review.form.detailedReview': 'Please provide a detailed review',
+  'review.default.productCampaign': 'Product Campaign',
+  'review.default.beautyProductTesting': 'Beauty product testing campaign',
+  
+  // Shipping Modal
+  'shipping.modal.title': 'Confirm Shipping Address',
+  'shipping.modal.description': 'Please confirm your shipping address for product delivery',
+  'shipping.form.fullName': 'Full Name',
+  'shipping.form.streetAddress': 'Street Address',
+  'shipping.form.city': 'City',
+  'shipping.form.state': 'State',
+  'shipping.form.zipCode': 'Zip Code',
+  'shipping.form.enterFullName': 'Enter full name',
+  'shipping.form.cityLabel': 'City',
+  'shipping.form.stateLabel': 'State',
+  'shipping.form.streetPlaceholder': '123 Main Street',
+  'shipping.form.zipPlaceholder': '90210',
+  'shipping.form.cityPlaceholder': 'City',
+  'shipping.form.statePlaceholder': 'CA',
+  'shipping.actions.confirming': 'Confirming...',
+  'shipping.buttons.confirmAddress': 'Confirm Address',
+
+  // Search and Filters
+  'search.filter.brandPlaceholder': 'Brand',
+  'search.filter.regionPlaceholder': 'Region',
+  'search.filter.skinTypePlaceholder': 'Skin Type',
+  'search.filter.statusPlaceholder': 'Status',
+  'search.filter.categoryPlaceholder': 'Category',
+  
+  // Filter Options - All
+  'search.filter.allBrands': 'All Brands',
+  'search.filter.allRegions': 'All Regions',
+  'search.filter.allSkinTypes': 'All Skin Types',
+  'search.filter.allCampaigns': 'All Campaigns',
+  'search.filter.allCategories': 'All Categories',
+  
+  // Region Options
+  'search.filter.korea': 'Korea',
+  'search.filter.asiaPacific': 'Asia Pacific',
+  'search.filter.global': 'Global',
+  'search.filter.northAmerica': 'North America',
+  'search.filter.europe': 'Europe',
+  
+  // Skin Type Options
+  'search.filter.dry': 'Dry',
+  'search.filter.oily': 'Oily',
+  'search.filter.combination': 'Combination',
+  'search.filter.normal': 'Normal',
+  'search.filter.sensitive': 'Sensitive',
+  
+  // Status Options
+  'search.filter.active': 'Active',
+  'search.filter.upcoming': 'Upcoming',
+  'search.filter.paused': 'Paused',
+  'search.filter.completed': 'Completed',
+  
+  // Category Options
+  'search.filter.skincare': 'Skincare',
+  'search.filter.makeup': 'Makeup',
+  
+  // UI Labels
+  'search.label.filters': 'Filters',
+  'search.label.search': 'Search',
+  'search.label.clear': 'Clear',
+  'search.label.skinType': 'Skin Type',
+  'search.label.status': 'Status',
+  'search.label.category': 'Category',
+  
+  // Badge Prefixes
+  'search.badge.search': 'Search',
+  'search.badge.brand': 'Brand',
+  'search.badge.region': 'Region',
+  'search.badge.skin': 'Skin',
+  'search.badge.status': 'Status',
+  'search.badge.category': 'Category',
+
+  // Community
+  'community.form.titlePlaceholder': "What's your question or topic?",
+  'community.form.contentPlaceholder': 'Share your thoughts, experiences, or questions...',
+  'community.form.tagsPlaceholder': 'acne, routine, winter-skincare',
+
+  // Admin Panel
+  'admin.search.placeholder': 'Search crew, campaign, or product...',
+  'admin.filter.statusPlaceholder': 'Filter by status',
+  'admin.status.allStatuses': 'All Statuses',
+  'admin.status.invited': 'Invited',
+  'admin.status.accepted': 'Accepted',
+  'admin.status.addressConfirmed': 'Address Confirmed',
+  'admin.status.shipped': 'Shipped',
+  'admin.status.inProgress': 'In Progress',
+  'admin.status.reviewSubmitted': 'Review Submitted',
+  'admin.status.completed': 'Completed',
+  'admin.status.declined': 'Declined',
+  'admin.status.cancelled': 'Cancelled',
+
+  // Product Management
+  'admin.product.editTitle': 'Edit Product',
+  'admin.product.createTitle': 'Create New Product',
+  'admin.product.editDescription': 'Update the product information below.',
+  'admin.product.createDescription': 'Fill in the details to create a new product.',
+  'admin.product.namePlaceholder': 'Enter product name',
+  'admin.product.brandPlaceholder': 'Enter brand name',
+  'admin.product.categoryPlaceholder': 'Select a category',
+  'admin.product.descriptionPlaceholder': 'Enter product description',
+  'admin.product.imagePlaceholder': 'Enter image URL',
+
+  // Brand Management
+  'admin.brand.editTitle': 'Edit Brand',
+  'admin.brand.createTitle': 'Create New Brand',
+  'admin.brand.editDescription': 'Update the brand information below.',
+  'admin.brand.createDescription': 'Fill in the details to create a new brand.',
+  'admin.brand.namePlaceholder': 'Enter brand name',
+  'admin.brand.descriptionPlaceholder': 'Enter brand description',
+  'admin.brand.logoPlaceholder': 'https://example.com/logo.png',
+  'admin.brand.websitePlaceholder': 'https://example.com',
+  'admin.brand.countryPlaceholder': 'Select a country',
+
+  // QR Code Management
+  'admin.qr.namePlaceholder': 'e.g., Crew Recruitment QR',
+  'admin.qr.descriptionPlaceholder': 'Optional description for this QR code',
+  'admin.qr.usagePlaceholder': 'Leave empty for unlimited',
+
+  // User Management
+  'admin.users.searchPlaceholder': 'Search users by name or email...',
+
+  // Product Categories
+  'product.category.skincare': 'Skincare',
+  'product.category.makeup': 'Makeup',
+  'product.category.haircare': 'Haircare',
+  'product.category.bodycare': 'Bodycare',
+
+  // Search Main Placeholder
+  'search.placeholder.main': 'Search campaigns, brands, or products...',
+
+  // Review Form Placeholders
+  'review.form.texturePlaceholder': 'Share your thoughts on how the product felt and blended...',
+  'review.form.overallPlaceholder': 'Please share your detailed experience with this product. Include what you liked, didn\\'t like, and any tips for other users...',
+
+  // Community Comments
+  'community.comment.placeholder': 'Share your thoughts or advice...',
 
   // SEO and Open Graph
   'seo.about.title': 'About VeriCrew - K-Beauty Product Testing Platform',
@@ -519,7 +695,7 @@ const enDict = {
   'admin.results.viewFullReview': 'View Full Review',
   'admin.qr.generateTitle': 'Generate QR Code',
   'admin.qr.generateSubtitle': 'Create QR codes for crew recruitment',
-  'admin.qr.title': 'Title *',
+  'admin.qr.titleLabel': 'Title *',
   'admin.qr.description': 'Description',
   'admin.qr.type': 'Type',
   'admin.qr.maxUses': 'Max Uses (Optional)',
@@ -816,6 +992,76 @@ const enDict = {
   'charts.tooltips.stars': 'Stars',
   'charts.tooltips.starReviews': 'Star Reviews',
   'charts.tooltips.created': 'Created',
+  
+  // Onboarding - Steps
+  'onboarding.step1.title': 'Join VeriCrew',
+  'onboarding.step1.subtitle': 'Start your journey as a beauty product reviewer',
+  'onboarding.step2.title': 'Complete Your Profile',
+  'onboarding.step2.subtitle': 'Help us personalize your experience',
+  'onboarding.step3.title': 'Welcome to VeriCrew!',
+  'onboarding.step3.subtitle': 'You\'re all set to start receiving campaign invitations',
+  
+  // Onboarding - Form Labels
+  'onboarding.form.email': 'Email Address',
+  'onboarding.form.password': 'Password',
+  'onboarding.form.birthYear': 'Birth Year',
+  'onboarding.form.birthMonth': 'Birth Month',
+  'onboarding.form.country': 'Country',
+  'onboarding.form.region': 'Region / State / Province',
+  'onboarding.form.city': 'City',
+  'onboarding.form.skinTypeLabel': 'Primary Skin Type',
+  'onboarding.form.skinConcernsLabel': 'Primary Skin Concerns',
+  'onboarding.form.skinConcernsDescription': 'Select up to 3 of your primary skin concerns. This helps us recommend the best products for you!',
+  
+  // Onboarding - Placeholders
+  'onboarding.placeholders.email': 'Enter your email',
+  'onboarding.placeholders.password': 'Create a password',
+  'onboarding.placeholders.birthYear': '1990',
+  'onboarding.placeholders.birthMonth': '12',
+  'onboarding.placeholders.country': 'South Korea, Brazil, France...',
+  'onboarding.placeholders.region': 'Gyeonggi-do, Ontario, Queensland...',
+  'onboarding.placeholders.city': 'Seoul, São Paulo, Berlin...',
+  
+  // Onboarding - Actions
+  'onboarding.actions.googleLogin': 'Continue with Google',
+  'onboarding.actions.createAccount': 'Create Account',
+  'onboarding.actions.continue': 'Continue',
+  'onboarding.actions.goToDashboard': 'Go to My Dashboard',
+  'onboarding.actions.terms': 'By signing up, you agree to our Terms & Privacy Policy',
+  'onboarding.actions.orContinueWith': 'Or continue with',
+  
+  // Onboarding - Welcome Section
+  'onboarding.welcome.whatNext': 'What happens next?',
+  'onboarding.welcome.emailNotification': 'We\'ll send you campaign invitations via email',
+  'onboarding.welcome.checkDashboard': 'Check your dashboard for assigned campaigns',
+  'onboarding.welcome.submitReviews': 'Test products and submit authentic reviews',
+  
+  // Onboarding - Skincare Types
+  'onboarding.skincare.types.dry.label': 'Dry',
+  'onboarding.skincare.types.oily.label': 'Oily',
+  'onboarding.skincare.types.combination.label': 'Combination',
+  'onboarding.skincare.types.normal.label': 'Normal',
+  'onboarding.skincare.types.sensitive.label': 'Sensitive',
+  
+  // Onboarding - Skincare Concerns
+  'onboarding.skincare.concerns.acne.label': 'Acne / Breakouts',
+  'onboarding.skincare.concerns.acne.tooltip': 'For pimples, whiteheads, or frequent blemishes.',
+  'onboarding.skincare.concerns.pores.label': 'Pores / Blackheads',
+  'onboarding.skincare.concerns.pores.tooltip': 'For enlarged pores or clogged pores that appear as black dots, often on the nose and chin.',
+  'onboarding.skincare.concerns.wrinkles.label': 'Wrinkles / Fine Lines',
+  'onboarding.skincare.concerns.wrinkles.tooltip': 'For visible lines on the skin, often around the eyes and mouth.',
+  'onboarding.skincare.concerns.firmness.label': 'Loss of Firmness / Elasticity',
+  'onboarding.skincare.concerns.firmness.tooltip': 'When skin feels less bouncy or firm, and pillow marks tend to stay longer.',
+  'onboarding.skincare.concerns.pigmentation.label': 'Dark Spots / Blemishes',
+  'onboarding.skincare.concerns.pigmentation.tooltip': 'For post-acne marks, sun spots, or any kind of hyperpigmentation.',
+  'onboarding.skincare.concerns.redness.label': 'Redness',
+  'onboarding.skincare.concerns.redness.tooltip': 'For skin that often looks flushed or has persistent red patches.',
+  'onboarding.skincare.concerns.dullness.label': 'Dullness / Lack of Radiance',
+  'onboarding.skincare.concerns.dullness.tooltip': 'When skin looks tired, lacks a healthy glow, and appears lackluster.',
+  'onboarding.skincare.concerns.texture.label': 'Uneven Skin Tone / Texture',
+  'onboarding.skincare.concerns.texture.tooltip': 'When skin color is blotchy or the surface feels rough and bumpy.',
+  'onboarding.skincare.concerns.dehydration.label': 'Dehydration / Dry Patches',
+  'onboarding.skincare.concerns.dehydration.tooltip': 'When skin feels tight on the inside, even if oily on the surface, or has flaky spots.',
 };
 
 // Language dictionaries - Korean
@@ -827,6 +1073,9 @@ const koDict = {
   'nav.community': '커뮤니티',
   'nav.rewards': '리워드',
   'nav.admin': '관리자',
+  'nav.adminDashboard': '관리자 대시보드',
+  'nav.crewView': '크루 뷰',
+  'nav.campaignDashboard': '캠페인 대시보드',
   'nav.logout': '로그아웃',
   'nav.login': '로그인',
   'nav.discover': '캠페인 찾기',
@@ -964,6 +1213,11 @@ const koDict = {
   'community.post.create': '게시글 작성',
   'community.comment.add': '댓글 추가',
   'community.comment.post': '댓글 게시',
+  'community.form.selectCategory': '카테고리 선택',
+  'community.time.justNow': '방금 전',
+  'community.time.hoursAgo': '시간 전',
+  'community.buttons.posting': '게시 중...',
+  'community.buttons.reply': '답글',
   
   // Common UI - Actions
   'common.submit': '제출',
@@ -991,6 +1245,8 @@ const koDict = {
   'common.submitting': '제출 중...',
   'common.error': '오류',
   'common.success': '성공',
+  'common.timeframe.allTime': '전체 기간',
+  'common.status.currentlyRunning': '현재 진행 중',
   
   // Gamification Dashboard
   'gamification.title': '리워드 및 업적',
@@ -1078,6 +1334,8 @@ const koDict = {
   'msg.noAssignment.desc': '배정이 선택되지 않았습니다',
   'msg.accessDenied.title': '접근 거부',
   'msg.accessDenied.desc': '이 페이지에 접근할 권한이 없습니다',
+  'msg.error.accessDenied': '접근 거부',
+  'msg.error.adminRequired': '관리자 권한이 필요합니다',
   'msg.eligibilityRequired.title': '자격 요건',
   'msg.eligibilityRequired.desc': '모든 자격 요건을 충족하려면 프로필을 완성해 주세요.',
   'msg.uploadError.title': '오류',
@@ -1152,6 +1410,111 @@ const koDict = {
   'about.cta.subtitle': '차세대 아이디어를 검증하고자 하는 브랜드든, 놀라운 제품을 발견할 준비가 된 뷰티 애호가든, VeriCrew가 여러분의 플랫폼입니다.',
   'about.cta.brands': '파트너십 맺기',
   'about.cta.crew': '크루 가입하기',
+
+  // Review System
+  'review.labels.overallRating': '전체 평점',
+  'review.page.title': '리뷰 제출',
+  'review.page.description': '이 제품에 대한 경험을 공유해 주세요',
+  'review.errors.campaignNotFound': '캠페인을 찾을 수 없음',
+  'review.errors.campaignNotFoundDesc': '캠페인 할당을 찾을 수 없습니다.',
+  'review.buttons.backToDashboard': '대시보드로 돌아가기',
+  'review.rating.clickToRate': '평점을 선택하세요',
+  'review.rating.poor': '나쁨',
+  'review.rating.fair': '보통',
+  'review.rating.good': '좋음',
+  'review.rating.veryGood': '매우 좋음',
+  'review.rating.excellent': '훌륭함',
+  'review.form.textureDescription': '질감을 설명해 주세요',
+  'review.form.detailedReview': '상세한 리뷰를 작성해 주세요',
+  'review.default.productCampaign': '제품 캠페인',
+  'review.default.beautyProductTesting': '뷰티 제품 테스트 캠페인',
+  
+  // Shipping Modal
+  'shipping.modal.title': '배송 주소 확인',
+  'shipping.modal.description': '제품 배송을 위해 배송 주소를 확인해 주세요',
+  'shipping.form.fullName': '성명',
+  'shipping.form.streetAddress': '도로명 주소',
+  'shipping.form.city': '도시',
+  'shipping.form.state': '시/도',
+  'shipping.form.zipCode': '우편번호',
+  'shipping.form.enterFullName': '전체 이름 입력',
+  'shipping.form.cityLabel': '도시',
+  'shipping.form.stateLabel': '주/도',
+  'shipping.form.streetPlaceholder': '서울시 강남구 테헤란로 123',
+  'shipping.form.zipPlaceholder': '06142',
+  'shipping.form.cityPlaceholder': '도시',
+  'shipping.form.statePlaceholder': '경기',
+  'shipping.actions.confirming': '확인 중...',
+  'shipping.buttons.confirmAddress': '주소 확인',
+
+  // Search and Filters - 검색 및 필터
+  'search.filter.brandPlaceholder': '브랜드',
+  'search.filter.regionPlaceholder': '지역',
+
+  // Community - 커뮤니티
+  'community.form.titlePlaceholder': '질문이나 주제가 무엇인가요?',
+  'community.form.contentPlaceholder': '생각, 경험 또는 질문을 공유해 주세요...',
+  'community.form.tagsPlaceholder': '여드름, 루틴, 겨울스킨케어',
+
+  // Admin Panel - 관리자 패널
+  'admin.search.placeholder': '크루, 캠페인 또는 제품 검색...',
+  'admin.filter.statusPlaceholder': '상태별 필터',
+  'admin.status.allStatuses': '전체 상태',
+  'admin.status.invited': '초대됨',
+  'admin.status.accepted': '수락됨',
+  'admin.status.addressConfirmed': '주소 확인됨',
+  'admin.status.shipped': '배송됨',
+  'admin.status.inProgress': '진행 중',
+  'admin.status.reviewSubmitted': '리뷰 제출됨',
+  'admin.status.completed': '완료됨',
+  'admin.status.declined': '거절됨',
+  'admin.status.cancelled': '취소됨',
+
+  // Product Management - 제품 관리
+  'admin.product.editTitle': '제품 편집',
+  'admin.product.createTitle': '새 제품 생성',
+  'admin.product.editDescription': '아래 제품 정보를 업데이트하세요.',
+  'admin.product.createDescription': '새 제품을 생성하기 위해 세부 정보를 입력하세요.',
+  'admin.product.namePlaceholder': '제품명 입력',
+  'admin.product.brandPlaceholder': '브랜드명 입력',
+  'admin.product.categoryPlaceholder': '카테고리 선택',
+  'admin.product.descriptionPlaceholder': '제품 설명 입력',
+  'admin.product.imagePlaceholder': '이미지 URL 입력',
+
+  // Brand Management - 브랜드 관리
+  'admin.brand.editTitle': '브랜드 편집',
+  'admin.brand.createTitle': '새 브랜드 생성',
+  'admin.brand.editDescription': '아래 브랜드 정보를 업데이트하세요.',
+  'admin.brand.createDescription': '새 브랜드를 생성하기 위해 세부 정보를 입력하세요.',
+  'admin.brand.namePlaceholder': '브랜드명 입력',
+  'admin.brand.descriptionPlaceholder': '브랜드 설명 입력',
+  'admin.brand.logoPlaceholder': 'https://example.com/logo.png',
+  'admin.brand.websitePlaceholder': 'https://example.com',
+  'admin.brand.countryPlaceholder': '국가 선택',
+
+  // QR Code Management - QR 코드 관리
+  'admin.qr.namePlaceholder': '예: 크루 모집 QR',
+  'admin.qr.descriptionPlaceholder': 'QR 코드에 대한 설명 (선택사항)',
+  'admin.qr.usagePlaceholder': '무제한이면 비워두세요',
+
+  // User Management - 사용자 관리
+  'admin.users.searchPlaceholder': '이름이나 이메일로 사용자 검색...',
+
+  // Product Categories - 제품 카테고리
+  'product.category.skincare': '스킨케어',
+  'product.category.makeup': '메이크업',
+  'product.category.haircare': '헤어케어',
+  'product.category.bodycare': '바디케어',
+
+  // Search Main Placeholder - 메인 검색 플레이스홀더
+  'search.placeholder.main': '캠페인, 브랜드 또는 제품 검색...',
+
+  // Review Form Placeholders - 리뷰 폼 플레이스홀더
+  'review.form.texturePlaceholder': '제품의 질감과 발림성에 대한 생각을 공유해 주세요...',
+  'review.form.overallPlaceholder': '이 제품에 대한 상세한 경험을 공유해 주세요. 좋았던 점, 아쉬웠던 점, 다른 사용자를 위한 팁을 포함해 주세요...',
+
+  // Community Comments - 커뮤니티 댓글
+  'community.comment.placeholder': '생각이나 조언을 공유해 주세요...',
   
   // SEO and Open Graph
   'seo.about.title': 'VeriCrew 소개 - K-뷰티 제품 테스팅 플랫폼',
@@ -1178,6 +1541,11 @@ const koDict = {
   'campaign.filter.allBrands': '전체 브랜드',
   'campaign.noResults.filters': '필터나 검색어를 조정해보세요',
   'campaign.noResults.empty': '첫 번째 캠페인을 만들어 시작하세요',
+  'campaign.management.title': '캠페인 관리',
+  'campaign.page.description': '호텔 예약 보드 스타일 인터페이스로 K-뷰티 테스팅 캠페인을 관리하세요',
+  'campaign.actions.create': '캠페인 생성',
+  'campaign.metrics.total': '전체 캠페인',
+  'campaign.metrics.active': '활성 캠페인',
   
   // Campaign Details
   'campaign.detail.invalidCampaign': '잘못된 캠페인',
@@ -1266,7 +1634,7 @@ const koDict = {
   'admin.results.viewFullReview': '전체 리뷰 보기',
   'admin.qr.generateTitle': 'QR 코드 생성',
   'admin.qr.generateSubtitle': '크루 모집용 QR 코드를 생성하세요',
-  'admin.qr.title': '제목 *',
+  'admin.qr.titleLabel': '제목 *',
   'admin.qr.description': '설명',
   'admin.qr.type': '유형',
   'admin.qr.maxUses': '최대 사용 횟수 (선택사항)',
@@ -1626,6 +1994,76 @@ const koDict = {
   'charts.tooltips.stars': '점',
   'charts.tooltips.starReviews': '점 리뷰',
   'charts.tooltips.created': '생성됨',
+  
+  // Onboarding - Steps
+  'onboarding.step1.title': 'VeriCrew에 가입하세요',
+  'onboarding.step1.subtitle': '뷰티 제품 리뷰어로서의 여정을 시작하세요',
+  'onboarding.step2.title': '프로필을 완성해주세요',
+  'onboarding.step2.subtitle': '맞춤형 경험을 위해 도움을 주세요',
+  'onboarding.step3.title': 'VeriCrew에 오신 것을 환영합니다!',
+  'onboarding.step3.subtitle': '캠페인 초대를 받을 준비가 완료되었습니다',
+  
+  // Onboarding - Form Labels
+  'onboarding.form.email': '이메일 주소',
+  'onboarding.form.password': '비밀번호',
+  'onboarding.form.birthYear': '출생년도',
+  'onboarding.form.birthMonth': '출생월',
+  'onboarding.form.country': '국가',
+  'onboarding.form.region': '지역 / 주 / 도',
+  'onboarding.form.city': '도시',
+  'onboarding.form.skinTypeLabel': '피부 타입',
+  'onboarding.form.skinConcernsLabel': '주요 피부 고민',
+  'onboarding.form.skinConcernsDescription': '주요 피부 고민을 최대 3개까지 선택해주세요. 맞춤형 제품 추천을 위해 필요합니다!',
+  
+  // Onboarding - Placeholders
+  'onboarding.placeholders.email': '이메일을 입력해주세요',
+  'onboarding.placeholders.password': '비밀번호를 만들어주세요',
+  'onboarding.placeholders.birthYear': '1990',
+  'onboarding.placeholders.birthMonth': '12',
+  'onboarding.placeholders.country': '대한민국, 브라질, 프랑스...',
+  'onboarding.placeholders.region': '경기도, 온타리오, 퀸즐랜드...',
+  'onboarding.placeholders.city': '서울, 상파울루, 베를린...',
+  
+  // Onboarding - Actions
+  'onboarding.actions.googleLogin': 'Google로 계속하기',
+  'onboarding.actions.createAccount': '계정 생성',
+  'onboarding.actions.continue': '계속',
+  'onboarding.actions.goToDashboard': '내 대시보드로 가기',
+  'onboarding.actions.terms': '가입하면 이용약관 및 개인정보 보호정책에 동의한 것으로 간주됩니다',
+  'onboarding.actions.orContinueWith': '또는 다음으로 계속',
+  
+  // Onboarding - Welcome Section
+  'onboarding.welcome.whatNext': '다음에는 어떻게 될까요?',
+  'onboarding.welcome.emailNotification': '캠페인 초대를 이메일로 보내드립니다',
+  'onboarding.welcome.checkDashboard': '배정된 캠페인은 대시보드에서 확인하세요',
+  'onboarding.welcome.submitReviews': '제품을 테스트하고 진정한 리뷰를 제출하세요',
+  
+  // Onboarding - Skincare Types
+  'onboarding.skincare.types.dry.label': '건성',
+  'onboarding.skincare.types.oily.label': '지성',
+  'onboarding.skincare.types.combination.label': '복합성',
+  'onboarding.skincare.types.normal.label': '보통',
+  'onboarding.skincare.types.sensitive.label': '민감성',
+  
+  // Onboarding - Skincare Concerns
+  'onboarding.skincare.concerns.acne.label': '여드름 / 트러블',
+  'onboarding.skincare.concerns.acne.tooltip': '뾰루지, 화이트헤드, 자주 생기는 트러블을 위한 제품',
+  'onboarding.skincare.concerns.pores.label': '모공 / 블랙헤드',
+  'onboarding.skincare.concerns.pores.tooltip': '확장된 모공이나 코와 턱 부위 블랙헤드처럼 막힌 모공을 위한 제품',
+  'onboarding.skincare.concerns.wrinkles.label': '주름 / 잔주름',
+  'onboarding.skincare.concerns.wrinkles.tooltip': '눈가나 입 주변의 눈에 보이는 잔주름을 위한 제품',
+  'onboarding.skincare.concerns.firmness.label': '탄력 감소 / 처짐',
+  'onboarding.skincare.concerns.firmness.tooltip': '피부가 탄력을 잃고, 베개 자국이 오래 남을 때를 위한 제품',
+  'onboarding.skincare.concerns.pigmentation.label': '다크스팟 / 색소침착',
+  'onboarding.skincare.concerns.pigmentation.tooltip': '여드름 흉터, 기미, 각종 색소침착을 위한 제품',
+  'onboarding.skincare.concerns.redness.label': '홍조',
+  'onboarding.skincare.concerns.redness.tooltip': '자주 달아오르거나 지속적인 붉은 패치가 있는 피부를 위한 제품',
+  'onboarding.skincare.concerns.dullness.label': '칙칙함 / 생기 부족',
+  'onboarding.skincare.concerns.dullness.tooltip': '피부가 피곤해 보이고, 건강한 윤기가 없고, 생기가 없어 보일 때를 위한 제품',
+  'onboarding.skincare.concerns.texture.label': '불균일한 피부톤 / 거칠음',
+  'onboarding.skincare.concerns.texture.tooltip': '피부색이 얼룩덜룩하거나 표면이 거칠고 울퉁불퉁할 때를 위한 제품',
+  'onboarding.skincare.concerns.dehydration.label': '건조함 / 수분 부족',
+  'onboarding.skincare.concerns.dehydration.tooltip': '지성 피부라도 속은 건조하거나, 각질이 일어나는 부분이 있을 때를 위한 제품',
 };
 
 const dictionaries = {

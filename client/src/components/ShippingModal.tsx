@@ -43,8 +43,8 @@ export default function ShippingModal({ isOpen, onClose, assignmentId }: Shippin
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/crew/campaigns"] });
       toast({
-        title: t('msg.addressConfirmed.title', 'Address Confirmed'),
-        description: t('msg.addressConfirmed.desc', 'Your shipping address has been confirmed successfully!'),
+        title: t('msg.addressConfirmed.title', {}, 'Address Confirmed'),
+        description: t('msg.addressConfirmed.desc', {}, 'Your shipping address has been confirmed successfully!'),
       });
       form.reset();
       onClose();
@@ -52,8 +52,8 @@ export default function ShippingModal({ isOpen, onClose, assignmentId }: Shippin
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: t('msg.unauthorized.title', 'Unauthorized'),
-          description: t('msg.unauthorized.desc', 'You are logged out. Logging in again...'),
+          title: t('msg.unauthorized.title', {}, 'Unauthorized'),
+          description: t('msg.unauthorized.desc', {}, 'You are logged out. Logging in again...'),
           variant: "destructive",
         });
         setTimeout(() => {
@@ -62,8 +62,8 @@ export default function ShippingModal({ isOpen, onClose, assignmentId }: Shippin
         return;
       }
       toast({
-        title: t('msg.addressFailed.title', 'Address Error'),
-        description: t('msg.addressFailed.desc', 'Failed to confirm shipping address. Please try again.'),
+        title: t('msg.addressFailed.title', {}, 'Address Error'),
+        description: t('msg.addressFailed.desc', {}, 'Failed to confirm shipping address. Please try again.'),
         variant: "destructive",
       });
     },
@@ -72,8 +72,8 @@ export default function ShippingModal({ isOpen, onClose, assignmentId }: Shippin
   const onSubmit = (data: ShippingAddress) => {
     if (!assignmentId) {
       toast({
-        title: t('msg.noAssignment.title', 'Error'),
-        description: t('msg.noAssignment.desc', 'No assignment selected'),
+        title: t('msg.noAssignment.title', {}, 'Error'),
+        description: t('msg.noAssignment.desc', {}, 'No assignment selected'),
         variant: "destructive",
       });
       return;
@@ -90,22 +90,22 @@ export default function ShippingModal({ isOpen, onClose, assignmentId }: Shippin
         <div className="bg-card rounded-lg shadow-xl max-w-md w-full" data-testid="shipping-modal-content">
           <div className="p-6 border-b border-border">
             <h3 className="text-lg font-semibold text-foreground" data-testid="text-modal-title">
-              Confirm Shipping Address
+              {t('shipping.modal.title', {}, 'Confirm Shipping Address')}
             </h3>
             <p className="text-sm text-muted-foreground mt-1" data-testid="text-modal-description">
-              Please confirm your shipping address for product delivery
+              {t('shipping.modal.description', {}, 'Please confirm your shipping address for product delivery')}
             </p>
           </div>
           
           <form onSubmit={form.handleSubmit(onSubmit)} className="p-6 space-y-4">
             <div>
               <Label htmlFor="fullName" data-testid="label-full-name">
-                Full Name
+                {t('shipping.form.fullName', {}, 'Full Name')}
               </Label>
               <Input
                 id="fullName"
                 {...form.register("fullName")}
-                placeholder="Enter full name"
+                placeholder={t('shipping.form.enterFullName', {}, 'Enter your full name')}
                 className="mt-1"
                 data-testid="input-full-name"
               />
@@ -118,12 +118,12 @@ export default function ShippingModal({ isOpen, onClose, assignmentId }: Shippin
             
             <div>
               <Label htmlFor="streetAddress" data-testid="label-street-address">
-                Street Address
+                {t('shipping.form.streetAddress', {}, 'Street Address')}
               </Label>
               <Input
                 id="streetAddress"
                 {...form.register("streetAddress")}
-                placeholder="123 Main Street"
+                placeholder={t('shipping.form.streetPlaceholder', {}, '123 Main Street')}
                 className="mt-1"
                 data-testid="input-street-address"
               />
@@ -137,12 +137,12 @@ export default function ShippingModal({ isOpen, onClose, assignmentId }: Shippin
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="city" data-testid="label-city">
-                  City
+                  {t('shipping.form.cityLabel', {}, 'City')}
                 </Label>
                 <Input
                   id="city"
                   {...form.register("city")}
-                  placeholder="City"
+                  placeholder={t('shipping.form.cityPlaceholder', {}, 'City')}
                   className="mt-1"
                   data-testid="input-city"
                 />
@@ -154,12 +154,12 @@ export default function ShippingModal({ isOpen, onClose, assignmentId }: Shippin
               </div>
               <div>
                 <Label htmlFor="state" data-testid="label-state">
-                  State
+                  {t('shipping.form.stateLabel', {}, 'State')}
                 </Label>
                 <Input
                   id="state"
                   {...form.register("state")}
-                  placeholder="CA"
+                  placeholder={t('shipping.form.statePlaceholder', {}, 'State')}
                   className="mt-1"
                   data-testid="input-state"
                 />
@@ -173,12 +173,12 @@ export default function ShippingModal({ isOpen, onClose, assignmentId }: Shippin
             
             <div>
               <Label htmlFor="zipCode" data-testid="label-zip-code">
-                Zip Code
+                {t('shipping.form.zipCode', {}, 'Zip Code')}
               </Label>
               <Input
                 id="zipCode"
                 {...form.register("zipCode")}
-                placeholder="90210"
+                placeholder={t('shipping.form.zipPlaceholder', {}, '90210')}
                 className="mt-1"
                 data-testid="input-zip-code"
               />
@@ -198,7 +198,7 @@ export default function ShippingModal({ isOpen, onClose, assignmentId }: Shippin
                 disabled={shippingMutation.isPending}
                 data-testid="button-cancel"
               >
-                Cancel
+                {t('common.cancel', {}, 'Cancel')}
               </Button>
               <Button
                 type="submit"
@@ -209,10 +209,10 @@ export default function ShippingModal({ isOpen, onClose, assignmentId }: Shippin
                 {shippingMutation.isPending ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Confirming...
+                    {t('shipping.actions.confirming', {}, 'Confirming...')}
                   </>
                 ) : (
-                  "Confirm Address"
+                  t('shipping.buttons.confirmAddress', {}, 'Confirm Address')
                 )}
               </Button>
             </div>
