@@ -1032,6 +1032,122 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Review voting endpoints
+  // POST /api/reviews/:reviewId/vote - Add helpful vote
+  app.post('/api/reviews/:reviewId/vote', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { reviewId } = req.params;
+
+      // Validation
+      if (!reviewId) {
+        return res.status(400).json({ 
+          messageKey: "server.validation.reviewIdRequired", 
+          params: {} 
+        });
+      }
+
+      // Check if review exists and validate ownership
+      const review = await storage.getReviewById(reviewId);
+      if (!review) {
+        return res.status(404).json({ 
+          messageKey: "server.review.notFound", 
+          params: {} 
+        });
+      }
+
+      // Cannot vote for own review
+      if (review.userId === userId) {
+        return res.status(403).json({ 
+          messageKey: "server.vote.cannotVoteOwnReview", 
+          params: {} 
+        });
+      }
+
+      // Create vote (returns existing vote if already voted)
+      const vote = await storage.createReviewVote({
+        reviewId,
+        userId
+      });
+
+      if (vote) {
+        res.status(201).json({
+          success: true,
+          vote,
+          messageKey: "server.vote.created",
+          params: {}
+        });
+      } else {
+        res.status(200).json({
+          success: true,
+          messageKey: "server.vote.alreadyExists",
+          params: {}
+        });
+      }
+
+    } catch (error) {
+      console.error('Error creating vote:', error);
+      res.status(500).json({ 
+        messageKey: "server.error.internal", 
+        params: {} 
+      });
+    }
+  });
+
+  // DELETE /api/reviews/:reviewId/vote - Remove helpful vote
+  app.delete('/api/reviews/:reviewId/vote', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { reviewId } = req.params;
+
+      // Validation
+      if (!reviewId) {
+        return res.status(400).json({ 
+          messageKey: "server.validation.reviewIdRequired", 
+          params: {} 
+        });
+      }
+
+      // Delete vote
+      await storage.deleteReviewVote(reviewId, userId);
+
+      res.json({
+        success: true,
+        messageKey: "server.vote.deleted",
+        params: {}
+      });
+
+    } catch (error) {
+      console.error('Error deleting vote:', error);
+      res.status(500).json({ 
+        messageKey: "server.error.internal", 
+        params: {} 
+      });
+    }
+  });
+
+  // GET /api/reviews/:reviewId/vote - Check vote status
+  app.get('/api/reviews/:reviewId/vote', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { reviewId } = req.params;
+
+      const vote = await storage.getReviewVote(reviewId, userId);
+
+      res.json({
+        hasVoted: !!vote,
+        vote: vote || null
+      });
+
+    } catch (error) {
+      console.error('Error checking vote status:', error);
+      res.status(500).json({ 
+        messageKey: "server.error.internal", 
+        params: {} 
+      });
+    }
+  });
+
   // Gamification routes
   app.get('/api/gamification/status', isAuthenticated, async (req: any, res) => {
     try {

@@ -87,6 +87,7 @@ export interface IStorage {
   createReview(review: Omit<Review, 'id' | 'createdAt' | 'updatedAt'>): Promise<Review>;
   getReviews(): Promise<Review[]>;
   getReviewsByProduct(productId: string): Promise<Review[]>;
+  getReviewById(reviewId: string): Promise<Review | null>;
   
   // Review vote operations
   createReviewVote(vote: Omit<ReviewVote, 'id' | 'createdAt'>): Promise<ReviewVote | null>;
@@ -542,6 +543,16 @@ export class DatabaseStorage implements IStorage {
 
   async getReviewsByProduct(productId: string): Promise<Review[]> {
     return await db.select().from(reviews).where(eq(reviews.productId, productId));
+  }
+
+  async getReviewById(reviewId: string): Promise<Review | null> {
+    const [review] = await db
+      .select()
+      .from(reviews)
+      .where(eq(reviews.id, reviewId))
+      .limit(1);
+    
+    return review || null;
   }
 
   // Review vote operations

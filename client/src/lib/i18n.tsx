@@ -911,12 +911,20 @@ const enDict = {
   'server.error.getUploadUrl': 'Failed to get upload URL',
   'server.error.internalError': 'Internal server error',
   
+  // Review Vote Messages
+  'server.vote.created': 'Vote added successfully',
+  'server.vote.deleted': 'Vote removed successfully',
+  'server.vote.alreadyExists': 'You have already voted for this review',
+  'server.vote.cannotVoteOwnReview': 'You cannot vote for your own review',
+  'server.review.notFound': 'Review not found',
+  
   // Server API Success Messages
   'server.success.deleteProduct': 'Product deleted successfully',
   'server.success.deleteBrand': 'Brand deleted successfully',
   'server.success.appliedToCampaign': 'Successfully applied to campaign',
   
   // Server API Validation Messages
+  'server.validation.reviewIdRequired': 'Review ID is required',
   'server.validation.campaignUserRequired': 'Campaign ID and user IDs are required',
   'server.validation.assignmentIdRequired': 'Assignment ID is required',
   'server.validation.userIdRequired': 'User ID is required',
@@ -1913,12 +1921,20 @@ const koDict = {
   'server.error.getUploadUrl': '업로드 URL을 가져오는데 실패했습니다',
   'server.error.internalError': '내부 서버 오류',
   
+  // Review Vote Messages
+  'server.vote.created': '유용해요를 추가했습니다',
+  'server.vote.deleted': '유용해요를 취소했습니다',
+  'server.vote.alreadyExists': '이미 이 리뷰에 투표하셨습니다',
+  'server.vote.cannotVoteOwnReview': '자신의 리뷰에는 투표할 수 없습니다',
+  'server.review.notFound': '리뷰를 찾을 수 없습니다',
+  
   // Server API Success Messages
   'server.success.deleteProduct': '제품이 성공적으로 삭제되었습니다',
   'server.success.deleteBrand': '브랜드가 성공적으로 삭제되었습니다',
   'server.success.appliedToCampaign': '캠페인에 성공적으로 지원되었습니다',
   
   // Server API Validation Messages
+  'server.validation.reviewIdRequired': '리뷰 ID가 필요합니다',
   'server.validation.campaignUserRequired': '캠페인 ID와 사용자 ID가 필요합니다',
   'server.validation.assignmentIdRequired': '배정 ID가 필요합니다',
   'server.validation.userIdRequired': '사용자 ID가 필요합니다',
