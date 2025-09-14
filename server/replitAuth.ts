@@ -168,3 +168,46 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
     return;
   }
 };
+
+// Admin authorization middleware - ensures user is authenticated AND has admin privileges
+export const isAdmin: RequestHandler = async (req: any, res, next) => {
+  try {
+    // First ensure user is authenticated
+    if (!req.user?.claims?.sub) {
+      return res.status(401).json({ 
+        message: "Authentication required",
+        error: "NOT_AUTHENTICATED" 
+      });
+    }
+
+    // Get user from database to check admin status
+    const userId = req.user.claims.sub;
+    const user = await storage.getUser(userId);
+    
+    if (!user) {
+      return res.status(401).json({ 
+        message: "User not found",
+        error: "USER_NOT_FOUND" 
+      });
+    }
+
+    // Check admin privileges
+    if (!user.isAdmin) {
+      console.warn(`Non-admin user ${userId} (${user.email}) attempted to access admin endpoint: ${req.method} ${req.path}`);
+      return res.status(403).json({ 
+        message: "Admin access required. You do not have permission to perform this action.",
+        error: "INSUFFICIENT_PRIVILEGES"
+      });
+    }
+
+    // Store user data in request for later use (avoid duplicate DB calls)
+    req.adminUser = user;
+    next();
+  } catch (error) {
+    console.error("Admin authorization error:", error);
+    res.status(500).json({ 
+      message: "Authorization check failed",
+      error: "AUTHORIZATION_ERROR" 
+    });
+  }
+};
