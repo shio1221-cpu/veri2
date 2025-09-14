@@ -126,6 +126,11 @@ export const campaigns = pgTable("campaigns", {
   totalCompleted: integer("total_completed").default(0),
   reviewSubmissionRate: integer("review_submission_rate").default(0), // percentage
   
+  // Premium campaign eligibility fields
+  requiredTier: varchar("required_tier"), // bronze, silver, gold, platinum, diamond - null for regular campaigns
+  requiredVerry: integer("required_verry").default(0), // minimum points required - 0 for regular campaigns
+  isPremium: boolean("is_premium").default(false), // explicit premium campaign marker
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -606,6 +611,10 @@ export const campaignDTOSchema = z.object({
   testingPeriodDays: z.number().nullable(),
   createdAt: z.string(),        // ISO date string
   product: campaignProductDTOSchema.nullable(),
+  // Premium campaign eligibility fields
+  requiredTier: z.string().nullable(),
+  requiredVerry: z.number(),
+  isPremium: z.boolean(),
 });
 
 // Campaign list response schema for paginated API responses
@@ -926,3 +935,50 @@ export type QRCodeGeneration = z.infer<typeof qrCodeGenerationSchema>;
 export type QRCodeValidation = z.infer<typeof qrCodeValidationSchema>;
 export type QRCodeConsume = z.infer<typeof qrCodeConsumeSchema>;
 export type QRCodeConsumeResponse = z.infer<typeof qrCodeConsumeResponseSchema>;
+
+// Premium campaign tier hierarchy and validation logic
+export const TIER_HIERARCHY = {
+  'bronze': 1,
+  'silver': 2, 
+  'gold': 3,
+  'platinum': 4,
+  'diamond': 5
+} as const;
+
+export type TierLevel = keyof typeof TIER_HIERARCHY;
+
+// Premium campaign eligibility validation schema
+export const premiumCampaignEligibilitySchema = z.object({
+  requiredTier: z.enum(['bronze', 'silver', 'gold', 'platinum', 'diamond']).nullable(),
+  requiredVerry: z.number().min(0).default(0),
+  isPremium: z.boolean().default(false),
+});
+
+// Campaign eligibility check helper function
+export function checkCampaignEligibility(
+  userTier: string | null, 
+  userPoints: number, 
+  requiredTier: string | null, 
+  requiredVerry: number
+): boolean {
+  // Check tier requirements (if requiredTier is set)
+  let tierOk = true;
+  if (requiredTier) {
+    // User must have a valid tier to participate in tier-restricted campaigns
+    if (!userTier || !(userTier in TIER_HIERARCHY)) {
+      return false;
+    }
+    
+    const userTierLevel = TIER_HIERARCHY[userTier as keyof typeof TIER_HIERARCHY];
+    const requiredTierLevel = TIER_HIERARCHY[requiredTier as keyof typeof TIER_HIERARCHY];
+    tierOk = userTierLevel >= requiredTierLevel;
+  }
+  
+  // Check points requirements (if requiredVerry > 0)
+  const pointsOk = requiredVerry > 0 ? userPoints >= requiredVerry : true;
+  
+  // Both conditions must be satisfied
+  return tierOk && pointsOk;
+}
+
+export type PremiumCampaignEligibility = z.infer<typeof premiumCampaignEligibilitySchema>;
