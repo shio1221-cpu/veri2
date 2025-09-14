@@ -116,7 +116,7 @@ export function BasicLineChart({
         {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
       <CardContent>
-        <ChartContainer config={chartConfig} className={`h-[${height}px]`}>
+        <ChartContainer config={chartConfig} className="w-full" style={{ height: `${height}px` }}>
           <LineChart
             data={data}
             margin={{

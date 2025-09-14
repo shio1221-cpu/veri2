@@ -120,7 +120,7 @@ export function BasicBarChart({
         {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
       <CardContent>
-        <ChartContainer config={chartConfig} className={`h-[${height}px]`}>
+        <ChartContainer config={chartConfig} className="w-full" style={{ height: `${height}px` }}>
           <BarChart
             data={data}
             layout={layout}

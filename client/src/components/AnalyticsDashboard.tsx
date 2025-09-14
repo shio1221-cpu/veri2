@@ -23,6 +23,7 @@ import {
   useDashboardOverview
 } from '@/hooks/useMetricsApi';
 import { useTranslation } from '@/lib/i18n';
+import { TrustDataVisualization } from './TrustDataVisualization';
 
 // Define user tier colors
 const TIER_COLORS = [
@@ -239,6 +240,11 @@ export function AnalyticsDashboard() {
           data={dashboardData.influentialCrew?.data} 
           isLoading={dashboardData.influentialCrew?.isLoading} 
         />
+      </div>
+
+      {/* Trust & Credibility Data Visualization Section */}
+      <div className="mt-8">
+        <TrustDataVisualization />
       </div>
     </div>
   );
