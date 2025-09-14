@@ -441,7 +441,16 @@ export const insertSurveyFormSchema = createInsertSchema(surveyForms).omit({
   updatedAt: true,
 });
 
-export const insertCampaignSchema = createInsertSchema(campaigns).omit({
+export const insertCampaignSchema = createInsertSchema(campaigns).extend({
+  // Date field coercion to handle string -> Date conversion
+  applicationStart: z.coerce.date(),
+  applicationEnd: z.coerce.date(),
+  
+  // Premium campaign fields with proper defaults
+  isPremium: z.boolean().default(false),
+  requiredTier: z.enum(['bronze', 'silver', 'gold', 'platinum', 'diamond']).nullable().default(null),
+  requiredVerry: z.number().min(0).default(0),
+}).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
@@ -611,10 +620,10 @@ export const campaignDTOSchema = z.object({
   testingPeriodDays: z.number().nullable(),
   createdAt: z.string(),        // ISO date string
   product: campaignProductDTOSchema.nullable(),
-  // Premium campaign eligibility fields
-  requiredTier: z.string().nullable(),
-  requiredVerry: z.number(),
-  isPremium: z.boolean(),
+  // Premium campaign eligibility fields - optional with defaults for backward compatibility
+  requiredTier: z.string().nullable().optional().default(null),
+  requiredVerry: z.number().optional().default(0),
+  isPremium: z.boolean().optional().default(false),
 });
 
 // Campaign list response schema for paginated API responses

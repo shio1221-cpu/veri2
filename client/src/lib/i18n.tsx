@@ -511,6 +511,86 @@ const enDict = {
   'admin.status.declined': 'Declined',
   'admin.status.cancelled': 'Cancelled',
 
+  // Admin Tabs
+  'admin.tabs.campaigns': 'Campaign Management',
+
+  // Campaign Management
+  'admin.campaign.title': 'Campaigns',
+  'admin.campaign.description': 'Manage product testing campaigns',
+  'admin.campaign.create': 'Create Campaign',
+  'admin.campaign.edit': 'Edit Campaign',
+  'admin.campaign.delete': 'Delete Campaign',
+  'admin.campaign.nocampaigns': 'No campaigns found',
+  'admin.campaign.createNew': 'Create New Campaign',
+  'admin.campaign.editTitle': 'Edit Campaign',
+  'admin.campaign.createTitle': 'Create New Campaign',
+  'admin.campaign.createDescription': 'Fill in the details to create a new campaign.',
+  'admin.campaign.editDescription': 'Update the campaign information below.',
+
+  // Campaign Form Fields
+  'admin.campaign.name': 'Campaign Name',
+  'admin.campaign.namePlaceholder': 'Enter campaign name',
+  'admin.campaign.description': 'Description',
+  'admin.campaign.descriptionPlaceholder': 'Enter campaign description',
+  'admin.campaign.brand': 'Brand',
+  'admin.campaign.selectBrand': 'Select a brand',
+  'admin.campaign.product': 'Product',
+  'admin.campaign.selectProduct': 'Select a product',
+  'admin.campaign.region': 'Region',
+  'admin.campaign.regionPlaceholder': 'Enter region',
+  'admin.campaign.slotsTotal': 'Total Slots',
+  'admin.campaign.testingPeriodDays': 'Testing Period (Days)',
+  'admin.campaign.applicationStart': 'Application Start Date',
+  'admin.campaign.applicationEnd': 'Application End Date',
+  'admin.campaign.bannerImageUrl': 'Banner Image URL',
+  'admin.campaign.bannerImagePlaceholder': 'Enter banner image URL',
+  'admin.campaign.internalNotes': 'Internal Notes',
+  'admin.campaign.internalNotesPlaceholder': 'Internal notes for admins only',
+  'admin.campaign.perks': 'Campaign Perks',
+  'admin.campaign.perksPlaceholder': 'Add a perk',
+  'admin.campaign.addPerk': 'Add Perk',
+
+  // Premium Campaign Features
+  'admin.campaign.isPremium': 'Premium Campaign',
+  'admin.campaign.isPremiumDescription': 'Enable eligibility requirements for this campaign',
+  'admin.campaign.premiumSettings': 'Premium Campaign Settings',
+  'admin.campaign.requiredTier': 'Minimum Tier Required',
+  'admin.campaign.requiredTierDescription': 'Select the minimum tier level required to participate',
+  'admin.campaign.selectRequiredTier': 'Select minimum tier',
+  'admin.campaign.noTierRequired': 'No tier requirement',
+  'admin.campaign.requiredVerry': 'Minimum Verry Points Required',
+  'admin.campaign.requiredVerryDescription': 'Enter the minimum points required to participate (0 for no requirement)',
+
+  // Tier Names
+  'gamification.tier.bronze': 'Bronze',
+  'gamification.tier.silver': 'Silver', 
+  'gamification.tier.gold': 'Gold',
+  'gamification.tier.platinum': 'Platinum',
+  'gamification.tier.diamond': 'Diamond',
+
+  // Campaign Actions
+  'admin.campaign.save': 'Save Campaign',
+  'admin.campaign.saving': 'Saving...',
+  'admin.campaign.cancel': 'Cancel',
+  'admin.campaign.confirmDelete': 'Are you sure you want to delete this campaign?',
+  'admin.campaign.deleteConfirmation': 'This action cannot be undone.',
+
+  // Success Messages
+  'msg.campaignCreateSuccess.title': 'Success',
+  'msg.campaignCreateSuccess.desc': 'Campaign created successfully!',
+  'msg.campaignUpdateSuccess.title': 'Success', 
+  'msg.campaignUpdateSuccess.desc': 'Campaign updated successfully!',
+  'msg.campaignDeleteSuccess.title': 'Success',
+  'msg.campaignDeleteSuccess.desc': 'Campaign deleted successfully!',
+
+  // Error Messages
+  'msg.campaignCreateFailed.title': 'Create Failed',
+  'msg.campaignCreateFailed.desc': 'Failed to create campaign.',
+  'msg.campaignUpdateFailed.title': 'Update Failed',
+  'msg.campaignUpdateFailed.desc': 'Failed to update campaign.',
+  'msg.campaignDeleteFailed.title': 'Delete Failed',
+  'msg.campaignDeleteFailed.desc': 'Failed to delete campaign.',
+
   // Product Management
   'admin.product.editTitle': 'Edit Product',
   'admin.product.createTitle': 'Create New Product',

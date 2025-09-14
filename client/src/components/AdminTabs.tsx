@@ -13,9 +13,15 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QrCode, Download, Copy, Eye, Users, TrendingUp, FileText, BarChart3, Calendar, Filter, Plus, Package, Loader2, Send, Star, Shield, Search, UserMinus, UserPlus, Edit, Trash2, Save, X, Wifi, WifiOff, AlertCircle, RefreshCw } from "lucide-react";
-import type { User, Product, Review, QRCodeGeneration } from "@shared/schema";
+import { QrCode, Download, Copy, Eye, Users, TrendingUp, FileText, BarChart3, Calendar, Filter, Plus, Package, Loader2, Send, Star, Shield, Search, UserMinus, UserPlus, Edit, Trash2, Save, X, Wifi, WifiOff, AlertCircle, RefreshCw, Settings } from "lucide-react";
+import type { User, Product, Review, QRCodeGeneration, Campaign, Brand } from "@shared/schema";
+import { insertCampaignSchema } from "@shared/schema";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { PermissionGuard } from "@/lib/rbac";
 import { PERMISSIONS } from "@shared/rbac";
 import { 
@@ -108,6 +114,46 @@ export default function AdminTabs() {
     country: t('brand.countries.southKorea', {}, 'South Korea')
   });
 
+  // Campaign management state
+  const [showCampaignDialog, setShowCampaignDialog] = useState(false);
+  const [editingCampaign, setEditingCampaign] = useState<Campaign | null>(null);
+  const [showCampaignDeleteDialog, setShowCampaignDeleteDialog] = useState(false);
+  const [deletingCampaign, setDeletingCampaign] = useState<Campaign | null>(null);
+
+  // Premium campaign form schema with enhanced validation
+  const campaignFormSchema = insertCampaignSchema.extend({
+    isPremium: z.boolean().default(false),
+    requiredTier: z.enum(['bronze', 'silver', 'gold', 'platinum', 'diamond']).nullable().optional(),
+    requiredVerry: z.number().min(0).default(0),
+  });
+
+  // Campaign form with react-hook-form
+  const campaignForm = useForm<z.infer<typeof campaignFormSchema>>({
+    resolver: zodResolver(campaignFormSchema),
+    defaultValues: {
+      name: "",
+      brandId: "",
+      productId: "",
+      description: "",
+      internalNotes: "",
+      region: "",
+      slotsTotal: 10,
+      testingPeriodDays: 14,
+      applicationStart: new Date().toISOString().split('T')[0],
+      applicationEnd: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      perks: [],
+      bannerImageUrl: "",
+      surveyFormId: "",
+      targetingConditions: {},
+      isPremium: false,
+      requiredTier: null,
+      requiredVerry: 0,
+    },
+  });
+
+  // Watch premium campaign toggle
+  const isPremiumCampaign = campaignForm.watch('isPremium');
+
   // Fetch data
   const { data: crewMembers = [], isLoading: crewLoading } = useQuery<User[]>({
     queryKey: ["/api/admin/crew-members", filters],
@@ -123,9 +169,15 @@ export default function AdminTabs() {
     retry: false,
   });
 
-  const { data: brands = [], isLoading: brandsLoading } = useQuery<any[]>({
+  const { data: brands = [], isLoading: brandsLoading } = useQuery<Brand[]>({
     queryKey: ["/api/admin/brands"],
     retry: false,
+  });
+
+  const { data: campaigns = [], isLoading: campaignsLoading, refetch: refetchCampaigns } = useQuery<Campaign[]>({
+    queryKey: ["/api/admin/campaigns"],
+    retry: false,
+    enabled: activeTab === "campaigns",
   });
 
   const { data: submissionResults = [], isLoading: resultsLoading } = useQuery<Review[]>({
@@ -578,6 +630,115 @@ export default function AdminTabs() {
     },
   });
 
+  // Campaign CRUD mutations
+  const createCampaignMutation = useMutation({
+    mutationFn: async (campaignData: z.infer<typeof campaignFormSchema>) => {
+      // Ensure premium fields are properly set
+      const formattedData = {
+        ...campaignData,
+        requiredTier: campaignData.isPremium ? campaignData.requiredTier : null,
+        requiredVerry: campaignData.isPremium ? campaignData.requiredVerry || 0 : 0,
+        applicationStart: new Date(campaignData.applicationStart).toISOString(),
+        applicationEnd: new Date(campaignData.applicationEnd).toISOString(),
+        perks: campaignData.perks?.filter(Boolean) || null,
+      };
+      return await apiRequest("POST", "/api/admin/campaigns", formattedData);
+    },
+    onSuccess: () => {
+      toast({
+        title: t('msg.campaignCreateSuccess.title', {}, 'Success'),
+        description: t('msg.campaignCreateSuccess.desc', {}, 'Campaign created successfully!'),
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/campaigns"] });
+      setShowCampaignDialog(false);
+      campaignForm.reset();
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: t('msg.unauthorized.title', {}, 'Unauthorized'),
+          description: t('msg.unauthorized.desc', {}, 'Admin access required.'),
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: t('msg.campaignCreateFailed.title', {}, 'Create Failed'),
+        description: t('msg.campaignCreateFailed.desc', {}, 'Failed to create campaign.'),
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateCampaignMutation = useMutation({
+    mutationFn: async ({ id, campaignData }: { id: string; campaignData: z.infer<typeof campaignFormSchema> }) => {
+      const formattedData = {
+        ...campaignData,
+        requiredTier: campaignData.isPremium ? campaignData.requiredTier : null,
+        requiredVerry: campaignData.isPremium ? campaignData.requiredVerry || 0 : 0,
+        applicationStart: new Date(campaignData.applicationStart).toISOString(),
+        applicationEnd: new Date(campaignData.applicationEnd).toISOString(),
+        perks: campaignData.perks?.filter(Boolean) || null,
+      };
+      return await apiRequest("PUT", `/api/admin/campaigns/${id}`, formattedData);
+    },
+    onSuccess: () => {
+      toast({
+        title: t('msg.campaignUpdateSuccess.title', {}, 'Success'),
+        description: t('msg.campaignUpdateSuccess.desc', {}, 'Campaign updated successfully!'),
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/campaigns"] });
+      setShowCampaignDialog(false);
+      setEditingCampaign(null);
+      campaignForm.reset();
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: t('msg.unauthorized.title', {}, 'Unauthorized'),
+          description: t('msg.unauthorized.desc', {}, 'Admin access required.'),
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: t('msg.campaignUpdateFailed.title', {}, 'Update Failed'),
+        description: t('msg.campaignUpdateFailed.desc', {}, 'Failed to update campaign.'),
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteCampaignMutation = useMutation({
+    mutationFn: async (campaignId: string) => {
+      return await apiRequest("DELETE", `/api/admin/campaigns/${campaignId}`);
+    },
+    onSuccess: () => {
+      toast({
+        title: t('msg.campaignDeleteSuccess.title', {}, 'Success'),
+        description: t('msg.campaignDeleteSuccess.desc', {}, 'Campaign deleted successfully!'),
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/campaigns"] });
+      setShowCampaignDeleteDialog(false);
+      setDeletingCampaign(null);
+    },
+    onError: (error: any) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "Admin access required.",
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: t('msg.campaignDeleteFailed.title', {}, 'Delete Failed'),
+        description: t('msg.campaignDeleteFailed.desc', {}, 'Failed to delete campaign.'),
+        variant: "destructive",
+      });
+    },
+  });
+
   // Brand CRUD mutations
   const createBrandMutation = useMutation({
     mutationFn: async (brandData: any) => {
@@ -743,6 +904,74 @@ export default function AdminTabs() {
       updateBrandMutation.mutate({ id: editingBrand.id, brandData });
     } else {
       createBrandMutation.mutate(brandData);
+    }
+  };
+
+  // Campaign handler functions
+  const handleCreateCampaign = () => {
+    setEditingCampaign(null);
+    campaignForm.reset({
+      name: "",
+      brandId: "",
+      productId: "",
+      description: "",
+      internalNotes: "",
+      region: "",
+      slotsTotal: 10,
+      testingPeriodDays: 14,
+      applicationStart: new Date().toISOString().split('T')[0],
+      applicationEnd: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      perks: [],
+      bannerImageUrl: "",
+      surveyFormId: "",
+      targetingConditions: {},
+      isPremium: false,
+      requiredTier: null,
+      requiredVerry: 0,
+    });
+    setShowCampaignDialog(true);
+  };
+
+  const handleEditCampaign = (campaign: Campaign) => {
+    setEditingCampaign(campaign);
+    campaignForm.reset({
+      name: campaign.name,
+      brandId: campaign.brandId,
+      productId: campaign.productId,
+      description: campaign.description || "",
+      internalNotes: campaign.internalNotes || "",
+      region: campaign.region,
+      slotsTotal: campaign.slotsTotal,
+      testingPeriodDays: campaign.testingPeriodDays || 14,
+      applicationStart: new Date(campaign.applicationStart).toISOString().split('T')[0],
+      applicationEnd: new Date(campaign.applicationEnd).toISOString().split('T')[0],
+      perks: campaign.perks || [],
+      bannerImageUrl: campaign.bannerImageUrl || "",
+      surveyFormId: campaign.surveyFormId || "",
+      targetingConditions: campaign.targetingConditions || {},
+      isPremium: campaign.isPremium || false,
+      requiredTier: campaign.requiredTier,
+      requiredVerry: campaign.requiredVerry || 0,
+    });
+    setShowCampaignDialog(true);
+  };
+
+  const handleDeleteCampaign = (campaign: Campaign) => {
+    setDeletingCampaign(campaign);
+    setShowCampaignDeleteDialog(true);
+  };
+
+  const confirmDeleteCampaign = () => {
+    if (deletingCampaign) {
+      deleteCampaignMutation.mutate(deletingCampaign.id);
+    }
+  };
+
+  const handleCampaignSubmit = (values: z.infer<typeof campaignFormSchema>) => {
+    if (editingCampaign) {
+      updateCampaignMutation.mutate({ id: editingCampaign.id, campaignData: values });
+    } else {
+      createCampaignMutation.mutate(values);
     }
   };
 
@@ -1106,6 +1335,14 @@ export default function AdminTabs() {
               tabId="brands" 
               label={t('admin.tabs.brands', {}, 'Brand Management')} 
               isActive={activeTab === "brands"} 
+              onClick={setActiveTab} 
+            />
+          </PermissionGuard>
+          <PermissionGuard permission={PERMISSIONS.CAMPAIGN_READ}>
+            <TabButton 
+              tabId="campaigns" 
+              label={t('admin.tabs.campaigns', {}, 'Campaign Management')} 
+              isActive={activeTab === "campaigns"} 
               onClick={setActiveTab} 
             />
           </PermissionGuard>
@@ -1525,6 +1762,558 @@ export default function AdminTabs() {
           </div>
         </Card>
       )}
+
+      {/* Campaign Management Tab */}
+      {activeTab === "campaigns" && (
+        <div className="space-y-6">
+          <Card>
+            <div className="p-6 border-b border-border">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h2 className="text-xl font-semibold text-foreground" data-testid="text-campaigns-title">
+                    {t('admin.campaign.title', {}, 'Campaigns')}
+                  </h2>
+                  <p className="text-muted-foreground mt-1">
+                    {t('admin.campaign.description', {}, 'Manage product testing campaigns')}
+                  </p>
+                </div>
+                <PermissionGuard permission={PERMISSIONS.CAMPAIGN_CREATE}>
+                  <Button 
+                    onClick={handleCreateCampaign}
+                    className="bg-primary text-primary-foreground" 
+                    data-testid="button-create-campaign"
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    {t('admin.campaign.create', {}, 'Create Campaign')}
+                  </Button>
+                </PermissionGuard>
+              </div>
+            </div>
+            <div className="p-6">
+              {campaignsLoading ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {[1, 2, 3].map((i) => (
+                    <Card key={i} className="bg-muted/25">
+                      <Skeleton className="h-48 w-full" />
+                      <div className="p-4 space-y-3">
+                        <Skeleton className="h-4 w-3/4" />
+                        <Skeleton className="h-3 w-full" />
+                        <Skeleton className="h-3 w-1/2" />
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              ) : campaigns && campaigns.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {campaigns.map((campaign: any) => (
+                    <Card key={campaign.id} className="bg-muted/25 hover:shadow-md transition-shadow" data-testid={`campaign-card-${campaign.id}`}>
+                      <div className="p-4">
+                        <div className="flex items-start justify-between mb-3">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-2">
+                              <h3 className="font-semibold text-foreground" data-testid={`campaign-name-${campaign.id}`}>
+                                {campaign.name}
+                              </h3>
+                              {campaign.isPremium && (
+                                <Badge variant="secondary" className="text-xs bg-gradient-to-r from-yellow-100 to-amber-100 text-yellow-800 border-yellow-200" data-testid={`campaign-premium-badge-${campaign.id}`}>
+                                  <Star className="h-3 w-3 mr-1" />
+                                  Premium
+                                </Badge>
+                              )}
+                            </div>
+                            <Badge className="text-xs mb-2" variant={campaign.status === 'active' ? 'default' : 'secondary'} data-testid={`campaign-status-${campaign.id}`}>
+                              {campaign.status}
+                            </Badge>
+                          </div>
+                        </div>
+                        
+                        <p className="text-sm text-muted-foreground mb-3" data-testid={`campaign-description-${campaign.id}`}>
+                          {campaign.description || t('admin.campaign.noDescription', {}, 'No description available')}
+                        </p>
+                        
+                        <div className="space-y-2 text-xs text-muted-foreground mb-4">
+                          <div className="flex justify-between">
+                            <span>Region:</span>
+                            <span data-testid={`campaign-region-${campaign.id}`}>{campaign.region}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Slots:</span>
+                            <span data-testid={`campaign-slots-${campaign.id}`}>{campaign.slotsTotal}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Testing Period:</span>
+                            <span data-testid={`campaign-period-${campaign.id}`}>{campaign.testingPeriodDays} days</span>
+                          </div>
+                          {campaign.isPremium && (
+                            <>
+                              {campaign.requiredTier && (
+                                <div className="flex justify-between text-yellow-700">
+                                  <span>Min. Tier:</span>
+                                  <span className="capitalize font-medium" data-testid={`campaign-tier-${campaign.id}`}>
+                                    {t(`gamification.tier.${campaign.requiredTier}`, {}, campaign.requiredTier)}
+                                  </span>
+                                </div>
+                              )}
+                              {campaign.requiredVerry > 0 && (
+                                <div className="flex justify-between text-yellow-700">
+                                  <span>Min. Points:</span>
+                                  <span className="font-medium" data-testid={`campaign-points-${campaign.id}`}>
+                                    {campaign.requiredVerry}
+                                  </span>
+                                </div>
+                              )}
+                            </>
+                          )}
+                        </div>
+                        
+                        <div className="flex gap-2">
+                          <PermissionGuard permission={PERMISSIONS.CAMPAIGN_READ}>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="flex-1"
+                              data-testid={`button-view-campaign-${campaign.id}`}
+                            >
+                              <Eye className="h-3 w-3 mr-1" />
+                              View
+                            </Button>
+                          </PermissionGuard>
+                          <PermissionGuard permission={PERMISSIONS.CAMPAIGN_UPDATE}>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleEditCampaign(campaign)}
+                              className="flex-1"
+                              data-testid={`button-edit-campaign-${campaign.id}`}
+                            >
+                              <Edit className="h-3 w-3 mr-1" />
+                              Edit
+                            </Button>
+                          </PermissionGuard>
+                          <PermissionGuard permission={PERMISSIONS.CAMPAIGN_DELETE}>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleDeleteCampaign(campaign)}
+                              className="text-red-600 hover:text-red-700"
+                              data-testid={`button-delete-campaign-${campaign.id}`}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </PermissionGuard>
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8" data-testid="text-no-campaigns">
+                  <Settings className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <p className="text-muted-foreground mb-4">
+                    {t('admin.campaign.nocampaigns', {}, 'No campaigns found')}
+                  </p>
+                  <PermissionGuard permission={PERMISSIONS.CAMPAIGN_CREATE}>
+                    <Button onClick={handleCreateCampaign} data-testid="button-create-first-campaign">
+                      <Plus className="h-4 w-4 mr-2" />
+                      {t('admin.campaign.createNew', {}, 'Create New Campaign')}
+                    </Button>
+                  </PermissionGuard>
+                </div>
+              )}
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* Campaign Creation/Edit Dialog */}
+      <Dialog open={showCampaignDialog} onOpenChange={setShowCampaignDialog}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto" data-testid="dialog-campaign-form">
+          <DialogHeader>
+            <DialogTitle data-testid="text-campaign-dialog-title">
+              {editingCampaign 
+                ? t('admin.campaign.editTitle', {}, 'Edit Campaign')
+                : t('admin.campaign.createTitle', {}, 'Create New Campaign')}
+            </DialogTitle>
+            <DialogDescription data-testid="text-campaign-dialog-description">
+              {editingCampaign
+                ? t('admin.campaign.editDescription', {}, 'Update the campaign information below.')
+                : t('admin.campaign.createDescription', {}, 'Fill in the details to create a new campaign.')}
+            </DialogDescription>
+          </DialogHeader>
+
+          <Form {...campaignForm}>
+            <form onSubmit={campaignForm.handleSubmit(handleCampaignSubmit)} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Campaign Name */}
+                <FormField
+                  control={campaignForm.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('admin.campaign.name', {}, 'Campaign Name')}</FormLabel>
+                      <FormControl>
+                        <Input placeholder={t('admin.campaign.namePlaceholder', {}, 'Enter campaign name')} {...field} data-testid="input-campaign-name" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Region */}
+                <FormField
+                  control={campaignForm.control}
+                  name="region"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('admin.campaign.region', {}, 'Region')}</FormLabel>
+                      <FormControl>
+                        <Input placeholder={t('admin.campaign.regionPlaceholder', {}, 'Enter region')} {...field} data-testid="input-campaign-region" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Brand Selection */}
+                <FormField
+                  control={campaignForm.control}
+                  name="brandId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('admin.campaign.brand', {}, 'Brand')}</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value} data-testid="select-campaign-brand">
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={t('admin.campaign.selectBrand', {}, 'Select a brand')} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {brands.map((brand: any) => (
+                            <SelectItem key={brand.id} value={brand.id}>{brand.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Product Selection */}
+                <FormField
+                  control={campaignForm.control}
+                  name="productId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('admin.campaign.product', {}, 'Product')}</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value} data-testid="select-campaign-product">
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={t('admin.campaign.selectProduct', {}, 'Select a product')} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {products.map((product: any) => (
+                            <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Total Slots */}
+                <FormField
+                  control={campaignForm.control}
+                  name="slotsTotal"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('admin.campaign.slotsTotal', {}, 'Total Slots')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          min="1"
+                          {...field}
+                          onChange={(e) => field.onChange(Number(e.target.value))}
+                          data-testid="input-campaign-slots"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Testing Period Days */}
+                <FormField
+                  control={campaignForm.control}
+                  name="testingPeriodDays"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('admin.campaign.testingPeriodDays', {}, 'Testing Period (Days)')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          min="1"
+                          {...field}
+                          onChange={(e) => field.onChange(Number(e.target.value))}
+                          data-testid="input-campaign-testing-days"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {/* Application Dates */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField
+                  control={campaignForm.control}
+                  name="applicationStart"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('admin.campaign.applicationStart', {}, 'Application Start Date')}</FormLabel>
+                      <FormControl>
+                        <Input type="date" {...field} data-testid="input-campaign-start-date" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={campaignForm.control}
+                  name="applicationEnd"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('admin.campaign.applicationEnd', {}, 'Application End Date')}</FormLabel>
+                      <FormControl>
+                        <Input type="date" {...field} data-testid="input-campaign-end-date" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {/* Description */}
+              <FormField
+                control={campaignForm.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('admin.campaign.description', {}, 'Description')}</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder={t('admin.campaign.descriptionPlaceholder', {}, 'Enter campaign description')}
+                        {...field}
+                        rows={3}
+                        data-testid="textarea-campaign-description"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Banner Image URL */}
+              <FormField
+                control={campaignForm.control}
+                name="bannerImageUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('admin.campaign.bannerImageUrl', {}, 'Banner Image URL')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder={t('admin.campaign.bannerImagePlaceholder', {}, 'Enter banner image URL')}
+                        {...field}
+                        data-testid="input-campaign-banner"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Internal Notes */}
+              <FormField
+                control={campaignForm.control}
+                name="internalNotes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('admin.campaign.internalNotes', {}, 'Internal Notes')}</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder={t('admin.campaign.internalNotesPlaceholder', {}, 'Internal notes for admins only')}
+                        {...field}
+                        rows={2}
+                        data-testid="textarea-campaign-notes"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Premium Campaign Settings */}
+              <div className="border rounded-lg p-6 bg-gradient-to-r from-yellow-50 to-amber-50 border-yellow-200">
+                <div className="flex items-center gap-3 mb-4">
+                  <Star className="h-5 w-5 text-yellow-600" />
+                  <h3 className="text-lg font-semibold text-yellow-800">
+                    {t('admin.campaign.premiumSettings', {}, 'Premium Campaign Settings')}
+                  </h3>
+                </div>
+
+                {/* Premium Campaign Toggle */}
+                <FormField
+                  control={campaignForm.control}
+                  name="isPremium"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between rounded-lg border border-yellow-200 bg-white p-4">
+                      <div className="space-y-0.5">
+                        <FormLabel className="text-base font-medium">
+                          {t('admin.campaign.isPremium', {}, 'Premium Campaign')}
+                        </FormLabel>
+                        <FormDescription className="text-yellow-700">
+                          {t('admin.campaign.isPremiumDescription', {}, 'Enable eligibility requirements for this campaign')}
+                        </FormDescription>
+                      </div>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          data-testid="switch-campaign-premium"
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+
+                {/* Premium Campaign Requirements - Only show when isPremium is true */}
+                {isPremiumCampaign && (
+                  <div className="mt-4 space-y-4 p-4 bg-yellow-50 rounded-lg border border-yellow-200">
+                    <h4 className="font-medium text-yellow-800 mb-3">
+                      Eligibility Requirements
+                    </h4>
+
+                    {/* Required Tier */}
+                    <FormField
+                      control={campaignForm.control}
+                      name="requiredTier"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('admin.campaign.requiredTier', {}, 'Minimum Tier Required')}</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value || ""} data-testid="select-required-tier">
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder={t('admin.campaign.selectRequiredTier', {}, 'Select minimum tier')} />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="">{t('admin.campaign.noTierRequired', {}, 'No tier requirement')}</SelectItem>
+                              <SelectItem value="bronze">{t('gamification.tier.bronze', {}, 'Bronze')}</SelectItem>
+                              <SelectItem value="silver">{t('gamification.tier.silver', {}, 'Silver')}</SelectItem>
+                              <SelectItem value="gold">{t('gamification.tier.gold', {}, 'Gold')}</SelectItem>
+                              <SelectItem value="platinum">{t('gamification.tier.platinum', {}, 'Platinum')}</SelectItem>
+                              <SelectItem value="diamond">{t('gamification.tier.diamond', {}, 'Diamond')}</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormDescription>
+                            {t('admin.campaign.requiredTierDescription', {}, 'Select the minimum tier level required to participate')}
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* Required Verry Points */}
+                    <FormField
+                      control={campaignForm.control}
+                      name="requiredVerry"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('admin.campaign.requiredVerry', {}, 'Minimum Verry Points Required')}</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min="0"
+                              placeholder="0"
+                              {...field}
+                              onChange={(e) => field.onChange(Number(e.target.value))}
+                              data-testid="input-required-verry"
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            {t('admin.campaign.requiredVerryDescription', {}, 'Enter the minimum points required to participate (0 for no requirement)')}
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end space-x-2">
+                <Button type="button" variant="outline" onClick={() => setShowCampaignDialog(false)} data-testid="button-cancel-campaign">
+                  {t('admin.campaign.cancel', {}, 'Cancel')}
+                </Button>
+                <Button 
+                  type="submit" 
+                  disabled={createCampaignMutation.isPending || updateCampaignMutation.isPending}
+                  data-testid="button-save-campaign"
+                >
+                  {(createCampaignMutation.isPending || updateCampaignMutation.isPending) ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      {t('admin.campaign.saving', {}, 'Saving...')}
+                    </>
+                  ) : (
+                    <>
+                      <Save className="mr-2 h-4 w-4" />
+                      {t('admin.campaign.save', {}, 'Save Campaign')}
+                    </>
+                  )}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Campaign Delete Confirmation Dialog */}
+      <Dialog open={showCampaignDeleteDialog} onOpenChange={setShowCampaignDeleteDialog}>
+        <DialogContent data-testid="dialog-delete-campaign">
+          <DialogHeader>
+            <DialogTitle>{t('admin.campaign.delete', {}, 'Delete Campaign')}</DialogTitle>
+            <DialogDescription>
+              {t('admin.campaign.confirmDelete', {}, 'Are you sure you want to delete this campaign?')}
+              <br />
+              <strong>{deletingCampaign?.name}</strong>
+              <br />
+              {t('admin.campaign.deleteConfirmation', {}, 'This action cannot be undone.')}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end space-x-2">
+            <Button variant="outline" onClick={() => setShowCampaignDeleteDialog(false)} data-testid="button-cancel-delete">
+              {t('common.cancel', {}, 'Cancel')}
+            </Button>
+            <Button 
+              variant="destructive" 
+              onClick={confirmDeleteCampaign}
+              disabled={deleteCampaignMutation.isPending}
+              data-testid="button-confirm-delete"
+            >
+              {deleteCampaignMutation.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="mr-2 h-4 w-4" />
+              )}
+              {t('common.delete', {}, 'Delete')}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Campaign Assignments Tab */}
       {activeTab === "assignments" && (

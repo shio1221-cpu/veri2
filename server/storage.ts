@@ -68,6 +68,9 @@ export interface IStorage {
   createCampaign(campaign: Omit<Campaign, 'id' | 'createdAt' | 'updatedAt'>): Promise<Campaign>;
   getCampaigns(): Promise<Campaign[]>;
   getCampaign(id: string): Promise<Campaign | undefined>;
+  updateCampaign(id: string, campaign: Partial<Campaign>): Promise<Campaign>;
+  deleteCampaign(id: string): Promise<void>;
+  checkCampaignDependencies(id: string): Promise<{ canDelete: boolean; dependencies: string[] }>;
   
   // IHG-inspired campaign discovery and application methods
   listCampaigns(filters?: CampaignFilters): Promise<any[]>;
@@ -307,6 +310,34 @@ export class DatabaseStorage implements IStorage {
     return campaign;
   }
 
+  async updateCampaign(id: string, campaign: Partial<Campaign>): Promise<Campaign> {
+    const [updatedCampaign] = await db
+      .update(campaigns)
+      .set({ ...campaign, updatedAt: new Date() })
+      .where(eq(campaigns.id, id))
+      .returning();
+    return updatedCampaign;
+  }
+
+  async deleteCampaign(id: string): Promise<void> {
+    await db.delete(campaigns).where(eq(campaigns.id, id));
+  }
+
+  async checkCampaignDependencies(id: string): Promise<{ canDelete: boolean; dependencies: string[] }> {
+    // Check if campaign has any assignments
+    const assignmentsUsingCampaign = await db
+      .select({ id: campaignAssignments.id, status: campaignAssignments.status })
+      .from(campaignAssignments)
+      .where(eq(campaignAssignments.campaignId, id));
+
+    const dependencies = assignmentsUsingCampaign.map(assignment => `Assignment (${assignment.status}): ${assignment.id}`);
+    
+    return {
+      canDelete: dependencies.length === 0,
+      dependencies
+    };
+  }
+
   // IHG-inspired campaign discovery and application methods
   async listCampaigns(filters?: CampaignFilters): Promise<any[]> {
     const baseQuery = db
@@ -325,6 +356,10 @@ export class DatabaseStorage implements IStorage {
         status: campaigns.status,
         testingPeriodDays: campaigns.testingPeriodDays,
         createdAt: campaigns.createdAt,
+        // Premium campaign eligibility fields with backward compatibility
+        requiredTier: campaigns.requiredTier,
+        requiredVerry: campaigns.requiredVerry,
+        isPremium: campaigns.isPremium,
         product: {
           id: products.id,
           name: products.name,
