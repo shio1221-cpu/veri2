@@ -33,6 +33,14 @@ interface QRCodeData {
   data?: any;
   isActive: boolean;
   expiresAt?: string;
+  maxUses?: number;
+  currentUses: number;
+}
+
+interface QRCodeValidation {
+  valid: boolean;
+  qrCode?: QRCodeData;
+  reason?: string;
 }
 
 export default function QRCodeOnboarding() {
@@ -43,25 +51,38 @@ export default function QRCodeOnboarding() {
   const { t } = useTranslation();
   const [currentStep, setCurrentStep] = useState(1);
   const [hasTrackedUsage, setHasTrackedUsage] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const [isValidated, setIsValidated] = useState(false);
 
   const code = params.code as string;
 
-  // Fetch QR code information
-  const { data: qrCodeData, error: qrCodeError, isLoading: qrCodeLoading } = useQuery({
-    queryKey: ['/api/qr-codes', code],
+  // Validate QR code before allowing onboarding
+  const { data: validationData, error: validationQueryError, isLoading: validationLoading } = useQuery({
+    queryKey: ['/api/qr-codes/validate', code],
     queryFn: async () => {
       if (!code) throw new Error("No QR code provided");
-      const response = await fetch(`/api/qr-codes/${code}`);
+      const response = await fetch('/api/qr-codes/validate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ code }),
+      });
       if (!response.ok) {
-        throw new Error("QR code not found or invalid");
+        throw new Error("QR code validation failed");
       }
-      return response.json() as Promise<QRCodeData>;
+      return response.json() as Promise<QRCodeValidation>;
     },
     enabled: !!code,
   });
 
-  // Track QR code usage
-  const trackUsageMutation = useMutation({
+  // Extract QR code data from validation response
+  const qrCodeData = validationData?.qrCode;
+  const qrCodeError = validationQueryError;
+  const qrCodeLoading = validationLoading;
+
+  // Increment QR code usage count after successful onboarding
+  const incrementUsageMutation = useMutation({
     mutationFn: async (qrCodeId: string) => {
       return await apiRequest("POST", "/api/qr-codes/track", {
         qrCodeId,
@@ -70,10 +91,12 @@ export default function QRCodeOnboarding() {
       });
     },
     onSuccess: () => {
-      console.log("QR code usage tracked successfully");
+      console.log("QR code usage incremented successfully");
+      setHasTrackedUsage(true);
     },
     onError: (error) => {
-      console.error("Failed to track QR code usage:", error);
+      console.error("Failed to increment QR code usage:", error);
+      // Don't block the user flow for tracking failures
     },
   });
 
@@ -86,15 +109,15 @@ export default function QRCodeOnboarding() {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       setCurrentStep(3);
       toast({
-        title: t('msg.profileUpdated.title', 'Profile Updated'),
-        description: t('msg.profileUpdated.desc', 'Your profile has been completed successfully!'),
+        title: t('msg.profileUpdated.title', undefined, 'Profile Updated'),
+        description: t('msg.profileUpdated.desc', undefined, 'Your profile has been completed successfully!'),
       });
     },
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: t('msg.unauthorized.title', 'Unauthorized'),
-          description: t('msg.unauthorized.desc', 'You are logged out. Logging in again...'),
+          title: t('msg.unauthorized.title', undefined, 'Unauthorized'),
+          description: t('msg.unauthorized.desc', undefined, 'You are logged out. Logging in again...'),
           variant: "destructive",
         });
         setTimeout(() => {
@@ -103,28 +126,42 @@ export default function QRCodeOnboarding() {
         return;
       }
       toast({
-        title: t('msg.profileUpdateFailed.title', 'Update Failed'),
-        description: t('msg.profileUpdateFailed.desc', 'Failed to update profile. Please try again.'),
+        title: t('msg.profileUpdateFailed.title', undefined, 'Update Failed'),
+        description: t('msg.profileUpdateFailed.desc', undefined, 'Failed to update profile. Please try again.'),
         variant: "destructive",
       });
     },
   });
 
-  // Track QR code usage on component mount
+  // Check validation result on component mount
   useEffect(() => {
-    if (qrCodeData?.id && !hasTrackedUsage) {
-      trackUsageMutation.mutate(qrCodeData.id);
-      setHasTrackedUsage(true);
+    if (validationData) {
+      if (validationData.valid) {
+        setIsValidated(true);
+        setValidationError(null);
+      } else {
+        setIsValidated(false);
+        // Set appropriate error message based on reason
+        if (validationData.reason === "QR code has expired") {
+          setValidationError(t('qr.validation.expired', undefined, 'This QR code has expired and can no longer be used.'));
+        } else if (validationData.reason === "QR code usage limit exceeded") {
+          setValidationError(t('qr.validation.limitExceeded', undefined, 'This QR code has reached its usage limit and can no longer be used.'));
+        } else if (validationData.reason === "QR code is deactivated") {
+          setValidationError(t('qr.validation.deactivated', undefined, 'This QR code has been deactivated.'));
+        } else {
+          setValidationError(t('qr.validation.invalid', undefined, 'This QR code is invalid or has an issue.'));
+        }
+      }
     }
-  }, [qrCodeData?.id, hasTrackedUsage]);
+  }, [validationData, t]);
 
   // Set page title and meta tags
   useEffect(() => {
-    document.title = t('seo.qr.title', 'Join VeriCrew - K-Beauty Product Testing');
+    document.title = t('seo.qr.title', undefined, 'Join VeriCrew - K-Beauty Product Testing');
     
     const metaDescription = document.querySelector('meta[name="description"]');
     if (metaDescription) {
-      metaDescription.setAttribute('content', t('seo.qr.description', 'Welcome to VeriCrew! Join our community of beauty product testers and help validate the next generation of K-beauty products.'));
+      metaDescription.setAttribute('content', t('seo.qr.description', undefined, 'Welcome to VeriCrew! Join our community of beauty product testers and help validate the next generation of K-beauty products.'));
     }
   }, [t]);
 
@@ -152,19 +189,46 @@ export default function QRCodeOnboarding() {
   };
 
   const handleGoToDashboard = () => {
+    // Increment usage count on successful onboarding completion
+    if (qrCodeData?.id && !hasTrackedUsage) {
+      incrementUsageMutation.mutate(qrCodeData.id);
+    }
+    
     // Clear the QR code from session storage
     sessionStorage.removeItem('qr_code_entry');
     setLocation('/');
   };
 
   // Show loading state
-  if (qrCodeLoading || authLoading) {
+  if (qrCodeLoading || authLoading || validationLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 via-background to-accent/10">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
           <p className="text-muted-foreground" data-testid="text-loading">Loading...</p>
         </div>
+      </div>
+    );
+  }
+
+  // Show validation error state
+  if (validationError || !isValidated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 via-background to-accent/10">
+        <Card className="w-full max-w-md">
+          <CardContent className="p-8 text-center">
+            <AlertCircle className="h-16 w-16 text-destructive mx-auto mb-4" />
+            <h2 className="text-xl font-semibold mb-2" data-testid="text-validation-error-title">
+              {t('qr.validation.title', undefined, 'QR Code Validation Failed')}
+            </h2>
+            <p className="text-muted-foreground mb-6" data-testid="text-validation-error-description">
+              {validationError || t('qr.validation.genericError', undefined, 'Unable to validate this QR code. Please try again or contact support.')}
+            </p>
+            <Button onClick={() => setLocation('/')} data-testid="button-go-home">
+              {t('qr.validation.goHome', undefined, 'Go to Home')}
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -177,13 +241,13 @@ export default function QRCodeOnboarding() {
           <CardContent className="p-8 text-center">
             <AlertCircle className="h-16 w-16 text-destructive mx-auto mb-4" />
             <h2 className="text-xl font-semibold mb-2" data-testid="text-error-title">
-              {t('qr.error.title', 'Invalid QR Code')}
+              {t('qr.error.title', undefined, 'Invalid QR Code')}
             </h2>
             <p className="text-muted-foreground mb-6" data-testid="text-error-description">
-              {t('qr.error.description', 'This QR code is invalid or has expired. Please try scanning a different QR code or contact support.')}
+              {t('qr.error.description', undefined, 'This QR code is invalid or has expired. Please try scanning a different QR code or contact support.')}
             </p>
             <Button onClick={() => setLocation('/')} data-testid="button-go-home">
-              {t('qr.error.goHome', 'Go to Home')}
+              {t('qr.error.goHome', undefined, 'Go to Home')}
             </Button>
           </CardContent>
         </Card>
@@ -191,27 +255,7 @@ export default function QRCodeOnboarding() {
     );
   }
 
-  // Check if QR code is inactive or expired
-  if (!qrCodeData.isActive) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 via-background to-accent/10">
-        <Card className="w-full max-w-md">
-          <CardContent className="p-8 text-center">
-            <AlertCircle className="h-16 w-16 text-destructive mx-auto mb-4" />
-            <h2 className="text-xl font-semibold mb-2" data-testid="text-inactive-title">
-              {t('qr.inactive.title', 'QR Code Inactive')}
-            </h2>
-            <p className="text-muted-foreground mb-6" data-testid="text-inactive-description">
-              {t('qr.inactive.description', 'This QR code is no longer active. Please contact support for assistance.')}
-            </p>
-            <Button onClick={() => setLocation('/')} data-testid="button-go-home">
-              {t('qr.inactive.goHome', 'Go to Home')}
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+  // Note: Inactive/expired checks are now handled by validation above
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary/10 via-background to-accent/10">
@@ -222,7 +266,7 @@ export default function QRCodeOnboarding() {
             <div className="flex items-center space-x-3">
               <img src={logoImage} alt="VeriCrew" className="h-8 cursor-pointer" onClick={() => window.location.href = "/discover"} data-testid="brand-logo" />
               <Badge variant="secondary" className="bg-primary/10 text-primary" data-testid="badge-qr-entry">
-                {t('qr.badge', 'QR Code Entry')}
+                {t('qr.badge', undefined, 'QR Code Entry')}
               </Badge>
             </div>
             {qrCodeData.title && (
@@ -253,11 +297,11 @@ export default function QRCodeOnboarding() {
               </div>
               
               <h1 className="text-4xl font-bold text-foreground mb-4" data-testid="text-welcome-title">
-                {t('qr.welcome.title', 'Welcome to VeriCrew!')}
+                {t('qr.welcome.title', undefined, 'Welcome to VeriCrew!')}
               </h1>
               
               <p className="text-xl text-muted-foreground mb-8" data-testid="text-welcome-subtitle">
-                {t('qr.welcome.subtitle', 'Join our community of beauty enthusiasts and help validate the next generation of K-beauty products')}
+                {t('qr.welcome.subtitle', undefined, 'Join our community of beauty enthusiasts and help validate the next generation of K-beauty products')}
               </p>
 
               {qrCodeData.description && (
@@ -277,10 +321,10 @@ export default function QRCodeOnboarding() {
                   <Gift className="h-8 w-8 text-primary" />
                 </div>
                 <h3 className="font-semibold mb-2" data-testid="text-benefit-free-title">
-                  {t('qr.benefits.free.title', 'Free Products')}
+                  {t('qr.benefits.free.title', undefined, 'Free Products')}
                 </h3>
                 <p className="text-sm text-muted-foreground" data-testid="text-benefit-free-description">
-                  {t('qr.benefits.free.description', 'Receive premium K-beauty products to test for free')}
+                  {t('qr.benefits.free.description', undefined, 'Receive premium K-beauty products to test for free')}
                 </p>
               </Card>
 
@@ -289,10 +333,10 @@ export default function QRCodeOnboarding() {
                   <Users className="h-8 w-8 text-primary" />
                 </div>
                 <h3 className="font-semibold mb-2" data-testid="text-benefit-community-title">
-                  {t('qr.benefits.community.title', 'Expert Community')}
+                  {t('qr.benefits.community.title', undefined, 'Expert Community')}
                 </h3>
                 <p className="text-sm text-muted-foreground" data-testid="text-benefit-community-description">
-                  {t('qr.benefits.community.description', 'Connect with beauty experts and share your insights')}
+                  {t('qr.benefits.community.description', undefined, 'Connect with beauty experts and share your insights')}
                 </p>
               </Card>
 
@@ -301,10 +345,10 @@ export default function QRCodeOnboarding() {
                   <Star className="h-8 w-8 text-primary" />
                 </div>
                 <h3 className="font-semibold mb-2" data-testid="text-benefit-rewards-title">
-                  {t('qr.benefits.rewards.title', 'Earn Rewards')}
+                  {t('qr.benefits.rewards.title', undefined, 'Earn Rewards')}
                 </h3>
                 <p className="text-sm text-muted-foreground" data-testid="text-benefit-rewards-description">
-                  {t('qr.benefits.rewards.description', 'Get points and perks for your honest reviews')}
+                  {t('qr.benefits.rewards.description', undefined, 'Get points and perks for your honest reviews')}
                 </p>
               </Card>
             </div>
@@ -314,10 +358,10 @@ export default function QRCodeOnboarding() {
               <CardContent className="p-8 text-center">
                 <Heart className="h-12 w-12 text-primary mx-auto mb-4" />
                 <h2 className="text-2xl font-semibold mb-4" data-testid="text-cta-title">
-                  {t('qr.cta.title', 'Ready to Start Your Beauty Journey?')}
+                  {t('qr.cta.title', undefined, 'Ready to Start Your Beauty Journey?')}
                 </h2>
                 <p className="text-muted-foreground mb-6" data-testid="text-cta-description">
-                  {t('qr.cta.description', 'Create your account and complete your profile to get matched with the perfect campaigns for you.')}
+                  {t('qr.cta.description', undefined, 'Create your account and complete your profile to get matched with the perfect campaigns for you.')}
                 </p>
                 
                 <div className="space-y-4">
@@ -327,12 +371,12 @@ export default function QRCodeOnboarding() {
                     onClick={handleGoogleLogin}
                     data-testid="button-get-started"
                   >
-                    {t('qr.cta.getStarted', 'Get Started with Google')}
+                    {t('qr.cta.getStarted', undefined, 'Get Started with Google')}
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                   
                   <p className="text-xs text-muted-foreground" data-testid="text-terms">
-                    {t('qr.terms', 'By continuing, you agree to our Terms & Privacy Policy')}
+                    {t('qr.terms', undefined, 'By continuing, you agree to our Terms & Privacy Policy')}
                   </p>
                 </div>
               </CardContent>
@@ -358,10 +402,10 @@ export default function QRCodeOnboarding() {
             <CardContent className="p-8 text-center">
               <CheckCircle className="h-16 w-16 text-primary mx-auto mb-6" />
               <h2 className="text-2xl font-semibold mb-4" data-testid="text-success-title">
-                {t('qr.success.title', 'Welcome to VeriCrew!')}
+                {t('qr.success.title', undefined, 'Welcome to VeriCrew!')}
               </h2>
               <p className="text-muted-foreground mb-8" data-testid="text-success-description">
-                {t('qr.success.description', 'Your profile is complete! You can now browse available campaigns and apply to test amazing K-beauty products.')}
+                {t('qr.success.description', undefined, 'Your profile is complete! You can now browse available campaigns and apply to test amazing K-beauty products.')}
               </p>
               
               <div className="space-y-4">
@@ -371,7 +415,7 @@ export default function QRCodeOnboarding() {
                   onClick={handleGoToDashboard}
                   data-testid="button-dashboard"
                 >
-                  {t('qr.success.goToDashboard', 'Go to Dashboard')}
+                  {t('qr.success.goToDashboard', undefined, 'Go to Dashboard')}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
                 
@@ -382,7 +426,7 @@ export default function QRCodeOnboarding() {
                   onClick={() => setLocation('/discover')}
                   data-testid="button-discover"
                 >
-                  {t('qr.success.discoverCampaigns', 'Discover Campaigns')}
+                  {t('qr.success.discoverCampaigns', undefined, 'Discover Campaigns')}
                 </Button>
               </div>
             </CardContent>
