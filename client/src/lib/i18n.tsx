@@ -688,6 +688,42 @@ const enDict = {
   'server.complex.duplicateApplication': 'You have already applied to this campaign',
   'server.complex.campaignFull': 'This campaign is fully booked',
   'server.complex.applicationClosed': 'Application window is not currently open',
+
+  // Charts - User Growth
+  'charts.userGrowth.title': 'User Growth Trend',
+  'charts.userGrowth.description': 'Daily user registration trends',
+  'charts.userGrowth.dateRange': '{startDate} - {endDate}',
+
+  // Charts - Campaign Status
+  'charts.campaignStatus.title': 'Campaign Status Distribution',
+  'charts.campaignStatus.description': 'Current status breakdown of all campaigns',
+  'charts.campaignStatus.totalCount': 'Total: {total} campaigns',
+  'charts.campaignStatus.active': 'Active',
+  'charts.campaignStatus.completed': 'Completed',
+  'charts.campaignStatus.paused': 'Paused',
+  'charts.campaignStatus.draft': 'Draft',
+  'charts.campaignStatus.cancelled': 'Cancelled',
+
+  // Charts - Review Submissions
+  'charts.reviewSubmissions.title': 'Review Submissions Trend',
+  'charts.reviewSubmissions.description': 'Daily review submission activity',
+  'charts.reviewSubmissions.dateRange': '{startDate} - {endDate}',
+
+  // Charts - Rating Distribution
+  'charts.ratingDistribution.title': 'Rating Distribution',
+  'charts.ratingDistribution.description': 'Distribution of user ratings (1-5 stars)',
+  'charts.ratingDistribution.stats': '{total} reviews • {average}⭐ average',
+
+  // Charts - Campaign Creation
+  'charts.campaignCreation.title': 'Campaign Creation Trend',
+  'charts.campaignCreation.description': 'Monthly campaign creation activity',
+  'charts.campaignCreation.yearRange': '{startYear} - {endYear}',
+  'charts.campaignCreation.total': 'Total: {total} campaigns',
+
+  // Charts - Common
+  'charts.error.title': 'Chart Error',
+  'charts.error.message': 'Unable to load chart data',
+  'charts.noData.message': 'No data available for the selected period',
 };
 
 // Language dictionaries - Korean
@@ -1370,6 +1406,42 @@ const koDict = {
   'server.complex.duplicateApplication': '이미 이 캠페인에 지원하셨습니다',
   'server.complex.campaignFull': '이 캠페인은 모집이 완료되었습니다',
   'server.complex.applicationClosed': '현재 지원 기간이 아닙니다',
+
+  // Charts - User Growth
+  'charts.userGrowth.title': '사용자 증가 추이',
+  'charts.userGrowth.description': '일별 사용자 가입 트렌드',
+  'charts.userGrowth.dateRange': '{startDate} - {endDate}',
+
+  // Charts - Campaign Status
+  'charts.campaignStatus.title': '캠페인 상태 분포',
+  'charts.campaignStatus.description': '모든 캠페인의 현재 상태 분석',
+  'charts.campaignStatus.totalCount': '총 {total}개 캠페인',
+  'charts.campaignStatus.active': '진행중',
+  'charts.campaignStatus.completed': '완료',
+  'charts.campaignStatus.paused': '일시정지',
+  'charts.campaignStatus.draft': '임시저장',
+  'charts.campaignStatus.cancelled': '취소됨',
+
+  // Charts - Review Submissions
+  'charts.reviewSubmissions.title': '리뷰 제출 추이',
+  'charts.reviewSubmissions.description': '일별 리뷰 제출 활동',
+  'charts.reviewSubmissions.dateRange': '{startDate} - {endDate}',
+
+  // Charts - Rating Distribution
+  'charts.ratingDistribution.title': '평점 분포',
+  'charts.ratingDistribution.description': '사용자 평점 분포 (1-5점)',
+  'charts.ratingDistribution.stats': '{total}개 리뷰 • 평균 {average}⭐',
+
+  // Charts - Campaign Creation
+  'charts.campaignCreation.title': '캠페인 생성 추이',
+  'charts.campaignCreation.description': '월별 캠페인 생성 활동',
+  'charts.campaignCreation.yearRange': '{startYear} - {endYear}',
+  'charts.campaignCreation.total': '총 {total}개 캠페인',
+
+  // Charts - Common
+  'charts.error.title': '차트 오류',
+  'charts.error.message': '차트 데이터를 불러올 수 없습니다',
+  'charts.noData.message': '선택한 기간의 데이터가 없습니다',
 };
 
 const dictionaries = {

@@ -18,6 +18,13 @@ import { QrCode, Download, Copy, Eye, Users, TrendingUp, FileText, BarChart3, Ca
 import type { User, Product, Review, QRCodeGeneration } from "@shared/schema";
 import { PermissionGuard } from "@/lib/rbac";
 import { PERMISSIONS } from "@shared/rbac";
+import { 
+  UserGrowthChart, 
+  CampaignStatusChart, 
+  ReviewSubmissionsChart, 
+  RatingDistributionChart, 
+  CampaignCreationChart 
+} from "@/components/charts";
 
 export default function AdminTabs() {
   const { toast } = useToast();
@@ -167,6 +174,37 @@ export default function AdminTabs() {
 
   const { data: reportsData = [], isLoading: reportsDataLoading } = useQuery<any[]>({
     queryKey: ["/api/admin/reports", reportsFilters.reportType, reportsFilters],
+    retry: false,
+    enabled: activeTab === "reports",
+  });
+
+  // Chart data queries
+  const { data: userGrowthData = [], isLoading: userGrowthLoading, error: userGrowthError } = useQuery<any[]>({
+    queryKey: ["/api/admin/charts/user-growth", reportsFilters.dateFrom, reportsFilters.dateTo],
+    retry: false,
+    enabled: activeTab === "reports",
+  });
+
+  const { data: campaignStatusData = [], isLoading: campaignStatusLoading, error: campaignStatusError } = useQuery<any[]>({
+    queryKey: ["/api/admin/charts/campaign-status", reportsFilters.dateFrom, reportsFilters.dateTo],
+    retry: false,
+    enabled: activeTab === "reports",
+  });
+
+  const { data: reviewSubmissionsData = [], isLoading: reviewSubmissionsLoading, error: reviewSubmissionsError } = useQuery<any[]>({
+    queryKey: ["/api/admin/charts/review-submissions", reportsFilters.dateFrom, reportsFilters.dateTo],
+    retry: false,
+    enabled: activeTab === "reports",
+  });
+
+  const { data: ratingDistributionData = [], isLoading: ratingDistributionLoading, error: ratingDistributionError } = useQuery<any[]>({
+    queryKey: ["/api/admin/charts/rating-distribution", reportsFilters.dateFrom, reportsFilters.dateTo],
+    retry: false,
+    enabled: activeTab === "reports",
+  });
+
+  const { data: campaignCreationData = [], isLoading: campaignCreationLoading, error: campaignCreationError } = useQuery<any[]>({
+    queryKey: ["/api/admin/charts/campaign-creation", reportsFilters.dateFrom, reportsFilters.dateTo],
     retry: false,
     enabled: activeTab === "reports",
   });
@@ -2258,6 +2296,75 @@ export default function AdminTabs() {
               </>
             )}
           </div>
+
+          {/* Data Visualization Section */}
+          <Card>
+            <div className="p-6 border-b border-border">
+              <h3 className="text-lg font-semibold flex items-center" data-testid="text-charts-title">
+                <BarChart3 className="h-5 w-5 mr-2" />
+                {t('reports.charts.title', {}, 'Data Visualization')}
+              </h3>
+              <p className="text-sm text-muted-foreground mt-1" data-testid="text-charts-description">
+                {t('reports.charts.description', {}, 'Visual analytics and trends based on your selected filters')}
+              </p>
+            </div>
+            <CardContent className="p-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                {/* User Growth Chart */}
+                <UserGrowthChart
+                  data={userGrowthData}
+                  isLoading={userGrowthLoading}
+                  error={userGrowthError?.message}
+                  dateRange={reportsFilters.dateFrom && reportsFilters.dateTo ? {
+                    startDate: reportsFilters.dateFrom,
+                    endDate: reportsFilters.dateTo
+                  } : undefined}
+                  showCumulative={true}
+                />
+
+                {/* Campaign Status Chart */}
+                <CampaignStatusChart
+                  data={campaignStatusData}
+                  isLoading={campaignStatusLoading}
+                  error={campaignStatusError?.message}
+                  total={currentMetrics?.totalCampaigns}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                {/* Review Submissions Chart */}
+                <ReviewSubmissionsChart
+                  data={reviewSubmissionsData}
+                  isLoading={reviewSubmissionsLoading}
+                  error={reviewSubmissionsError?.message}
+                  dateRange={reportsFilters.dateFrom && reportsFilters.dateTo ? {
+                    startDate: reportsFilters.dateFrom,
+                    endDate: reportsFilters.dateTo
+                  } : undefined}
+                  showAverageRating={true}
+                />
+
+                {/* Rating Distribution Chart */}
+                <RatingDistributionChart
+                  data={ratingDistributionData}
+                  isLoading={ratingDistributionLoading}
+                  error={ratingDistributionError?.message}
+                  totalReviews={currentMetrics?.totalReviews}
+                  averageRating={currentMetrics?.avgRating}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-6">
+                {/* Campaign Creation Chart - Full Width */}
+                <CampaignCreationChart
+                  data={campaignCreationData}
+                  isLoading={campaignCreationLoading}
+                  error={campaignCreationError?.message}
+                  totalCampaigns={currentMetrics?.totalCampaigns}
+                />
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Filtering Controls */}
           <Card>
