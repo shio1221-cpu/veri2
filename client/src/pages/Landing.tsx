@@ -188,6 +188,14 @@ export default function Landing() {
               <LanguageToggle />
               <Button
                 variant="ghost"
+                onClick={() => setLocation('/about')}
+                className="hidden sm:inline-flex"
+                data-testid="button-about"
+              >
+                {t('nav.about', 'About')}
+              </Button>
+              <Button
+                variant="ghost"
                 onClick={handleViewAllCampaigns}
                 className="hidden sm:inline-flex"
                 data-testid="button-view-campaigns"

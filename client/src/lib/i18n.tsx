@@ -14,6 +14,7 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 const enDict = {
   // Navigation
   'nav.home': 'Home',
+  'nav.about': 'About',
   'nav.dashboard': 'Dashboard',
   'nav.community': 'Community',
   'nav.rewards': 'Rewards',
@@ -390,6 +391,7 @@ const enDict = {
 const koDict = {
   // Navigation
   'nav.home': '홈',
+  'nav.about': '소개',
   'nav.dashboard': '대시보드',
   'nav.community': '커뮤니티',
   'nav.rewards': '리워드',
