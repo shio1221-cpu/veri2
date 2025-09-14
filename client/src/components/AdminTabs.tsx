@@ -105,7 +105,7 @@ export default function AdminTabs() {
     description: "",
     logoUrl: "",
     website: "",
-    country: "South Korea"
+    country: t('brand.countries.southKorea', {}, 'South Korea')
   });
 
   // Fetch data
@@ -595,7 +595,7 @@ export default function AdminTabs() {
         description: "",
         logoUrl: "",
         website: "",
-        country: "South Korea"
+        country: t('brand.countries.southKorea', {}, 'South Korea')
       });
     },
     onError: (error: any) => {
@@ -1002,7 +1002,7 @@ export default function AdminTabs() {
     setModerationAction({
       type: 'ban',
       userId: user.id,
-      userName: user.email || `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Unknown User'
+      userName: user.email || `${user.firstName || ''} ${user.lastName || ''}`.trim() || t('admin.text.unknownUser', {}, 'Unknown User')
     });
     setShowConfirmDialog(true);
   };
@@ -1011,7 +1011,7 @@ export default function AdminTabs() {
     setModerationAction({
       type: 'unban',
       userId: user.id,
-      userName: user.email || `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Unknown User'
+      userName: user.email || `${user.firstName || ''} ${user.lastName || ''}`.trim() || t('admin.text.unknownUser', {}, 'Unknown User')
     });
     setShowConfirmDialog(true);
   };
@@ -1089,14 +1089,14 @@ export default function AdminTabs() {
         <nav className="flex space-x-8">
           <TabButton 
             tabId="crew" 
-            label="Crew Management" 
+            label={t('admin.tabs.crew', {}, 'Crew Management')} 
             isActive={activeTab === "crew"} 
             onClick={setActiveTab} 
           />
           <PermissionGuard permission={PERMISSIONS.PRODUCT_READ}>
             <TabButton 
               tabId="products" 
-              label="Product Management" 
+              label={t('admin.tabs.products', {}, 'Product Management')} 
               isActive={activeTab === "products"} 
               onClick={setActiveTab} 
             />
@@ -1104,41 +1104,41 @@ export default function AdminTabs() {
           <PermissionGuard permission={PERMISSIONS.BRAND_READ}>
             <TabButton 
               tabId="brands" 
-              label="Brand Management" 
+              label={t('admin.tabs.brands', {}, 'Brand Management')} 
               isActive={activeTab === "brands"} 
               onClick={setActiveTab} 
             />
           </PermissionGuard>
           <TabButton 
             tabId="assignments" 
-            label="Campaign Assignments" 
+            label={t('admin.tabs.assignments', {}, 'Campaign Assignments')} 
             isActive={activeTab === "assignments"} 
             onClick={setActiveTab} 
           />
           <TabButton 
             tabId="results" 
-            label="Submission Results" 
+            label={t('admin.tabs.results', {}, 'Submission Results')} 
             isActive={activeTab === "results"} 
             onClick={setActiveTab} 
           />
           <PermissionGuard permission={PERMISSIONS.QR_READ}>
             <TabButton 
               tabId="qrcodes" 
-              label="QR Codes" 
+              label={t('admin.tabs.qrcodes', {}, 'QR Codes')} 
               isActive={activeTab === "qrcodes"} 
               onClick={setActiveTab} 
             />
           </PermissionGuard>
           <TabButton 
             tabId="reports" 
-            label="Reports" 
+            label={t('admin.tabs.reports', {}, 'Reports')} 
             isActive={activeTab === "reports"} 
             onClick={setActiveTab} 
           />
           <PermissionGuard permission={PERMISSIONS.ADMIN_MANAGE}>
             <TabButton 
               tabId="admins" 
-              label="Admins" 
+              label={t('admin.tabs.admins', {}, 'Admins')} 
               isActive={activeTab === "admins"} 
               onClick={setActiveTab} 
             />
@@ -1152,15 +1152,15 @@ export default function AdminTabs() {
           <div className="p-6 border-b border-border">
             <div className="flex justify-between items-center">
               <h2 className="text-xl font-semibold text-foreground" data-testid="text-crew-title">
-                Crew Members
+                {t('admin.crew.title', {}, 'Crew Members')}
               </h2>
               <div className="flex items-center space-x-4">
                 <Select onValueChange={(value) => setFilters(prev => ({ ...prev, country: value }))}>
                   <SelectTrigger className="w-40" data-testid="select-country">
-                    <SelectValue placeholder="All Countries" />
+                    <SelectValue placeholder={t('admin.filters.allCountries', {}, 'All Countries')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Countries</SelectItem>
+                    <SelectItem value="all">{t('admin.filters.allCountries', {}, 'All Countries')}</SelectItem>
                     {uniqueCountries.filter((country): country is string => country !== null).map((country: string) => (
                       <SelectItem key={country} value={country}>{country}</SelectItem>
                     ))}
@@ -1168,14 +1168,14 @@ export default function AdminTabs() {
                 </Select>
                 <Select onValueChange={(value) => setFilters(prev => ({ ...prev, skinType: value }))}>
                   <SelectTrigger className="w-40" data-testid="select-skin-type">
-                    <SelectValue placeholder="All Skin Types" />
+                    <SelectValue placeholder={t('admin.filters.allSkinTypes', {}, 'All Skin Types')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Skin Types</SelectItem>
-                    <SelectItem value="dry">Dry</SelectItem>
-                    <SelectItem value="oily">Oily</SelectItem>
-                    <SelectItem value="combination">Combination</SelectItem>
-                    <SelectItem value="sensitive">Sensitive</SelectItem>
+                    <SelectItem value="all">{t('admin.filters.allSkinTypes', {}, 'All Skin Types')}</SelectItem>
+                    <SelectItem value="dry">{t('admin.crew.skinTypes.dry', {}, 'Dry')}</SelectItem>
+                    <SelectItem value="oily">{t('admin.crew.skinTypes.oily', {}, 'Oily')}</SelectItem>
+                    <SelectItem value="combination">{t('admin.crew.skinTypes.combination', {}, 'Combination')}</SelectItem>
+                    <SelectItem value="sensitive">{t('admin.crew.skinTypes.sensitive', {}, 'Sensitive')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -1199,22 +1199,22 @@ export default function AdminTabs() {
                 <thead className="bg-muted/50">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      Member
+                      {t('admin.crew.tableHeaders.member', {}, 'Member')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      Location
+                      {t('admin.crew.tableHeaders.location', {}, 'Location')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      Skin Type
+                      {t('admin.crew.tableHeaders.skinType', {}, 'Skin Type')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      Concerns
+                      {t('admin.crew.tableHeaders.concerns', {}, 'Concerns')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      Status
+                      {t('admin.crew.tableHeaders.status', {}, 'Status')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      Actions
+                      {t('admin.crew.tableHeaders.actions', {}, 'Actions')}
                     </th>
                   </tr>
                 </thead>
@@ -1248,20 +1248,20 @@ export default function AdminTabs() {
                           </span>
                         </td>
                         <td className="px-6 py-4 text-sm text-muted-foreground" data-testid={`member-concerns-${member.id}`}>
-                          {member.skinConcerns?.join(", ") || "None"}
+                          {member.skinConcerns?.join(", ") || t('admin.text.none', {}, 'None')}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex flex-col gap-1">
                             {member.isAdmin && (
                               <Badge variant="outline" className="text-xs" data-testid={`badge-admin-${member.id}`}>
                                 <Shield className="h-3 w-3 mr-1" />
-                                Admin
+                                {t('admin.crew.status.admin', {}, 'Admin')}
                               </Badge>
                             )}
                             {member.isBanned && (
                               <Badge variant="destructive" className="text-xs" data-testid={`badge-banned-${member.id}`}>
                                 <X className="h-3 w-3 mr-1" />
-                                Banned
+                                {t('admin.crew.status.banned', {}, 'Banned')}
                               </Badge>
                             )}
                           </div>
@@ -1278,9 +1278,9 @@ export default function AdminTabs() {
                                   data-testid={`button-role-${member.isAdmin ? 'revoke' : 'grant'}-${member.id}`}
                                 >
                                   {member.isAdmin ? (
-                                    <><UserMinus className="h-3 w-3 mr-1" />Revoke</>
+                                    <><UserMinus className="h-3 w-3 mr-1" />{t('admin.crew.actions.revoke', {}, 'Revoke')}</>
                                   ) : (
-                                    <><UserPlus className="h-3 w-3 mr-1" />Grant</>
+                                    <><UserPlus className="h-3 w-3 mr-1" />{t('admin.crew.actions.grant', {}, 'Grant')}</>
                                   )}
                                 </Button>
                               </PermissionGuard>
@@ -1295,7 +1295,7 @@ export default function AdminTabs() {
                                   data-testid={`button-unban-${member.id}`}
                                 >
                                   <UserPlus className="h-3 w-3 mr-1" />
-                                  Unban
+                                  {t('admin.crew.actions.unban', {}, 'Unban')}
                                 </Button>
                               ) : (
                                 <Button
@@ -1307,7 +1307,7 @@ export default function AdminTabs() {
                                   data-testid={`button-ban-${member.id}`}
                                 >
                                   <UserMinus className="h-3 w-3 mr-1" />
-                                  Ban
+                                  {t('admin.crew.actions.ban', {}, 'Ban')}
                                 </Button>
                               )}
                             </PermissionGuard>
@@ -1318,7 +1318,7 @@ export default function AdminTabs() {
                   ) : (
                     <tr>
                       <td colSpan={6} className="px-6 py-8 text-center text-muted-foreground" data-testid="text-no-crew-members">
-                        No crew members found
+                        {t('admin.crew.noMembers', {}, 'No crew members found')}
                       </td>
                     </tr>
                   )}
@@ -1335,7 +1335,7 @@ export default function AdminTabs() {
           <div className="p-6 border-b border-border">
             <div className="flex justify-between items-center">
               <h2 className="text-xl font-semibold text-foreground" data-testid="text-products-title">
-                Beauty Products
+                {t('admin.products.title', {}, 'Beauty Products')}
               </h2>
               <PermissionGuard permission={PERMISSIONS.PRODUCT_CREATE}>
                 <Button 
@@ -1343,7 +1343,7 @@ export default function AdminTabs() {
                   className="bg-primary text-primary-foreground" 
                   data-testid="button-add-product"
                 >
-                  <Plus className="h-4 w-4 mr-2" />Add Product
+                  <Plus className="h-4 w-4 mr-2" />{t('admin.products.add', {}, 'Add Product')}
                 </Button>
               </PermissionGuard>
             </div>
@@ -1374,7 +1374,7 @@ export default function AdminTabs() {
                         {product.name}
                       </h3>
                       <p className="text-sm text-muted-foreground mb-3" data-testid={`product-description-${product.id}`}>
-                        {product.description || "No description available"}
+                        {product.description || t('admin.products.noDescription', {}, 'No description available')}
                       </p>
                       <div className="flex items-center justify-between mb-3">
                         <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-primary/20 text-primary" data-testid={`product-category-${product.id}`}>
@@ -1391,7 +1391,7 @@ export default function AdminTabs() {
                             data-testid={`button-edit-product-${product.id}`}
                           >
                             <Edit className="h-3 w-3 mr-1" />
-                            Edit
+                            {t('common.edit', {}, 'Edit')}
                           </Button>
                         </PermissionGuard>
                         <PermissionGuard permission={PERMISSIONS.PRODUCT_DELETE}>
@@ -1403,7 +1403,7 @@ export default function AdminTabs() {
                             data-testid={`button-delete-product-${product.id}`}
                           >
                             <Trash2 className="h-3 w-3 mr-1" />
-                            Delete
+                            {t('common.delete', {}, 'Delete')}
                           </Button>
                         </PermissionGuard>
                       </div>
@@ -1413,7 +1413,7 @@ export default function AdminTabs() {
               </div>
             ) : (
               <div className="text-center py-8" data-testid="text-no-products">
-                <p className="text-muted-foreground">No products found</p>
+                <p className="text-muted-foreground">{t('admin.products.noProducts', {}, 'No products found')}</p>
               </div>
             )}
           </div>
@@ -1477,10 +1477,10 @@ export default function AdminTabs() {
                       </p>
                       <div className="flex items-center justify-between mb-3">
                         <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-primary/20 text-primary" data-testid={`brand-country-${brand.id}`}>
-                          {brand.country || "Unknown"}
+                          {brand.country || t('admin.brands.unknownCountry', {}, 'Unknown')}
                         </span>
                         <Badge variant={brand.isActive ? "default" : "secondary"} data-testid={`brand-status-${brand.id}`}>
-                          {brand.isActive ? "Active" : "Inactive"}
+                          {brand.isActive ? t('admin.status.active', {}, 'Active') : t('admin.status.inactive', {}, 'Inactive')}
                         </Badge>
                       </div>
                       {brand.website && (
@@ -1974,7 +1974,7 @@ export default function AdminTabs() {
                         ) : (
                           <>
                             <QrCode className="mr-2 h-4 w-4" />
-                            Generate QR Code
+                            {t('admin.buttons.generateQr', {}, 'Generate QR Code')}
                           </>
                         )}
                       </Button>
@@ -1989,9 +1989,9 @@ export default function AdminTabs() {
           <Card>
             <div className="p-6 border-b border-border">
               <h2 className="text-xl font-semibold text-foreground mb-1" data-testid="text-qr-list-title">
-                Existing QR Codes
+                {t('admin.qr.existingTitle', {}, 'Existing QR Codes')}
               </h2>
-              <p className="text-muted-foreground">Manage and track QR code usage</p>
+              <p className="text-muted-foreground">{t('admin.text.manageTrackQr', {}, 'Manage and track QR code usage')}</p>
             </div>
             <div className="p-6">
               {qrCodesLoading ? (
@@ -2022,7 +2022,7 @@ export default function AdminTabs() {
                               variant={qrCode.isActive ? "default" : "secondary"}
                               data-testid={`qr-status-${qrCode.id}`}
                             >
-                              {qrCode.isActive ? "Active" : "Inactive"}
+                              {qrCode.isActive ? t('admin.status.active', {}, 'Active') : t('admin.status.inactive', {}, 'Inactive')}
                             </Badge>
                             <Badge variant="outline" data-testid={`qr-type-${qrCode.id}`}>
                               {qrCode.type}
@@ -2038,14 +2038,14 @@ export default function AdminTabs() {
                           <div className="flex items-center space-x-4 text-sm text-muted-foreground">
                             <div className="flex items-center" data-testid={`qr-usage-${qrCode.id}`}>
                               <Eye className="h-4 w-4 mr-1" />
-                              {qrCode.usageCount || 0} scans
+                              {qrCode.usageCount || 0} {t('admin.qr.scans', {}, 'scans')}
                             </div>
                             <div className="flex items-center" data-testid={`qr-registrations-${qrCode.id}`}>
                               <Users className="h-4 w-4 mr-1" />
-                              {qrCode.registrationCount || 0} registered
+                              {qrCode.registrationCount || 0} {t('admin.qr.registered', {}, 'registered')}
                             </div>
                             <div data-testid={`qr-created-${qrCode.id}`}>
-                              Created {new Date(qrCode.createdAt).toLocaleDateString()}
+                              {t('admin.qr.created', {}, 'Created')} {new Date(qrCode.createdAt).toLocaleDateString()}
                             </div>
                           </div>
                         </div>
@@ -2075,7 +2075,7 @@ export default function AdminTabs() {
               ) : (
                 <div className="text-center py-8" data-testid="text-no-qr-codes">
                   <QrCode className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <p className="text-muted-foreground">No QR codes generated yet</p>
+                  <p className="text-muted-foreground">{t('admin.qr.noCodesYet', {}, 'No QR codes generated yet')}</p>
                 </div>
               )}
             </div>
@@ -2087,9 +2087,9 @@ export default function AdminTabs() {
       <Dialog open={showQRCodeDialog} onOpenChange={setShowQRCodeDialog}>
         <DialogContent className="max-w-md" data-testid="dialog-qr-display">
           <DialogHeader>
-            <DialogTitle data-testid="text-qr-dialog-title">QR Code Generated</DialogTitle>
+            <DialogTitle data-testid="text-qr-dialog-title">{t('admin.qr.generatedTitle', {}, 'QR Code Generated')}</DialogTitle>
             <DialogDescription data-testid="text-qr-dialog-description">
-              Your QR code has been generated successfully. You can download or copy the link.
+              {t('admin.qr.generatedDesc', {}, 'Your QR code has been generated successfully. You can download or copy the link.')}
             </DialogDescription>
           </DialogHeader>
           
@@ -2116,7 +2116,7 @@ export default function AdminTabs() {
                   data-testid="button-copy-qr-url"
                 >
                   <Copy className="h-4 w-4 mr-2" />
-                  Copy URL
+                  {t('admin.buttons.copyUrl', {}, 'Copy URL')}
                 </Button>
                 <Button
                   variant="outline"
@@ -2125,7 +2125,7 @@ export default function AdminTabs() {
                   data-testid="button-download-qr"
                 >
                   <Download className="h-4 w-4 mr-2" />
-                  Download
+                  {t('common.buttons.download', {}, 'Download')}
                 </Button>
               </div>
             </div>
@@ -2223,13 +2223,13 @@ export default function AdminTabs() {
                     <div className="flex items-center">
                       <div>
                         <p className="text-sm font-medium text-muted-foreground" data-testid="text-total-campaigns">
-                          Total Campaigns
+                          {t('admin.reports.totalCampaigns', {}, 'Total Campaigns')}
                         </p>
                         <div className="text-2xl font-bold" data-testid="text-campaigns-count">
                           {currentMetrics?.totalCampaigns || 0}
                         </div>
                         <p className="text-xs text-green-600" data-testid="text-active-campaigns">
-                          {currentMetrics?.activeCampaigns || 0} active
+                          {currentMetrics?.activeCampaigns || 0} {t('admin.reports.activeCount', {}, 'active')}
                         </p>
                       </div>
                       <TrendingUp className="h-4 w-4 ml-auto text-primary" />
@@ -2242,13 +2242,13 @@ export default function AdminTabs() {
                     <div className="flex items-center">
                       <div>
                         <p className="text-sm font-medium text-muted-foreground" data-testid="text-total-crew">
-                          Total Crew Members
+                          {t('admin.reports.totalCrewMembers', {}, 'Total Crew Members')}
                         </p>
                         <div className="text-2xl font-bold" data-testid="text-crew-count">
                           {currentMetrics?.totalCrewMembers || 0}
                         </div>
                         <p className="text-xs text-green-600" data-testid="text-active-crew">
-                          {currentMetrics?.activeCrewMembers || 0} active
+                          {currentMetrics?.activeCrewMembers || 0} {t('admin.reports.activeCount', {}, 'active')}
                         </p>
                       </div>
                       <Users className="h-4 w-4 ml-auto text-primary" />
@@ -2261,13 +2261,13 @@ export default function AdminTabs() {
                     <div className="flex items-center">
                       <div>
                         <p className="text-sm font-medium text-muted-foreground" data-testid="text-total-reviews">
-                          Total Reviews
+                          {t('admin.reports.totalReviews', {}, 'Total Reviews')}
                         </p>
                         <div className="text-2xl font-bold" data-testid="text-reviews-count">
                           {currentMetrics?.totalReviews || 0}
                         </div>
                         <p className="text-xs text-blue-600" data-testid="text-avg-rating">
-                          ⭐ {currentMetrics?.avgRating || 0} avg rating
+                          ⭐ {currentMetrics?.avgRating || 0} {t('admin.reports.avgRating', {}, 'avg rating')}
                         </p>
                       </div>
                       <FileText className="h-4 w-4 ml-auto text-primary" />
@@ -2280,13 +2280,13 @@ export default function AdminTabs() {
                     <div className="flex items-center">
                       <div>
                         <p className="text-sm font-medium text-muted-foreground" data-testid="text-completion-rate">
-                          Completion Rate
+                          {t('admin.reports.completionRate', {}, 'Completion Rate')}
                         </p>
                         <div className="text-2xl font-bold" data-testid="text-completion-percentage">
                           {currentMetrics?.avgCompletionRate || 0}%
                         </div>
                         <p className="text-xs text-orange-600" data-testid="text-pending-shipments">
-                          {currentMetrics?.pendingShipments || 0} pending shipments
+                          {currentMetrics?.pendingShipments || 0} {t('admin.reports.pendingShipments', {}, 'pending shipments')}
                         </p>
                       </div>
                       <BarChart3 className="h-4 w-4 ml-auto text-primary" />
@@ -2371,31 +2371,31 @@ export default function AdminTabs() {
             <div className="p-6 border-b border-border">
               <h3 className="text-lg font-semibold flex items-center" data-testid="text-filters-title">
                 <Filter className="h-5 w-5 mr-2" />
-                Report Filters
+                {t('admin.reports.reportFilters', {}, 'Report Filters')}
               </h3>
             </div>
             <CardContent className="p-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="report-type">Report Type</Label>
+                  <Label htmlFor="report-type">{t('admin.reports.reportType', {}, 'Report Type')}</Label>
                   <Select 
                     value={reportsFilters.reportType} 
                     onValueChange={(value: any) => setReportsFilters(prev => ({ ...prev, reportType: value }))}
                   >
                     <SelectTrigger data-testid="select-report-type">
-                      <SelectValue placeholder="Select report type" />
+                      <SelectValue placeholder={t('admin.placeholders.selectReportType', {}, 'Select report type')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="campaigns">Campaign Summary</SelectItem>
-                      <SelectItem value="crew">Crew Performance</SelectItem>
-                      <SelectItem value="reviews">Review & UGC Data</SelectItem>
-                      <SelectItem value="shipping">Shipping & Logistics</SelectItem>
+                      <SelectItem value="campaigns">{t('admin.reports.reportTypes.campaigns', {}, 'Campaign Summary')}</SelectItem>
+                      <SelectItem value="crew">{t('admin.reports.reportTypes.crew', {}, 'Crew Performance')}</SelectItem>
+                      <SelectItem value="reviews">{t('admin.reports.reportTypes.reviews', {}, 'Review & UGC Data')}</SelectItem>
+                      <SelectItem value="shipping">{t('admin.reports.reportTypes.shipping', {}, 'Shipping & Logistics')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="date-from">From Date</Label>
+                  <Label htmlFor="date-from">{t('admin.reports.fromDate', {}, 'From Date')}</Label>
                   <Input
                     id="date-from"
                     type="date"
@@ -2406,7 +2406,7 @@ export default function AdminTabs() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="date-to">To Date</Label>
+                  <Label htmlFor="date-to">{t('admin.reports.toDate', {}, 'To Date')}</Label>
                   <Input
                     id="date-to"
                     type="date"
@@ -2417,20 +2417,20 @@ export default function AdminTabs() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="status">Status Filter</Label>
+                  <Label htmlFor="status">{t('admin.reports.statusFilter', {}, 'Status Filter')}</Label>
                   <Select 
                     value={reportsFilters.status} 
                     onValueChange={(value) => setReportsFilters(prev => ({ ...prev, status: value }))}
                   >
                     <SelectTrigger data-testid="select-status">
-                      <SelectValue placeholder="All statuses" />
+                      <SelectValue placeholder={t('admin.placeholders.allStatuses', {}, 'All statuses')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Statuses</SelectItem>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="completed">Completed</SelectItem>
-                      <SelectItem value="pending">Pending</SelectItem>
-                      <SelectItem value="invited">Invited</SelectItem>
+                      <SelectItem value="all">{t('admin.reports.statuses.all', {}, 'All Statuses')}</SelectItem>
+                      <SelectItem value="active">{t('admin.reports.statuses.active', {}, 'Active')}</SelectItem>
+                      <SelectItem value="completed">{t('admin.reports.statuses.completed', {}, 'Completed')}</SelectItem>
+                      <SelectItem value="pending">{t('admin.reports.statuses.pending', {}, 'Pending')}</SelectItem>
+                      <SelectItem value="invited">{t('admin.reports.statuses.invited', {}, 'Invited')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -2447,7 +2447,7 @@ export default function AdminTabs() {
                     {reportsFilters.reportType.charAt(0).toUpperCase() + reportsFilters.reportType.slice(1)} Report
                   </h3>
                   <p className="text-sm text-muted-foreground mt-1" data-testid="text-report-description">
-                    {reportsDataLoading ? 'Loading...' : `${reportsData.length} records found`}
+                    {reportsDataLoading ? t('common.loading', {}, 'Loading...') : `${reportsData.length} ${t('admin.reports.recordsFound', {}, 'records found')}`}
                   </p>
                 </div>
                 <div className="flex space-x-2">

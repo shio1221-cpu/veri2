@@ -20,16 +20,6 @@ interface UserGrowthChartProps {
   showCumulative?: boolean;
 }
 
-const chartConfig = {
-  users: {
-    label: "Daily Signups",
-    color: "hsl(var(--primary))",
-  },
-  cumulative: {
-    label: "Total Users",
-    color: "hsl(var(--secondary))",
-  },
-};
 
 export function UserGrowthChart({ 
   data, 
@@ -40,6 +30,17 @@ export function UserGrowthChart({
   showCumulative = false
 }: UserGrowthChartProps) {
   const { t } = useTranslation();
+
+  const chartConfig = {
+    users: {
+      label: t('charts.labels.dailySignups', {}, 'Daily Signups'),
+      color: "hsl(var(--primary))",
+    },
+    cumulative: {
+      label: t('charts.labels.totalUsers', {}, 'Total Users'),
+      color: "hsl(var(--secondary))",
+    },
+  };
 
   const chartTitle = title || t('charts.userGrowth.title', {}, 'User Growth Trend');
   const description = dateRange 

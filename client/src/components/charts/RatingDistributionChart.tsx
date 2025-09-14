@@ -20,12 +20,6 @@ interface RatingDistributionChartProps {
   averageRating?: number;
 }
 
-const chartConfig = {
-  count: {
-    label: "Review Count",
-    color: "hsl(25, 95%, 53%)", // Orange
-  },
-};
 
 export function RatingDistributionChart({ 
   data, 
@@ -36,6 +30,13 @@ export function RatingDistributionChart({
   averageRating
 }: RatingDistributionChartProps) {
   const { t } = useTranslation();
+
+  const chartConfig = {
+    count: {
+      label: t('charts.labels.reviewCount', {}, 'Review Count'),
+      color: "hsl(25, 95%, 53%)", // Orange
+    },
+  };
 
   const chartTitle = title || t('charts.ratingDistribution.title', {}, 'Rating Distribution');
   const description = totalReviews && averageRating
@@ -152,12 +153,12 @@ export function RatingDistributionChart({
             />
             <ChartTooltip 
               content={<ChartTooltipContent />}
-              labelFormatter={(value) => `${value} Stars`}
+              labelFormatter={(value) => `${value} ${t('charts.tooltips.stars', {}, 'Stars')}`}
               formatter={(value: number, name: string) => {
                 const item = chartData.find(d => d.rating === parseInt(name));
                 return [
-                  `${value} reviews (${item?.percentage || 0}%)`,
-                  `${name} Star Reviews`
+                  `${value} ${t('charts.tooltips.reviews', {}, 'reviews')} (${item?.percentage || 0}%)`,
+                  `${name} ${t('charts.tooltips.starReviews', {}, 'Star Reviews')}`
                 ];
               }}
             />

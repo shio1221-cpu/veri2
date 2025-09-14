@@ -20,12 +20,6 @@ interface CampaignCreationChartProps {
   totalCampaigns?: number;
 }
 
-const chartConfig = {
-  campaigns: {
-    label: "Campaigns Created",
-    color: "hsl(173, 58%, 39%)", // Teal
-  },
-};
 
 export function CampaignCreationChart({ 
   data, 
@@ -36,6 +30,13 @@ export function CampaignCreationChart({
   totalCampaigns
 }: CampaignCreationChartProps) {
   const { t } = useTranslation();
+
+  const chartConfig = {
+    campaigns: {
+      label: t('charts.labels.campaignsCreated', {}, 'Campaigns Created'),
+      color: "hsl(173, 58%, 39%)", // Teal
+    },
+  };
 
   const chartTitle = title || t('charts.campaignCreation.title', {}, 'Campaign Creation Trend');
   const description = yearRange 
@@ -158,8 +159,8 @@ export function CampaignCreationChart({
                   : getKoreanMonth(value);
               }}
               formatter={(value: number) => [
-                `${value} campaigns`,
-                'Created'
+                `${value} ${t('charts.tooltips.campaigns', {}, 'campaigns')}`,
+                t('charts.tooltips.created', {}, 'Created')
               ]}
             />
             <Bar 

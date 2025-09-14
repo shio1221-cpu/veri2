@@ -19,28 +19,6 @@ interface CampaignStatusChartProps {
   total?: number;
 }
 
-const chartConfig = {
-  active: {
-    label: "Active",
-    color: "hsl(221, 83%, 53%)", // Blue
-  },
-  completed: {
-    label: "Completed", 
-    color: "hsl(142, 76%, 36%)", // Green
-  },
-  paused: {
-    label: "Paused",
-    color: "hsl(48, 96%, 53%)", // Yellow
-  },
-  draft: {
-    label: "Draft",
-    color: "hsl(215, 25%, 27%)", // Gray
-  },
-  cancelled: {
-    label: "Cancelled",
-    color: "hsl(0, 84%, 60%)", // Red
-  },
-};
 
 const COLORS = {
   active: "hsl(221, 83%, 53%)",
@@ -58,6 +36,29 @@ export function CampaignStatusChart({
   total
 }: CampaignStatusChartProps) {
   const { t } = useTranslation();
+
+  const chartConfig = {
+    active: {
+      label: t('charts.campaignStatus.active', {}, 'Active'),
+      color: "hsl(221, 83%, 53%)", // Blue
+    },
+    completed: {
+      label: t('charts.campaignStatus.completed', {}, 'Completed'), 
+      color: "hsl(142, 76%, 36%)", // Green
+    },
+    paused: {
+      label: t('charts.campaignStatus.paused', {}, 'Paused'),
+      color: "hsl(48, 96%, 53%)", // Yellow
+    },
+    draft: {
+      label: t('charts.campaignStatus.draft', {}, 'Draft'),
+      color: "hsl(215, 25%, 27%)", // Gray
+    },
+    cancelled: {
+      label: t('charts.campaignStatus.cancelled', {}, 'Cancelled'),
+      color: "hsl(0, 84%, 60%)", // Red
+    },
+  };
 
   const chartTitle = title || t('charts.campaignStatus.title', {}, 'Campaign Status Distribution');
   const description = total 
@@ -179,7 +180,7 @@ export function CampaignStatusChart({
             <ChartTooltip 
               content={<ChartTooltipContent />}
               formatter={(value: number, name: string) => [
-                `${value} campaigns`,
+                `${value} ${t('charts.tooltips.campaigns', {}, 'campaigns')}`,
                 name
               ]}
             />

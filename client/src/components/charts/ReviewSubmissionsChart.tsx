@@ -20,16 +20,6 @@ interface ReviewSubmissionsChartProps {
   showAverageRating?: boolean;
 }
 
-const chartConfig = {
-  submissions: {
-    label: "Review Submissions",
-    color: "hsl(262, 83%, 58%)", // Purple
-  },
-  averageRating: {
-    label: "Average Rating",
-    color: "hsl(47, 100%, 60%)", // Gold
-  },
-};
 
 export function ReviewSubmissionsChart({ 
   data, 
@@ -40,6 +30,17 @@ export function ReviewSubmissionsChart({
   showAverageRating = false
 }: ReviewSubmissionsChartProps) {
   const { t } = useTranslation();
+
+  const chartConfig = {
+    submissions: {
+      label: t('charts.labels.reviewSubmissions', {}, 'Review Submissions'),
+      color: "hsl(262, 83%, 58%)", // Purple
+    },
+    averageRating: {
+      label: t('charts.labels.averageRating', {}, 'Average Rating'),
+      color: "hsl(47, 100%, 60%)", // Gold
+    },
+  };
 
   const chartTitle = title || t('charts.reviewSubmissions.title', {}, 'Review Submissions Trend');
   const description = dateRange 
@@ -163,9 +164,9 @@ export function ReviewSubmissionsChart({
               }}
               formatter={(value: number, name: string) => {
                 if (name === 'averageRating') {
-                  return [`${value?.toFixed(1)} ⭐`, 'Average Rating'];
+                  return [`${value?.toFixed(1)} ⭐`, t('charts.labels.averageRating', {}, 'Average Rating')];
                 }
-                return [`${value} reviews`, 'Submissions'];
+                return [`${value} ${t('charts.tooltips.reviews', {}, 'reviews')}`, t('charts.tooltips.submissions', {}, 'Submissions')];
               }}
             />
             <Line
