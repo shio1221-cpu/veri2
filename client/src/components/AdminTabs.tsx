@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QrCode, Download, Copy, Eye, Users, TrendingUp, FileText, BarChart3, Calendar, Filter, Plus, Package, Loader2, Send, Star, Shield, Search, UserMinus, UserPlus } from "lucide-react";
+import { QrCode, Download, Copy, Eye, Users, TrendingUp, FileText, BarChart3, Calendar, Filter, Plus, Package, Loader2, Send, Star, Shield, Search, UserMinus, UserPlus, Edit, Trash2, Save, X } from "lucide-react";
 import type { User, Product, Review, QRCodeGeneration } from "@shared/schema";
 
 export default function AdminTabs() {
@@ -51,6 +51,21 @@ export default function AdminTabs() {
   const [userSearchResults, setUserSearchResults] = useState<User[]>([]);
   const [searchingUsers, setSearchingUsers] = useState(false);
 
+  // Product management state
+  const [showProductDialog, setShowProductDialog] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
+  const [productForm, setProductForm] = useState({
+    name: "",
+    brandId: "",
+    category: "",
+    description: "",
+    targetSkinTypes: [] as string[],
+    targetConcerns: [] as string[],
+    imageUrl: ""
+  });
+
   // Fetch data
   const { data: crewMembers = [], isLoading: crewLoading } = useQuery<User[]>({
     queryKey: ["/api/admin/crew-members", filters],
@@ -63,6 +78,11 @@ export default function AdminTabs() {
 
   const { data: products = [], isLoading: productsLoading } = useQuery<Product[]>({
     queryKey: ["/api/admin/products"],
+    retry: false,
+  });
+
+  const { data: brands = [], isLoading: brandsLoading } = useQuery<any[]>({
+    queryKey: ["/api/admin/brands"],
     retry: false,
   });
 
@@ -237,6 +257,190 @@ export default function AdminTabs() {
       });
     },
   });
+
+  // Product CRUD mutations
+  const createProductMutation = useMutation({
+    mutationFn: async (productData: any) => {
+      return await apiRequest("POST", "/api/admin/products", productData);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Product created successfully!",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/products"] });
+      setShowProductDialog(false);
+      setProductForm({
+        name: "",
+        brandId: "",
+        category: "",
+        description: "",
+        targetSkinTypes: [],
+        targetConcerns: [],
+        imageUrl: ""
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "Admin access required.",
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: "Create Failed",
+        description: "Failed to create product.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateProductMutation = useMutation({
+    mutationFn: async ({ id, productData }: { id: string; productData: any }) => {
+      return await apiRequest("PUT", `/api/admin/products/${id}`, productData);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Product updated successfully!",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/products"] });
+      setShowProductDialog(false);
+      setEditingProduct(null);
+      setProductForm({
+        name: "",
+        brandId: "",
+        category: "",
+        description: "",
+        targetSkinTypes: [],
+        targetConcerns: [],
+        imageUrl: ""
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "Admin access required.",
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: "Update Failed",
+        description: "Failed to update product.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteProductMutation = useMutation({
+    mutationFn: async (productId: string) => {
+      return await apiRequest("DELETE", `/api/admin/products/${productId}`);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Product deleted successfully!",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/products"] });
+      setShowDeleteDialog(false);
+      setDeletingProduct(null);
+    },
+    onError: (error: any) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "Admin access required.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      // Handle dependency errors
+      if (error.response?.data?.dependencies) {
+        toast({
+          title: "Cannot Delete Product",
+          description: `Product is being used in campaigns: ${error.response.data.dependencies.join(", ")}`,
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      toast({
+        title: "Delete Failed",
+        description: "Failed to delete product.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Product handler functions
+  const handleCreateProduct = () => {
+    setEditingProduct(null);
+    setProductForm({
+      name: "",
+      brandId: "",
+      category: "",
+      description: "",
+      targetSkinTypes: [],
+      targetConcerns: [],
+      imageUrl: ""
+    });
+    setShowProductDialog(true);
+  };
+
+  const handleEditProduct = (product: Product) => {
+    setEditingProduct(product);
+    setProductForm({
+      name: product.name,
+      brandId: product.brandId,
+      category: product.category,
+      description: product.description || "",
+      targetSkinTypes: product.targetSkinTypes || [],
+      targetConcerns: product.targetConcerns || [],
+      imageUrl: product.imageUrl || ""
+    });
+    setShowProductDialog(true);
+  };
+
+  const handleDeleteProduct = (product: Product) => {
+    setDeletingProduct(product);
+    setShowDeleteDialog(true);
+  };
+
+  const confirmDeleteProduct = () => {
+    if (deletingProduct) {
+      deleteProductMutation.mutate(deletingProduct.id);
+    }
+  };
+
+  const handleProductSubmit = () => {
+    if (!productForm.name.trim() || !productForm.brandId.trim() || !productForm.category.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Please fill in all required fields (Name, Brand, Category).",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const productData = {
+      ...productForm,
+      targetSkinTypes: productForm.targetSkinTypes.length > 0 ? productForm.targetSkinTypes : null,
+      targetConcerns: productForm.targetConcerns.length > 0 ? productForm.targetConcerns : null,
+      imageUrl: productForm.imageUrl.trim() || null,
+      description: productForm.description.trim() || null
+    };
+
+    if (editingProduct) {
+      updateProductMutation.mutate({ id: editingProduct.id, productData });
+    } else {
+      createProductMutation.mutate(productData);
+    }
+  };
 
   const handleUserSearch = async () => {
     if (!userSearchQuery.trim()) {
@@ -566,7 +770,11 @@ export default function AdminTabs() {
               <h2 className="text-xl font-semibold text-foreground" data-testid="text-products-title">
                 Beauty Products
               </h2>
-              <Button className="bg-primary text-primary-foreground" data-testid="button-add-product">
+              <Button 
+                onClick={handleCreateProduct}
+                className="bg-primary text-primary-foreground" 
+                data-testid="button-add-product"
+              >
                 <Plus className="h-4 w-4 mr-2" />Add Product
               </Button>
             </div>
@@ -603,6 +811,28 @@ export default function AdminTabs() {
                         <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-primary/20 text-primary" data-testid={`product-category-${product.id}`}>
                           {product.category}
                         </span>
+                      </div>
+                      <div className="flex gap-2 mt-4">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleEditProduct(product)}
+                          className="flex-1"
+                          data-testid={`button-edit-product-${product.id}`}
+                        >
+                          <Edit className="h-3 w-3 mr-1" />
+                          Edit
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleDeleteProduct(product)}
+                          className="flex-1 text-destructive hover:text-destructive"
+                          data-testid={`button-delete-product-${product.id}`}
+                        >
+                          <Trash2 className="h-3 w-3 mr-1" />
+                          Delete
+                        </Button>
                       </div>
                     </div>
                   </Card>
@@ -1519,6 +1749,153 @@ export default function AdminTabs() {
           </Card>
         </div>
       )}
+
+      {/* Product Creation/Editing Modal */}
+      <Dialog open={showProductDialog} onOpenChange={setShowProductDialog}>
+        <DialogContent className="max-w-md" data-testid="modal-product-form">
+          <DialogHeader>
+            <DialogTitle>
+              {editingProduct ? "Edit Product" : "Create New Product"}
+            </DialogTitle>
+            <DialogDescription>
+              {editingProduct ? "Update the product information below." : "Fill in the details to create a new product."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="product-name">Product Name *</Label>
+              <Input
+                id="product-name"
+                value={productForm.name}
+                onChange={(e) => setProductForm(prev => ({ ...prev, name: e.target.value }))}
+                placeholder="Enter product name"
+                data-testid="input-product-name"
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="product-brand">Brand *</Label>
+              <Select
+                value={productForm.brandId}
+                onValueChange={(value) => setProductForm(prev => ({ ...prev, brandId: value }))}
+              >
+                <SelectTrigger data-testid="select-product-brand">
+                  <SelectValue placeholder="Select a brand" />
+                </SelectTrigger>
+                <SelectContent>
+                  {brands.map((brand) => (
+                    <SelectItem key={brand.id} value={brand.id}>
+                      {brand.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="product-category">Category *</Label>
+              <Select
+                value={productForm.category}
+                onValueChange={(value) => setProductForm(prev => ({ ...prev, category: value }))}
+              >
+                <SelectTrigger data-testid="select-product-category">
+                  <SelectValue placeholder="Select a category" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="skincare">Skincare</SelectItem>
+                  <SelectItem value="makeup">Makeup</SelectItem>
+                  <SelectItem value="haircare">Haircare</SelectItem>
+                  <SelectItem value="bodycare">Bodycare</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="product-description">Description</Label>
+              <Textarea
+                id="product-description"
+                value={productForm.description}
+                onChange={(e) => setProductForm(prev => ({ ...prev, description: e.target.value }))}
+                placeholder="Enter product description"
+                rows={3}
+                data-testid="textarea-product-description"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="product-image">Image URL</Label>
+              <Input
+                id="product-image"
+                value={productForm.imageUrl}
+                onChange={(e) => setProductForm(prev => ({ ...prev, imageUrl: e.target.value }))}
+                placeholder="Enter image URL"
+                data-testid="input-product-image"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-4">
+              <Button
+                onClick={() => setShowProductDialog(false)}
+                variant="outline"
+                className="flex-1"
+                data-testid="button-cancel-product"
+              >
+                <X className="h-4 w-4 mr-2" />
+                Cancel
+              </Button>
+              <Button
+                onClick={handleProductSubmit}
+                disabled={createProductMutation.isPending || updateProductMutation.isPending}
+                className="flex-1"
+                data-testid="button-save-product"
+              >
+                {createProductMutation.isPending || updateProductMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                ) : (
+                  <Save className="h-4 w-4 mr-2" />
+                )}
+                {editingProduct ? "Update" : "Create"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Product Deletion Confirmation Dialog */}
+      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <DialogContent className="max-w-md" data-testid="modal-delete-product">
+          <DialogHeader>
+            <DialogTitle>Delete Product</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete "{deletingProduct?.name}"? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-2 pt-4">
+            <Button
+              onClick={() => setShowDeleteDialog(false)}
+              variant="outline"
+              className="flex-1"
+              data-testid="button-cancel-delete"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={confirmDeleteProduct}
+              disabled={deleteProductMutation.isPending}
+              variant="destructive"
+              className="flex-1"
+              data-testid="button-confirm-delete"
+            >
+              {deleteProductMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <Trash2 className="h-4 w-4 mr-2" />
+              )}
+              Delete
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

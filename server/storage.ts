@@ -56,6 +56,7 @@ export interface IStorage {
   getProduct(id: string): Promise<Product | undefined>;
   updateProduct(id: string, product: Partial<Product>): Promise<Product>;
   deleteProduct(id: string): Promise<void>;
+  checkProductDependencies(id: string): Promise<{ canDelete: boolean; dependencies: string[] }>;
   
   // Campaign operations
   createCampaign(campaign: Omit<Campaign, 'id' | 'createdAt' | 'updatedAt'>): Promise<Campaign>;
@@ -228,6 +229,21 @@ export class DatabaseStorage implements IStorage {
     await db.delete(products).where(eq(products.id, id));
   }
 
+  async checkProductDependencies(id: string): Promise<{ canDelete: boolean; dependencies: string[] }> {
+    // Check if product is used in any campaigns
+    const campaignsUsingProduct = await db
+      .select({ id: campaigns.id, name: campaigns.name })
+      .from(campaigns)
+      .where(eq(campaigns.productId, id));
+
+    const dependencies = campaignsUsingProduct.map(campaign => `Campaign: ${campaign.name}`);
+    
+    return {
+      canDelete: dependencies.length === 0,
+      dependencies
+    };
+  }
+
   // Campaign operations
   async createCampaign(campaign: Omit<Campaign, 'id' | 'createdAt' | 'updatedAt'>): Promise<Campaign> {
     const [newCampaign] = await db.insert(campaigns).values(campaign).returning();
@@ -245,7 +261,7 @@ export class DatabaseStorage implements IStorage {
 
   // IHG-inspired campaign discovery and application methods
   async listCampaigns(filters?: CampaignFilters): Promise<any[]> {
-    let query = db
+    const baseQuery = db
       .select({
         id: campaigns.id,
         name: campaigns.name,
@@ -295,10 +311,10 @@ export class DatabaseStorage implements IStorage {
     }
 
     if (whereConditions.length > 0) {
-      query = query.where(and(...whereConditions));
+      return await baseQuery.where(and(...whereConditions));
     }
 
-    return await query;
+    return await baseQuery;
   }
 
   async applyToCampaign(campaignId: string, userId: string): Promise<CampaignAssignment> {
@@ -400,7 +416,7 @@ export class DatabaseStorage implements IStorage {
           createdAt: campaigns.createdAt,
           product: {
             id: products.id,
-            name: products.name,
+            name: sql<string>`${products.name}`,
             category: products.category,
             targetSkinTypes: products.targetSkinTypes,
             targetConcerns: products.targetConcerns,
@@ -504,7 +520,7 @@ export class DatabaseStorage implements IStorage {
 
   // Community operations
   async getCommunityPosts(filters?: { category?: string }, userId?: string): Promise<any[]> {
-    let query = db
+    const baseQuery = db
       .select({
         id: communityPosts.id,
         title: communityPosts.title,
@@ -525,11 +541,9 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(users, eq(communityPosts.userId, users.id))
       .orderBy(sql`${communityPosts.createdAt} DESC`);
 
-    if (filters?.category) {
-      query = query.where(eq(communityPosts.category, filters.category));
-    }
-    
-    const posts = await query;
+    const posts = filters?.category 
+      ? await baseQuery.where(eq(communityPosts.category, filters.category))
+      : await baseQuery;
     
     // If userId is provided, check which posts are liked by the user
     if (userId) {
@@ -642,7 +656,7 @@ export class DatabaseStorage implements IStorage {
         .where(eq(communityPosts.id, postId));
       
       
-      return { liked: true, likesCount: post.likes || 0, postOwnerId: post.userId };
+      return { liked: true, likesCount: post.likes || 0 };
     }
   }
 
@@ -685,7 +699,7 @@ export class DatabaseStorage implements IStorage {
         .where(eq(communityComments.id, commentId));
       
       
-      return { liked: true, likesCount: comment.likes || 0, commentOwnerId: comment.userId };
+      return { liked: true, likesCount: comment.likes || 0 };
     }
   }
 

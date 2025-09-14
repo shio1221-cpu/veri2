@@ -178,6 +178,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put('/api/admin/products/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user?.isAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { id } = req.params;
+      const parsedData = insertProductSchema.partial().parse(req.body);
+      
+      const productData = {
+        ...parsedData,
+        description: req.body.description ?? null,
+        targetSkinTypes: req.body.targetSkinTypes ?? null,
+        targetConcerns: req.body.targetConcerns ?? null,
+        imageUrl: req.body.imageUrl ?? null
+      };
+      
+      const product = await storage.updateProduct(id, productData);
+      res.json(product);
+    } catch (error) {
+      console.error("Error updating product:", error);
+      res.status(400).json({ message: "Failed to update product" });
+    }
+  });
+
+  app.delete('/api/admin/products/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user?.isAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { id } = req.params;
+      
+      // Check if product can be deleted (no dependencies)
+      const dependencies = await storage.checkProductDependencies(id);
+      if (!dependencies.canDelete) {
+        return res.status(400).json({ 
+          message: "Cannot delete product. It is being used in the following campaigns.", 
+          dependencies: dependencies.dependencies 
+        });
+      }
+
+      await storage.deleteProduct(id);
+      res.json({ message: "Product deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting product:", error);
+      res.status(400).json({ message: "Failed to delete product" });
+    }
+  });
+
   app.post('/api/admin/campaigns', isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
@@ -191,7 +243,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         description: req.body.description ?? null,
         status: req.body.status ?? "active",
         brand: parsedData.brand ?? null,
-        surveyFormId: parsedData.surveyFormId ?? null
+        surveyFormId: parsedData.surveyFormId ?? null,
+        internalNotes: req.body.internalNotes ?? null,
+        testingPeriodDays: req.body.testingPeriodDays ?? null,
+        perks: req.body.perks ?? null
       };
       const campaign = await storage.createCampaign(campaignData);
       res.json(campaign);
