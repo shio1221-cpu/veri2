@@ -278,8 +278,8 @@ export default function AdminTabs() {
     },
     onSuccess: () => {
       toast({
-        title: "Success",
-        description: "Product created successfully!",
+        title: t('msg.productCreateSuccess.title', 'Success'),
+        description: t('msg.productCreateSuccess.desc', 'Product created successfully!'),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/products"] });
       setShowProductDialog(false);
@@ -296,15 +296,15 @@ export default function AdminTabs() {
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: "Unauthorized",
-          description: "Admin access required.",
+          title: t('msg.unauthorized.title', 'Unauthorized'),
+          description: t('msg.unauthorized.desc', 'Admin access required.'),
           variant: "destructive",
         });
         return;
       }
       toast({
-        title: "Create Failed",
-        description: "Failed to create product.",
+        title: t('msg.productCreateFailed.title', 'Create Failed'),
+        description: t('msg.productCreateFailed.desc', 'Failed to create product.'),
         variant: "destructive",
       });
     },
@@ -316,8 +316,8 @@ export default function AdminTabs() {
     },
     onSuccess: () => {
       toast({
-        title: "Success",
-        description: "Product updated successfully!",
+        title: t('msg.productUpdateSuccess.title', 'Success'),
+        description: t('msg.productUpdateSuccess.desc', 'Product updated successfully!'),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/products"] });
       setShowProductDialog(false);
@@ -335,15 +335,15 @@ export default function AdminTabs() {
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: "Unauthorized",
-          description: "Admin access required.",
+          title: t('msg.unauthorized.title', 'Unauthorized'),
+          description: t('msg.unauthorized.desc', 'Admin access required.'),
           variant: "destructive",
         });
         return;
       }
       toast({
-        title: "Update Failed",
-        description: "Failed to update product.",
+        title: t('msg.productUpdateFailed.title', 'Update Failed'),
+        description: t('msg.productUpdateFailed.desc', 'Failed to update product.'),
         variant: "destructive",
       });
     },
@@ -355,8 +355,8 @@ export default function AdminTabs() {
     },
     onSuccess: () => {
       toast({
-        title: "Success",
-        description: "Product deleted successfully!",
+        title: t('msg.productDeleteSuccess.title', 'Success'),
+        description: t('msg.productDeleteSuccess.desc', 'Product deleted successfully!'),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/products"] });
       setShowDeleteDialog(false);
@@ -375,16 +375,16 @@ export default function AdminTabs() {
       // Handle dependency errors
       if (error.response?.data?.dependencies) {
         toast({
-          title: "Cannot Delete Product",
-          description: `Product is being used in campaigns: ${error.response.data.dependencies.join(", ")}`,
+          title: t('msg.productCannotDelete.title', 'Cannot Delete Product'),
+          description: t('msg.productCannotDelete.desc', 'Product is being used in campaigns: {campaigns}').replace('{campaigns}', error.response.data.dependencies.join(", ")),
           variant: "destructive",
         });
         return;
       }
       
       toast({
-        title: "Delete Failed",
-        description: "Failed to delete product.",
+        title: t('msg.productDeleteFailed.title', 'Delete Failed'),
+        description: t('msg.productDeleteFailed.desc', 'Failed to delete product.'),
         variant: "destructive",
       });
     },
@@ -413,8 +413,8 @@ export default function AdminTabs() {
     onError: (error: any) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: "Unauthorized",
-          description: "Admin access required.",
+          title: t('msg.unauthorized.title', 'Unauthorized'),
+          description: t('msg.unauthorized.desc', 'Admin access required.'),
           variant: "destructive",
         });
         return;
@@ -443,8 +443,8 @@ export default function AdminTabs() {
     onError: (error: any) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: "Unauthorized",
-          description: "Admin access required.",
+          title: t('msg.unauthorized.title', 'Unauthorized'),
+          description: t('msg.unauthorized.desc', 'Admin access required.'),
           variant: "destructive",
         });
         return;
@@ -473,8 +473,8 @@ export default function AdminTabs() {
     onError: (error: any) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: "Unauthorized",
-          description: "Admin access required.",
+          title: t('msg.unauthorized.title', 'Unauthorized'),
+          description: t('msg.unauthorized.desc', 'Admin access required.'),
           variant: "destructive",
         });
         return;
@@ -483,8 +483,8 @@ export default function AdminTabs() {
       // Handle dependency errors
       if (error.response?.data?.dependencies) {
         toast({
-          title: "Cannot Delete Brand",
-          description: `Brand is being used by products: ${error.response.data.dependencies.map((p: any) => p.name).join(", ")}`,
+          title: t('msg.brandCannotDelete.title', 'Cannot Delete Brand'),
+          description: t('msg.brandCannotDelete.desc', 'Brand is being used by products: {products}').replace('{products}', error.response.data.dependencies.map((p: any) => p.name).join(", ")),
           variant: "destructive",
         });
         return;
@@ -537,8 +537,8 @@ export default function AdminTabs() {
   const handleBrandSubmit = () => {
     if (!brandForm.name.trim()) {
       toast({
-        title: "Validation Error",
-        description: "Please fill in the brand name.",
+        title: t('msg.validation.error', 'Validation Error'),
+        description: t('msg.validation.brandNameRequired', 'Please fill in the brand name.'),
         variant: "destructive",
       });
       return;
@@ -601,8 +601,8 @@ export default function AdminTabs() {
   const handleProductSubmit = () => {
     if (!productForm.name.trim() || !productForm.brandId.trim() || !productForm.category.trim()) {
       toast({
-        title: "Validation Error",
-        description: "Please fill in all required fields (Name, Brand, Category).",
+        title: t('msg.validation.error', 'Validation Error'),
+        description: t('msg.validation.productFieldsRequired', 'Please fill in all required fields (Name, Brand, Category).'),
         variant: "destructive",
       });
       return;
@@ -1040,7 +1040,7 @@ export default function AdminTabs() {
           <div className="p-6 border-b border-border">
             <div className="flex justify-between items-center">
               <h2 className="text-xl font-semibold text-foreground" data-testid="text-brands-title">
-                Brand Management
+                {t('brand.title', 'Brand Management')}
               </h2>
               <Button 
                 onClick={handleCreateBrand}
