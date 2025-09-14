@@ -826,6 +826,45 @@ export const qrCodeGenerationSchema = z.object({
   maxUses: z.number().positive().optional(),
 });
 
+// QR Code consume schema for atomic validation + increment
+export const qrCodeConsumeSchema = z.object({
+  code: z.string().min(1, "QR code is required"),
+  userId: z.string().optional(), // For authenticated consumption
+});
+
+// QR Code error codes for standardized responses
+export const QR_CODE_ERROR_CODES = {
+  SUCCESS: 'SUCCESS',
+  NOT_FOUND: 'NOT_FOUND',
+  EXPIRED: 'EXPIRED',
+  INACTIVE: 'INACTIVE',
+  LIMIT_EXCEEDED: 'LIMIT_EXCEEDED',
+  ALREADY_USED: 'ALREADY_USED',
+  UNAUTHORIZED: 'UNAUTHORIZED',
+} as const;
+
+export type QRCodeErrorCode = typeof QR_CODE_ERROR_CODES[keyof typeof QR_CODE_ERROR_CODES];
+
+// QR Code consume response schema
+export const qrCodeConsumeResponseSchema = z.object({
+  success: z.boolean(),
+  code: z.nativeEnum(QR_CODE_ERROR_CODES),
+  message: z.string().optional(),
+  qrCode: z.object({
+    id: z.string(),
+    type: z.string(),
+    title: z.string().nullable(),
+    description: z.string().nullable(),
+    data: z.record(z.any()).nullable(),
+  }).optional(),
+  usage: z.object({
+    id: z.string(),
+    qrCodeId: z.string(),
+    userId: z.string().nullable(),
+    scannedAt: z.string(),
+  }).optional(),
+});
+
 // Gamification types
 export type UserPoints = typeof userPoints.$inferSelect;
 export type PointTransaction = typeof pointTransactions.$inferSelect;
@@ -844,3 +883,5 @@ export type InsertQRCode = z.infer<typeof insertQRCodeSchema>;
 export type InsertQRCodeUsage = z.infer<typeof insertQRCodeUsageSchema>;
 export type QRCodeGeneration = z.infer<typeof qrCodeGenerationSchema>;
 export type QRCodeValidation = z.infer<typeof qrCodeValidationSchema>;
+export type QRCodeConsume = z.infer<typeof qrCodeConsumeSchema>;
+export type QRCodeConsumeResponse = z.infer<typeof qrCodeConsumeResponseSchema>;

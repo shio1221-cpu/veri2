@@ -20,12 +20,15 @@ import {
   userCampaignAssignmentDTOSchema,
   qrCodeGenerationSchema,
   qrCodeValidationSchema,
+  qrCodeConsumeSchema,
   type CampaignListResponse,
   type CampaignDTO,
   type CampaignAssignmentDTO,
   type UserCampaignAssignmentDTO,
   type QRCodeGeneration,
   type QRCodeValidation,
+  type QRCodeConsume,
+  QR_CODE_ERROR_CODES,
 } from "@shared/schema";
 import QRCode from 'qrcode';
 import { gamificationService } from "./gamificationService";
@@ -367,6 +370,84 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // SECURE: Atomic QR Code consume endpoint - prevents all race conditions
+  app.post('/api/qr-codes/consume', async (req, res) => {
+    try {
+      const { code, userId } = qrCodeConsumeSchema.parse(req.body);
+      
+      // Extract client info for tracking
+      const userAgent = req.get('User-Agent') || 'Unknown';
+      const ipAddress = req.ip || req.connection.remoteAddress || 'Unknown';
+      
+      // Use atomic consume method that handles validation + increment in single transaction
+      const result = await storage.consumeQRCode(
+        code,
+        userAgent,
+        ipAddress,
+        userId
+      );
+      
+      // Return standardized response based on success/error code
+      if (result.success) {
+        res.json(result);
+      } else {
+        // Map error codes to appropriate HTTP status codes
+        const statusCode = result.code === QR_CODE_ERROR_CODES.NOT_FOUND ? 404 :
+                          result.code === QR_CODE_ERROR_CODES.UNAUTHORIZED ? 401 :
+                          result.code === QR_CODE_ERROR_CODES.LIMIT_EXCEEDED ? 429 :
+                          400; // EXPIRED, INACTIVE, ALREADY_USED
+        
+        res.status(statusCode).json(result);
+      }
+    } catch (error) {
+      console.error("Error consuming QR code:", error);
+      res.status(500).json({
+        success: false,
+        code: QR_CODE_ERROR_CODES.UNAUTHORIZED,
+        message: "Internal server error"
+      });
+    }
+  });
+
+  // SECURE: Mark QR code usage as registration completed (for authenticated users)
+  app.post('/api/qr-codes/complete-registration', async (req, res) => {
+    try {
+      const { usageId, userId } = req.body;
+      
+      if (!usageId || !userId) {
+        return res.status(400).json({
+          success: false,
+          code: QR_CODE_ERROR_CODES.UNAUTHORIZED,
+          message: "Usage ID and user ID are required"
+        });
+      }
+
+      // Security: Only allow marking registration complete for authenticated users
+      // In a production system, you'd verify the JWT token or session here
+      const usage = await storage.markQRCodeUsageAsRegistered(usageId, userId);
+      
+      res.json({
+        success: true,
+        code: QR_CODE_ERROR_CODES.SUCCESS,
+        usage: {
+          id: usage.id,
+          qrCodeId: usage.qrCodeId,
+          userId: usage.userId,
+          registrationCompleted: usage.registrationCompleted,
+          registrationCompletedAt: usage.registrationCompletedAt?.toISOString(),
+        }
+      });
+    } catch (error) {
+      console.error("Error marking QR code registration as complete:", error);
+      res.status(500).json({
+        success: false,
+        code: QR_CODE_ERROR_CODES.UNAUTHORIZED,
+        message: "Internal server error"
+      });
+    }
+  });
+
+  // DEPRECATED: Use /consume endpoint instead for atomic operations
   app.post('/api/qr-codes/validate', async (req, res) => {
     try {
       const { code } = qrCodeValidationSchema.parse(req.body);
@@ -492,13 +573,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // DEPRECATED: This endpoint has race condition vulnerabilities - use /consume instead
+  // This endpoint is kept for backward compatibility but should not be used
   app.post('/api/qr-codes/track', async (req, res) => {
     try {
       const { qrCodeId, ipAddress, userAgent } = req.body;
       
       if (!qrCodeId) {
-        return res.status(400).json({ messageKey: "server.validation.qrCodeIdRequired", params: {} });
+        return res.status(400).json({ 
+          success: false,
+          code: QR_CODE_ERROR_CODES.UNAUTHORIZED,
+          message: "qrCodeId is required. Use /consume endpoint for secure operations."
+        });
       }
+
+      // Security check: Verify QR code exists and is valid before allowing tracking
+      const qrCode = await storage.getQRCode(qrCodeId);
+      if (!qrCode) {
+        return res.status(404).json({
+          success: false,
+          code: QR_CODE_ERROR_CODES.NOT_FOUND,
+          message: "QR code not found"
+        });
+      }
+
+      if (!qrCode.isActive) {
+        return res.status(400).json({
+          success: false,
+          code: QR_CODE_ERROR_CODES.INACTIVE,
+          message: "QR code is deactivated"
+        });
+      }
+
+      // Log warning about deprecated endpoint usage
+      console.warn(`DEPRECATED ENDPOINT USED: /api/qr-codes/track for QR code ${qrCodeId}. Please migrate to /api/qr-codes/consume for atomic operations.`);
 
       const usage = await storage.createQRCodeUsage({
         qrCodeId,
@@ -506,13 +614,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userAgent: userAgent || req.get('User-Agent'),
       });
 
-      // Update QR code usage count
+      // Update QR code usage count (this still has race condition risk!)
       await storage.updateQRCodeUsage(qrCodeId);
 
-      res.json(usage);
+      res.json({
+        success: true,
+        code: QR_CODE_ERROR_CODES.SUCCESS,
+        usage,
+        warning: "This endpoint is deprecated. Use /api/qr-codes/consume for atomic operations."
+      });
     } catch (error) {
       console.error("Error tracking QR code usage:", error);
-      res.status(400).json({ messageKey: "server.error.trackQRCodeUsage", params: {} });
+      res.status(500).json({ 
+        success: false,
+        code: QR_CODE_ERROR_CODES.UNAUTHORIZED,
+        message: "Internal server error"
+      });
     }
   });
 

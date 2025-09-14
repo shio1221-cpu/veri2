@@ -31,6 +31,8 @@ import {
   type QRCodeUsage,
   type InsertQRCode,
   type InsertQRCodeUsage,
+  type QRCodeConsumeResponse,
+  QR_CODE_ERROR_CODES,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, sql, desc, gte, lte, like, inArray } from "drizzle-orm";
@@ -117,8 +119,16 @@ export interface IStorage {
   getQRCodeUsage(qrCodeId: string): Promise<QRCodeUsage[]>;
   markQRCodeUsageAsRegistered(usageId: string, userId: string): Promise<QRCodeUsage>;
   
-  // QR Code validation
+  // QR Code validation (deprecated - use consumeQRCode instead)
   validateQRCode(code: string): Promise<{ valid: boolean; qrCode?: QRCode; reason?: string }>;
+  
+  // Atomic QR Code consume (validation + increment + usage tracking in single transaction)
+  consumeQRCode(
+    code: string, 
+    userAgent?: string, 
+    ipAddress?: string, 
+    userId?: string
+  ): Promise<QRCodeConsumeResponse>;
   
   // Reports operations
   getReportsData(type: 'campaigns' | 'crew' | 'reviews' | 'shipping', filters?: any): Promise<any[]>;
@@ -414,14 +424,12 @@ export class DatabaseStorage implements IStorage {
           status: campaigns.status,
           testingPeriodDays: campaigns.testingPeriodDays,
           createdAt: campaigns.createdAt,
-          product: {
-            id: products.id,
-            name: sql<string>`${products.name}`,
-            category: products.category,
-            targetSkinTypes: products.targetSkinTypes,
-            targetConcerns: products.targetConcerns,
-            imageUrl: products.imageUrl,
-          }
+          productId: products.id,
+          productName: products.name,
+          productCategory: products.category,
+          productTargetSkinTypes: products.targetSkinTypes,
+          productTargetConcerns: products.targetConcerns,
+          productImageUrl: products.imageUrl
         }
       })
       .from(campaignAssignments)
@@ -756,7 +764,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAdminCampaigns(filters?: any): Promise<any> {
-    let query = db
+    const baseQuery = db
       .select({
         id: campaigns.id,
         name: campaigns.name,
@@ -807,19 +815,21 @@ export class DatabaseStorage implements IStorage {
       }
     }
 
-    if (whereConditions.length > 0) {
-      query = query.where(and(...whereConditions));
+    // Build final query with all conditions
+    let finalQuery: any = whereConditions.length > 0 
+      ? baseQuery.where(and(...whereConditions))
+      : baseQuery;
+
+    // Apply pagination if specified
+    if (filters?.limit && filters?.offset) {
+      finalQuery = finalQuery.limit(filters.limit).offset(filters.offset);
+    } else if (filters?.limit) {
+      finalQuery = finalQuery.limit(filters.limit);
+    } else if (filters?.offset) {
+      finalQuery = finalQuery.offset(filters.offset);
     }
 
-    // Apply pagination
-    if (filters?.limit) {
-      query = query.limit(filters.limit);
-    }
-    if (filters?.offset) {
-      query = query.offset(filters.offset);
-    }
-
-    const result = await query;
+    const result = await finalQuery;
     
     return {
       campaigns: result,
@@ -938,7 +948,7 @@ export class DatabaseStorage implements IStorage {
     return usage;
   }
 
-  // QR Code validation
+  // QR Code validation (deprecated - use consumeQRCode for atomic operations)
   async validateQRCode(code: string): Promise<{ valid: boolean; qrCode?: QRCode; reason?: string }> {
     const qrCode = await this.getQRCodeByCode(code);
     
@@ -961,6 +971,174 @@ export class DatabaseStorage implements IStorage {
     return { valid: true, qrCode };
   }
 
+  // Atomic QR Code consume - prevents race conditions with row-level locking
+  async consumeQRCode(
+    code: string, 
+    userAgent?: string, 
+    ipAddress?: string, 
+    userId?: string
+  ): Promise<QRCodeConsumeResponse> {
+    try {
+      return await db.transaction(async (tx) => {
+        // 1. Fetch QR code with row-level locking to prevent race conditions
+        const qrCodeResult = await tx
+          .select()
+          .from(qrCodes)
+          .where(eq(qrCodes.code, code))
+          .for('update')
+          .limit(1);
+
+        if (qrCodeResult.length === 0) {
+          return {
+            success: false,
+            code: QR_CODE_ERROR_CODES.NOT_FOUND,
+            message: "QR code not found"
+          };
+        }
+
+        const qrCode = qrCodeResult[0];
+
+        // 2. Validate QR code status
+        if (!qrCode.isActive) {
+          return {
+            success: false,
+            code: QR_CODE_ERROR_CODES.INACTIVE,
+            message: "QR code is deactivated",
+            qrCode: {
+              id: qrCode.id,
+              type: qrCode.type,
+              title: qrCode.title,
+              description: qrCode.description,
+              data: qrCode.data as Record<string, any> | null,
+            }
+          };
+        }
+
+        // 3. Check expiration
+        if (qrCode.expiresAt && new Date() > qrCode.expiresAt) {
+          return {
+            success: false,
+            code: QR_CODE_ERROR_CODES.EXPIRED,
+            message: "QR code has expired",
+            qrCode: {
+              id: qrCode.id,
+              type: qrCode.type,
+              title: qrCode.title,
+              description: qrCode.description,
+              data: qrCode.data as Record<string, any> | null,
+            }
+          };
+        }
+
+        // 4. Check usage limits
+        const currentUses = qrCode.currentUses ?? 0;
+        if (qrCode.maxUses && currentUses >= qrCode.maxUses) {
+          return {
+            success: false,
+            code: QR_CODE_ERROR_CODES.LIMIT_EXCEEDED,
+            message: "QR code usage limit exceeded",
+            qrCode: {
+              id: qrCode.id,
+              type: qrCode.type,
+              title: qrCode.title,
+              description: qrCode.description,
+              data: qrCode.data as Record<string, any> | null,
+            }
+          };
+        }
+
+        // 5. For authenticated users, check if already used (prevent duplicate onboarding)
+        if (userId) {
+          const existingUsage = await tx
+            .select()
+            .from(qrCodeUsage)
+            .where(
+              and(
+                eq(qrCodeUsage.qrCodeId, qrCode.id),
+                eq(qrCodeUsage.userId, userId),
+                eq(qrCodeUsage.registrationCompleted, true)
+              )
+            )
+            .limit(1);
+
+          if (existingUsage.length > 0) {
+            return {
+              success: false,
+              code: QR_CODE_ERROR_CODES.ALREADY_USED,
+              message: "QR code already used by this user",
+              qrCode: {
+                id: qrCode.id,
+                type: qrCode.type,
+                title: qrCode.title,
+                description: qrCode.description,
+                data: qrCode.data as Record<string, any> | null,
+              }
+            };
+          }
+        }
+
+        // 6. Atomically increment usage count
+        const updatedQRCodeResult = await tx
+          .update(qrCodes)
+          .set({
+            currentUses: sql`${qrCodes.currentUses} + 1`,
+            updatedAt: new Date(),
+          })
+          .where(eq(qrCodes.id, qrCode.id))
+          .returning();
+
+        if (updatedQRCodeResult.length === 0) {
+          throw new Error("Failed to update QR code usage");
+        }
+
+        // 7. Create usage tracking record
+        const usageResult = await tx
+          .insert(qrCodeUsage)
+          .values({
+            qrCodeId: qrCode.id,
+            userId: userId || null,
+            ipAddress: ipAddress || null,
+            userAgent: userAgent || null,
+            registrationCompleted: false, // Will be updated later when registration completes
+          })
+          .returning();
+
+        if (usageResult.length === 0) {
+          throw new Error("Failed to create usage record");
+        }
+
+        const usage = usageResult[0];
+
+        // 8. Return success response
+        return {
+          success: true,
+          code: QR_CODE_ERROR_CODES.SUCCESS,
+          message: "QR code consumed successfully",
+          qrCode: {
+            id: qrCode.id,
+            type: qrCode.type,
+            title: qrCode.title,
+            description: qrCode.description,
+            data: qrCode.data as Record<string, any> | null,
+          },
+          usage: {
+            id: usage.id,
+            qrCodeId: usage.qrCodeId,
+            userId: usage.userId,
+            scannedAt: usage.scannedAt?.toISOString() || new Date().toISOString(),
+          }
+        };
+      });
+    } catch (error) {
+      console.error("Error consuming QR code:", error);
+      return {
+        success: false,
+        code: QR_CODE_ERROR_CODES.UNAUTHORIZED,
+        message: "Internal server error during QR code consumption"
+      };
+    }
+  }
+
   // Reports operations
   async getReportsData(type: 'campaigns' | 'crew' | 'reviews' | 'shipping', filters?: any): Promise<any[]> {
     switch (type) {
@@ -978,7 +1156,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getCampaignReportsData(filters?: { dateFrom?: string; dateTo?: string; campaignId?: string; status?: string }): Promise<any[]> {
-    let query = db
+    const baseQuery = db
       .select({
         campaignId: campaigns.id,
         campaignName: campaigns.name,
@@ -1019,15 +1197,15 @@ export class DatabaseStorage implements IStorage {
       whereConditions.push(eq(campaigns.status, filters.status));
     }
     
-    if (whereConditions.length > 0) {
-      query = query.where(and(...whereConditions));
-    }
+    const query = whereConditions.length > 0 
+      ? baseQuery.where(and(...whereConditions))
+      : baseQuery;
 
     return await query;
   }
 
   async getCrewReportsData(filters?: { dateFrom?: string; dateTo?: string; country?: string; skinType?: string }): Promise<any[]> {
-    let query = db
+    const baseQuery = db
       .select({
         userId: users.id,
         firstName: users.firstName,
@@ -1066,13 +1244,13 @@ export class DatabaseStorage implements IStorage {
       whereConditions.push(eq(users.skinType, filters.skinType));
     }
     
-    query = query.where(and(...whereConditions));
+    const query = baseQuery.where(and(...whereConditions));
 
     return await query;
   }
 
   async getReviewsReportsData(filters?: { dateFrom?: string; dateTo?: string; campaignId?: string; productId?: string }): Promise<any[]> {
-    let query = db
+    const baseQuery = db
       .select({
         reviewId: reviews.id,
         userId: users.id,
@@ -1112,15 +1290,15 @@ export class DatabaseStorage implements IStorage {
       whereConditions.push(eq(products.id, filters.productId));
     }
     
-    if (whereConditions.length > 0) {
-      query = query.where(and(...whereConditions));
-    }
+    const query = whereConditions.length > 0 
+      ? baseQuery.where(and(...whereConditions))
+      : baseQuery;
 
     return await query;
   }
 
   async getShippingReportsData(filters?: { dateFrom?: string; dateTo?: string; status?: string; country?: string }): Promise<any[]> {
-    let query = db
+    const baseQuery = db
       .select({
         assignmentId: campaignAssignments.id,
         userId: users.id,
@@ -1161,9 +1339,9 @@ export class DatabaseStorage implements IStorage {
       whereConditions.push(eq(users.country, filters.country));
     }
     
-    if (whereConditions.length > 0) {
-      query = query.where(and(...whereConditions));
-    }
+    const query = whereConditions.length > 0 
+      ? baseQuery.where(and(...whereConditions))
+      : baseQuery;
 
     return await query;
   }

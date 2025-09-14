@@ -24,23 +24,36 @@ import {
 import logoImage from "@assets/11_1757763754936.png";
 import heroImage from "@assets/Artboard 1@2x_1757763465590.png";
 
-interface QRCodeData {
-  id: string;
-  code: string;
-  type: string;
-  title?: string;
-  description?: string;
-  data?: any;
-  isActive: boolean;
-  expiresAt?: string;
-  maxUses?: number;
-  currentUses: number;
-}
+// Standard error codes from server
+const QR_CODE_ERROR_CODES = {
+  SUCCESS: 'SUCCESS',
+  NOT_FOUND: 'NOT_FOUND',
+  EXPIRED: 'EXPIRED',
+  INACTIVE: 'INACTIVE',
+  LIMIT_EXCEEDED: 'LIMIT_EXCEEDED',
+  ALREADY_USED: 'ALREADY_USED',
+  UNAUTHORIZED: 'UNAUTHORIZED',
+} as const;
 
-interface QRCodeValidation {
-  valid: boolean;
-  qrCode?: QRCodeData;
-  reason?: string;
+type QRCodeErrorCode = typeof QR_CODE_ERROR_CODES[keyof typeof QR_CODE_ERROR_CODES];
+
+interface QRCodeConsumeResponse {
+  success: boolean;
+  code: QRCodeErrorCode;
+  message?: string;
+  qrCode?: {
+    id: string;
+    type: string;
+    title?: string;
+    description?: string;
+    data?: any;
+  };
+  usage?: {
+    id: string;
+    qrCodeId: string;
+    userId?: string;
+    scannedAt: string;
+  };
 }
 
 export default function QRCodeOnboarding() {
@@ -50,53 +63,58 @@ export default function QRCodeOnboarding() {
   const { toast } = useToast();
   const { t } = useTranslation();
   const [currentStep, setCurrentStep] = useState(1);
-  const [hasTrackedUsage, setHasTrackedUsage] = useState(false);
-  const [validationError, setValidationError] = useState<string | null>(null);
-  const [isValidated, setIsValidated] = useState(false);
+  const [consumeError, setConsumeError] = useState<string | null>(null);
+  const [qrCodeData, setQrCodeData] = useState<QRCodeConsumeResponse | null>(null);
+  const [isConsumed, setIsConsumed] = useState(false);
 
   const code = params.code as string;
 
-  // Validate QR code before allowing onboarding
-  const { data: validationData, error: validationQueryError, isLoading: validationLoading } = useQuery({
-    queryKey: ['/api/qr-codes/validate', code],
+  // SECURE: Atomic QR code consume - validation + tracking in single transaction
+  const { data: consumeData, error: consumeQueryError, isLoading: consumeLoading } = useQuery({
+    queryKey: ['/api/qr-codes/consume', code, user?.id],
     queryFn: async () => {
       if (!code) throw new Error("No QR code provided");
-      const response = await fetch('/api/qr-codes/validate', {
+      const response = await fetch('/api/qr-codes/consume', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ 
+          code,
+          userId: user?.id // Include authenticated user ID if available
+        }),
       });
-      if (!response.ok) {
-        throw new Error("QR code validation failed");
+      
+      const result = await response.json() as QRCodeConsumeResponse;
+      
+      // Handle non-200 responses with standardized error codes
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'QR code consumption failed');
       }
-      return response.json() as Promise<QRCodeValidation>;
+      
+      return result;
     },
     enabled: !!code,
+    retry: false, // Don't retry to avoid double consumption
   });
 
-  // Extract QR code data from validation response
-  const qrCodeData = validationData?.qrCode;
-  const qrCodeError = validationQueryError;
-  const qrCodeLoading = validationLoading;
-
-  // Increment QR code usage count after successful onboarding
-  const incrementUsageMutation = useMutation({
-    mutationFn: async (qrCodeId: string) => {
-      return await apiRequest("POST", "/api/qr-codes/track", {
-        qrCodeId,
-        ipAddress: null, // Will be auto-detected by server
-        userAgent: navigator.userAgent,
+  // SECURE: Mark QR code usage as registration completed
+  const markRegistrationCompleteMutation = useMutation({
+    mutationFn: async (usageId: string) => {
+      if (!user?.id || !usageId) {
+        throw new Error('User ID and usage ID required for registration completion');
+      }
+      return await apiRequest("POST", "/api/qr-codes/complete-registration", {
+        usageId,
+        userId: user.id,
       });
     },
     onSuccess: () => {
-      console.log("QR code usage incremented successfully");
-      setHasTrackedUsage(true);
+      console.log("QR code registration marked as complete");
     },
     onError: (error) => {
-      console.error("Failed to increment QR code usage:", error);
-      // Don't block the user flow for tracking failures
+      console.error("Failed to mark registration complete:", error);
+      // Don't block user flow for tracking update failures
     },
   });
 
@@ -133,27 +151,33 @@ export default function QRCodeOnboarding() {
     },
   });
 
-  // Check validation result on component mount
+  // Handle secure consume result with standardized error codes
   useEffect(() => {
-    if (validationData) {
-      if (validationData.valid) {
-        setIsValidated(true);
-        setValidationError(null);
+    if (consumeData) {
+      if (consumeData.success && consumeData.code === QR_CODE_ERROR_CODES.SUCCESS) {
+        setIsConsumed(true);
+        setQrCodeData(consumeData);
+        setConsumeError(null);
+      }
+    } else if (consumeQueryError) {
+      setIsConsumed(false);
+      // Parse error to get standardized error code if available
+      const errorMessage = consumeQueryError.message;
+      if (errorMessage.includes('expired')) {
+        setConsumeError(t('qr.validation.expired', undefined, 'This QR code has expired and can no longer be used.'));
+      } else if (errorMessage.includes('limit exceeded')) {
+        setConsumeError(t('qr.validation.limitExceeded', undefined, 'This QR code has reached its usage limit and can no longer be used.'));
+      } else if (errorMessage.includes('deactivated') || errorMessage.includes('inactive')) {
+        setConsumeError(t('qr.validation.deactivated', undefined, 'This QR code has been deactivated.'));
+      } else if (errorMessage.includes('already used')) {
+        setConsumeError(t('qr.validation.alreadyUsed', undefined, 'You have already used this QR code to join VeriCrew.'));
+      } else if (errorMessage.includes('not found')) {
+        setConsumeError(t('qr.validation.notFound', undefined, 'This QR code was not found. Please check the code and try again.'));
       } else {
-        setIsValidated(false);
-        // Set appropriate error message based on reason
-        if (validationData.reason === "QR code has expired") {
-          setValidationError(t('qr.validation.expired', undefined, 'This QR code has expired and can no longer be used.'));
-        } else if (validationData.reason === "QR code usage limit exceeded") {
-          setValidationError(t('qr.validation.limitExceeded', undefined, 'This QR code has reached its usage limit and can no longer be used.'));
-        } else if (validationData.reason === "QR code is deactivated") {
-          setValidationError(t('qr.validation.deactivated', undefined, 'This QR code has been deactivated.'));
-        } else {
-          setValidationError(t('qr.validation.invalid', undefined, 'This QR code is invalid or has an issue.'));
-        }
+        setConsumeError(t('qr.validation.genericError', undefined, 'Unable to process this QR code. Please try again or contact support.'));
       }
     }
-  }, [validationData, t]);
+  }, [consumeData, consumeQueryError, t]);
 
   // Set page title and meta tags
   useEffect(() => {
@@ -189,9 +213,9 @@ export default function QRCodeOnboarding() {
   };
 
   const handleGoToDashboard = () => {
-    // Increment usage count on successful onboarding completion
-    if (qrCodeData?.id && !hasTrackedUsage) {
-      incrementUsageMutation.mutate(qrCodeData.id);
+    // Mark registration as complete if we have usage data
+    if (qrCodeData?.usage?.id && user?.id) {
+      markRegistrationCompleteMutation.mutate(qrCodeData.usage.id);
     }
     
     // Clear the QR code from session storage
@@ -200,7 +224,7 @@ export default function QRCodeOnboarding() {
   };
 
   // Show loading state
-  if (qrCodeLoading || authLoading || validationLoading) {
+  if (consumeLoading || authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 via-background to-accent/10">
         <div className="text-center">
@@ -211,18 +235,18 @@ export default function QRCodeOnboarding() {
     );
   }
 
-  // Show validation error state
-  if (validationError || !isValidated) {
+  // Show consume error state
+  if (consumeError || !isConsumed) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 via-background to-accent/10">
         <Card className="w-full max-w-md">
           <CardContent className="p-8 text-center">
             <AlertCircle className="h-16 w-16 text-destructive mx-auto mb-4" />
-            <h2 className="text-xl font-semibold mb-2" data-testid="text-validation-error-title">
-              {t('qr.validation.title', undefined, 'QR Code Validation Failed')}
+            <h2 className="text-xl font-semibold mb-2" data-testid="text-consume-error-title">
+              {t('qr.consume.errorTitle', undefined, 'QR Code Processing Failed')}
             </h2>
-            <p className="text-muted-foreground mb-6" data-testid="text-validation-error-description">
-              {validationError || t('qr.validation.genericError', undefined, 'Unable to validate this QR code. Please try again or contact support.')}
+            <p className="text-muted-foreground mb-6" data-testid="text-consume-error-description">
+              {consumeError || t('qr.consume.genericError', undefined, 'Unable to process this QR code. Please try again or contact support.')}
             </p>
             <Button onClick={() => setLocation('/')} data-testid="button-go-home">
               {t('qr.validation.goHome', undefined, 'Go to Home')}
@@ -233,8 +257,8 @@ export default function QRCodeOnboarding() {
     );
   }
 
-  // Show error state
-  if (qrCodeError || !qrCodeData) {
+  // Show fallback error state (should rarely be reached with new structure)
+  if (!qrCodeData?.qrCode) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 via-background to-accent/10">
         <Card className="w-full max-w-md">
@@ -269,9 +293,9 @@ export default function QRCodeOnboarding() {
                 {t('qr.badge', undefined, 'QR Code Entry')}
               </Badge>
             </div>
-            {qrCodeData.title && (
+            {qrCodeData?.qrCode?.title && (
               <div className="text-sm text-muted-foreground" data-testid="text-qr-title">
-                {qrCodeData.title}
+                {qrCodeData.qrCode.title}
               </div>
             )}
           </div>
@@ -304,11 +328,11 @@ export default function QRCodeOnboarding() {
                 {t('qr.welcome.subtitle', undefined, 'Join our community of beauty enthusiasts and help validate the next generation of K-beauty products')}
               </p>
 
-              {qrCodeData.description && (
+              {qrCodeData?.qrCode?.description && (
                 <Alert className="mb-8">
                   <Gift className="h-4 w-4" />
                   <AlertDescription data-testid="text-qr-description">
-                    {qrCodeData.description}
+                    {qrCodeData.qrCode.description}
                   </AlertDescription>
                 </Alert>
               )}
