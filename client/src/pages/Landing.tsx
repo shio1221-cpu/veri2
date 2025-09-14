@@ -185,20 +185,20 @@ export default function Landing() {
                 <span className="text-sm text-muted-foreground">{t('global.beautyProductPlatform')}</span>
               </div>
             </div>
-            <div className="flex items-center space-x-2 md:space-x-4">
+            <div className="flex items-center space-x-1 sm:space-x-2 md:space-x-4">
               <LanguageToggle />
               <Button
                 variant="ghost"
                 onClick={() => setLocation('/about')}
                 data-testid="button-about"
-                className="flex items-center text-sm font-medium hover:bg-muted/50 px-3 py-2"
+                className="flex items-center text-sm font-medium hover:bg-muted/50 px-2 sm:px-3 py-2"
               >
                 {t('nav.about', 'About')}
               </Button>
               <Button
                 variant="ghost"
                 onClick={handleViewAllCampaigns}
-                className="hidden sm:inline-flex"
+                className="hidden md:inline-flex text-sm font-medium hover:bg-muted/50 px-2 sm:px-3 py-2"
                 data-testid="button-view-campaigns"
               >
                 {t('nav.discover', 'View Campaigns')}
@@ -206,7 +206,7 @@ export default function Landing() {
               {isAuthenticated ? (
                 <Button
                   onClick={() => setLocation('/crew')}
-                  className="bg-primary text-primary-foreground hover:opacity-90"
+                  className="bg-primary text-primary-foreground hover:opacity-90 text-sm font-medium px-3 py-2 flex-shrink-0"
                   data-testid="button-dashboard"
                 >
                   {t('nav.dashboard', 'Dashboard')}
@@ -214,7 +214,7 @@ export default function Landing() {
               ) : (
                 <Button 
                   onClick={handleLogin}
-                  className="bg-primary text-primary-foreground hover:opacity-90"
+                  className="bg-primary text-primary-foreground hover:opacity-90 text-sm font-medium px-3 py-2 flex-shrink-0"
                   data-testid="button-login"
                 >
                   {t('nav.login', 'Sign In')}
