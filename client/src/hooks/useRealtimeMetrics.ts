@@ -36,12 +36,16 @@ interface UseRealtimeMetricsReturn {
   totalEvents: number;
 }
 
-// Configuration for WebSocket connection
+// Configuration for WebSocket connection with exponential backoff
 const WS_CONFIG = {
-  reconnectInterval: 5000, // 5 seconds
-  maxReconnectAttempts: 10,
+  initialReconnectInterval: 1000, // Start with 1 second
+  maxReconnectInterval: 30000, // Cap at 30 seconds
+  reconnectBackoffMultiplier: 1.5, // Increase by 50% each time
+  maxReconnectAttempts: 15, // Increased attempts
   pingInterval: 30000, // 30 seconds
   connectionTimeout: 10000, // 10 seconds
+  pongTimeout: 5000, // 5 seconds to wait for pong response
+  networkRetryDelay: 2000, // Wait 2 seconds after network comes back online
 } as const;
 
 export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
@@ -71,8 +75,12 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const pingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const connectionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const pongTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const reconnectAttemptRef = useRef(0);
   const accessTokenRef = useRef<string | null>(null);
+  const currentReconnectIntervalRef = useRef<number>(WS_CONFIG.initialReconnectInterval);
+  const lastPongRef = useRef<number>(Date.now());
+  const networkStateRef = useRef<boolean>(navigator.onLine);
 
   // Get auth token for WebSocket authentication - enabled for authenticated admins
   const { data: tokenData, error: tokenError, refetch: refetchToken } = useQuery<{token: string; expiresAt: number}>({
@@ -117,6 +125,28 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
       clearTimeout(connectionTimeoutRef.current);
       connectionTimeoutRef.current = null;
     }
+    if (pongTimeoutRef.current) {
+      clearTimeout(pongTimeoutRef.current);
+      pongTimeoutRef.current = null;
+    }
+  }, []);
+
+  // Calculate exponential backoff interval
+  const getReconnectInterval = useCallback(() => {
+    const interval = Math.min(
+      WS_CONFIG.initialReconnectInterval * Math.pow(WS_CONFIG.reconnectBackoffMultiplier, reconnectAttemptRef.current),
+      WS_CONFIG.maxReconnectInterval
+    );
+    // Add jitter to prevent thundering herd
+    const jitter = interval * 0.1 * Math.random();
+    return Math.floor(interval + jitter);
+  }, []);
+
+  // Reset reconnection state on successful connection
+  const resetReconnectionState = useCallback(() => {
+    reconnectAttemptRef.current = 0;
+    currentReconnectIntervalRef.current = WS_CONFIG.initialReconnectInterval;
+    console.log('🔄 Reconnection state reset - successful connection');
   }, []);
 
   // Send WebSocket message
@@ -133,17 +163,45 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
     return false;
   }, []);
 
-  // Setup ping interval
+  // Enhanced ping mechanism with pong timeout tracking
   const setupPingInterval = useCallback(() => {
     if (pingIntervalRef.current) {
       clearInterval(pingIntervalRef.current);
     }
     
+    lastPongRef.current = Date.now();
+    
     pingIntervalRef.current = setInterval(() => {
-      if (!sendMessage({ type: 'PING' })) {
-        // Failed to send ping, connection might be dead
-        console.warn('Failed to send ping, connection might be dead');
+      const now = Date.now();
+      const timeSinceLastPong = now - lastPongRef.current;
+      
+      // Check if we missed too many pongs
+      if (timeSinceLastPong > WS_CONFIG.pingInterval * 2) {
+        console.warn('⚠️ No pong received for too long, connection may be dead');
+        if (wsRef.current) {
+          wsRef.current.close(4001, 'Ping timeout');
+        }
+        return;
       }
+      
+      if (!sendMessage({ type: 'PING' })) {
+        console.warn('⚠️ Failed to send ping, connection might be dead');
+        return;
+      }
+      
+      console.log('🏓 Ping sent, waiting for pong...');
+      
+      // Set timeout for pong response
+      if (pongTimeoutRef.current) {
+        clearTimeout(pongTimeoutRef.current);
+      }
+      
+      pongTimeoutRef.current = setTimeout(() => {
+        console.warn('⏱️ Pong timeout - no response to ping within 5 seconds');
+        if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+          wsRef.current.close(4002, 'Pong timeout');
+        }
+      }, WS_CONFIG.pongTimeout);
     }, WS_CONFIG.pingInterval);
   }, [sendMessage]);
 
@@ -181,7 +239,8 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
             });
           }
           
-          reconnectAttemptRef.current = 0;
+          // Reset reconnection state on successful connection
+          resetReconnectionState();
           setupPingInterval();
           break;
 
@@ -214,6 +273,14 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
 
         case 'PONG':
           // Keep connection alive
+          lastPongRef.current = Date.now();
+          console.log('🏓 Pong received - connection alive');
+          
+          // Clear pong timeout
+          if (pongTimeoutRef.current) {
+            clearTimeout(pongTimeoutRef.current);
+            pongTimeoutRef.current = null;
+          }
           break;
 
         case 'REALTIME_EVENT':
@@ -362,28 +429,38 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
         if (!isManualDisconnect) {
           setConnectionStatus('disconnected');
           
+          // Check network connectivity before attempting reconnect
+          if (!networkStateRef.current) {
+            console.log('📵 Network is offline, waiting for network to come back online');
+            setError('Network is offline');
+            return;
+          }
+          
           // Attempt to reconnect if not manually disconnected and under retry limit
           if (reconnectAttemptRef.current < WS_CONFIG.maxReconnectAttempts) {
             reconnectAttemptRef.current++;
-            console.log(`Attempting reconnect ${reconnectAttemptRef.current}/${WS_CONFIG.maxReconnectAttempts}...`);
+            const reconnectInterval = getReconnectInterval();
+            currentReconnectIntervalRef.current = reconnectInterval;
+            
+            console.log(`🔄 Attempting reconnect ${reconnectAttemptRef.current}/${WS_CONFIG.maxReconnectAttempts} in ${reconnectInterval}ms (exponential backoff)`);
             
             reconnectTimeoutRef.current = setTimeout(() => {
               connect();
-            }, WS_CONFIG.reconnectInterval);
+            }, reconnectInterval);
             
-            // Show reconnecting toast
+            // Show reconnecting toast with countdown
             toast({
               title: t('websocket.reconnecting.title', {}, 'Reconnecting...'),
-              description: t('websocket.reconnecting.desc', {}, `Attempt ${reconnectAttemptRef.current}/${WS_CONFIG.maxReconnectAttempts}`),
+              description: t('websocket.reconnecting.desc', {}, `Attempt ${reconnectAttemptRef.current}/${WS_CONFIG.maxReconnectAttempts} in ${Math.ceil(reconnectInterval/1000)}s`),
             });
           } else {
-            console.error('Max reconnect attempts reached');
+            console.error('❌ Max reconnect attempts reached');
             setConnectionStatus('error');
             setError('Connection lost - max retry attempts reached');
             
             toast({
               title: t('websocket.maxReconnectReached.title', {}, 'Connection Lost'),
-              description: t('websocket.maxReconnectReached.desc', {}, 'Unable to restore real-time updates'),
+              description: t('websocket.maxReconnectReached.desc', {}, 'Unable to restore real-time updates. Please refresh the page.'),
               variant: 'destructive',
             });
           }
@@ -424,19 +501,30 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
 
   // Manual reconnect function
   const reconnect = useCallback(() => {
-    console.log('Manual reconnect requested');
+    console.log('🔄 Manual reconnect requested');
     setIsManualDisconnect(false);
-    reconnectAttemptRef.current = 0;
+    
+    // Reset reconnection state for fresh start
+    resetReconnectionState();
+    clearTimeouts();
     
     if (wsRef.current) {
-      wsRef.current.close();
+      wsRef.current.close(1000, 'Manual reconnect');
     }
+    
+    // Clear any existing error states
+    setError(null);
+    setConnectionStatus('connecting');
     
     // Refetch token and connect
     refetchToken().then(() => {
       setTimeout(connect, 100); // Small delay to ensure token is available
+    }).catch((error) => {
+      console.error('💥 Failed to refetch token for manual reconnect:', error);
+      setError('Failed to authenticate for reconnection');
+      setConnectionStatus('error');
     });
-  }, [connect, refetchToken]);
+  }, [connect, refetchToken, resetReconnectionState, clearTimeouts]);
 
   // Start connection when user is authenticated admin - Korean requirement
   useEffect(() => {
@@ -484,6 +572,48 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
     }
   }, [tokenError, toast, t]);
 
+  // Network connectivity monitoring
+  useEffect(() => {
+    const handleOnline = () => {
+      console.log('🌐 Network is back online');
+      networkStateRef.current = true;
+      
+      if (connectionStatus === 'disconnected' && !isManualDisconnect) {
+        console.log('🔄 Network restored, attempting to reconnect...');
+        // Wait a bit for network to stabilize
+        setTimeout(() => {
+          if (networkStateRef.current && !isManualDisconnect) {
+            connect();
+          }
+        }, WS_CONFIG.networkRetryDelay);
+      }
+    };
+    
+    const handleOffline = () => {
+      console.log('📵 Network went offline');
+      networkStateRef.current = false;
+      setError('Network is offline');
+      
+      // Cancel any pending reconnection attempts
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
+      }
+    };
+    
+    // Set initial network state
+    networkStateRef.current = navigator.onLine;
+    
+    // Add event listeners
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [connectionStatus, isManualDisconnect, connect]);
+
   // Auto-connect on mount when token is available
   useEffect(() => {
     setIsManualDisconnect(false);
@@ -501,10 +631,22 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
     
     return () => {
       // Cleanup on unmount
+      console.log('🧿 Cleaning up WebSocket on component unmount');
       setIsManualDisconnect(true);
       clearTimeouts();
+      
       if (wsRef.current) {
-        wsRef.current.close();
+        // Send unsubscribe before closing
+        try {
+          if (wsRef.current.readyState === WebSocket.OPEN) {
+            wsRef.current.send(JSON.stringify({ type: 'UNSUBSCRIBE_METRICS' }));
+          }
+        } catch (error) {
+          console.warn('Failed to send unsubscribe message during cleanup:', error);
+        }
+        
+        wsRef.current.close(1000, 'Component unmount');
+        wsRef.current = null;
       }
     };
   }, [clearTimeouts, tokenData, tokenError]);

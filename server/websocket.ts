@@ -45,6 +45,11 @@ export class MetricsWebSocketServer {
   // Real-time event storage and management
   private recentEvents: RealtimeMetricEvent[] = [];
   private readonly MAX_RECENT_EVENTS = 50; // Keep last 50 events
+  
+  // Server health monitoring
+  private serverStartTime: number = Date.now();
+  private totalConnectionsCreated: number = 0;
+  private totalConnectionErrors: number = 0;
 
   constructor(server: any) {
     this.wss = new WebSocketServer({ 
@@ -72,6 +77,12 @@ export class MetricsWebSocketServer {
    */
   private handleConnection(ws: WebSocket, req: IncomingMessage) {
     const connectionId = this.generateConnectionId();
+    const clientIP = req.socket.remoteAddress;
+    const userAgent = req.headers['user-agent'];
+    
+    console.log(`🔌 WebSocket connection attempt: ${connectionId} from ${clientIP}`);
+    console.log(`🔍 Connection details: User-Agent=${userAgent}`);
+    
     const connection: WebSocketConnection = {
       id: connectionId,
       ws,
@@ -83,11 +94,12 @@ export class MetricsWebSocketServer {
 
     this.connections.set(connectionId, connection);
 
-    console.log(`WebSocket connection established: ${connectionId}`);
+    console.log(`✅ WebSocket connection established: ${connectionId}`);
 
     // Set connection timeout
     const connectionTimer = setTimeout(() => {
       if (!connection.isAuthenticated) {
+        console.warn(`⏰ Connection timeout for ${connectionId} - authentication not completed within ${this.CONNECTION_TIMEOUT}ms`);
         this.sendErrorMessage(connection, 'Connection timeout - authentication required', WSErrorCode.CONNECTION_TIMEOUT);
         this.closeConnection(connectionId);
       }
@@ -95,67 +107,126 @@ export class MetricsWebSocketServer {
 
     ws.on('message', async (data: Buffer) => {
       try {
+        console.log(`📨 Message received from ${connectionId}: ${data.length} bytes`);
         await this.handleMessage(connection, data);
         clearTimeout(connectionTimer);
       } catch (error) {
-        console.error(`Error handling message from ${connectionId}:`, error);
+        console.error(`💥 Error handling message from ${connectionId}:`, {
+          error: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined,
+          messageSize: data.length,
+          connectionState: connection.state
+        });
         this.sendErrorMessage(connection, 'Invalid message format', WSErrorCode.INVALID_MESSAGE);
       }
     });
 
-    ws.on('close', () => {
-      console.log(`WebSocket connection closed: ${connectionId}`);
-      this.connections.delete(connectionId);
-      clearTimeout(connectionTimer);
+    ws.on('close', (code: number, reason: Buffer) => {
+      const reasonString = reason.toString();
+      console.log(`🔌 WebSocket connection closed: ${connectionId}`);
+      console.log(`📊 Close details: code=${code}, reason="${reasonString}", wasAuthenticated=${connection.isAuthenticated}`);
+      
+      // Log close code meanings for debugging
+      const closeCodeMeaning = this.getCloseCodeMeaning(code);
+      console.log(`🔍 Close code meaning: ${closeCodeMeaning}`);
+      
+      try {
+        this.connections.delete(connectionId);
+        clearTimeout(connectionTimer);
+      } catch (error) {
+        console.error(`💥 Error during connection cleanup for ${connectionId}:`, error);
+      }
     });
 
     ws.on('error', (error) => {
-      console.error(`WebSocket error for ${connectionId}:`, error);
-      this.connections.delete(connectionId);
-      clearTimeout(connectionTimer);
+      console.error(`💥 WebSocket error for ${connectionId}:`, {
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        connectionState: connection.state,
+        isAuthenticated: connection.isAuthenticated
+      });
+      
+      try {
+        this.connections.delete(connectionId);
+        clearTimeout(connectionTimer);
+      } catch (cleanupError) {
+        console.error(`💥 Error during error cleanup for ${connectionId}:`, cleanupError);
+      }
     });
 
     // Update connection state
     connection.state = ConnectionState.CONNECTED;
 
     // Send initial connection message
-    this.sendMessage(connection, {
-      type: 'SUBSCRIPTION_CONFIRMED',
-      message: 'Connected - please authenticate to subscribe to metrics updates'
-    });
+    try {
+      this.sendMessage(connection, {
+        type: 'SUBSCRIPTION_CONFIRMED',
+        message: 'Connected - please authenticate to subscribe to metrics updates'
+      });
+      console.log(`📤 Initial message sent to ${connectionId}`);
+    } catch (error) {
+      console.error(`💥 Error sending initial message to ${connectionId}:`, error);
+    }
   }
 
   /**
    * Handle incoming messages from clients
    */
   private async handleMessage(connection: WebSocketConnection, data: Buffer) {
-    const messageText = data.toString();
-    const message = JSON.parse(messageText) as ClientMessage;
+    try {
+      const messageText = data.toString();
+      console.log(`📝 Processing message from ${connection.id}: ${messageText.substring(0, 100)}${messageText.length > 100 ? '...' : ''}`);
+      
+      let message: any;
+      try {
+        message = JSON.parse(messageText) as ClientMessage;
+      } catch (parseError) {
+        console.error(`💥 JSON parse error for ${connection.id}:`, {
+          error: parseError instanceof Error ? parseError.message : String(parseError),
+          messageText: messageText.substring(0, 200)
+        });
+        this.sendErrorMessage(connection, 'Invalid JSON format', WSErrorCode.INVALID_MESSAGE);
+        return;
+      }
 
-    // Validate message format
-    const validationResult = clientMessageSchema.safeParse(message);
-    if (!validationResult.success) {
-      this.sendErrorMessage(connection, 'Invalid message format', WSErrorCode.INVALID_MESSAGE);
-      return;
-    }
+      // Validate message format
+      const validationResult = clientMessageSchema.safeParse(message);
+      if (!validationResult.success) {
+        console.error(`💥 Message validation failed for ${connection.id}:`, {
+          errors: validationResult.error.issues,
+          receivedMessage: message
+        });
+        this.sendErrorMessage(connection, 'Invalid message format', WSErrorCode.INVALID_MESSAGE);
+        return;
+      }
 
-    const validMessage = validationResult.data;
+      const validMessage = validationResult.data;
+      console.log(`✅ Valid message received from ${connection.id}: type=${validMessage.type}`);
 
-    switch (validMessage.type) {
-      case 'SUBSCRIBE_METRICS':
-        await this.handleSubscribeMetrics(connection, validMessage.token);
-        break;
+      switch (validMessage.type) {
+        case 'SUBSCRIBE_METRICS':
+          await this.handleSubscribeMetrics(connection, validMessage.token);
+          break;
 
-      case 'UNSUBSCRIBE_METRICS':
-        await this.handleUnsubscribeMetrics(connection);
-        break;
+        case 'UNSUBSCRIBE_METRICS':
+          await this.handleUnsubscribeMetrics(connection);
+          break;
 
-      case 'PING':
-        this.handlePing(connection);
-        break;
+        case 'PING':
+          this.handlePing(connection);
+          break;
 
-      default:
-        this.sendErrorMessage(connection, 'Unknown message type', WSErrorCode.INVALID_MESSAGE);
+        default:
+          console.warn(`❓ Unknown message type from ${connection.id}: ${(validMessage as any).type}`);
+          this.sendErrorMessage(connection, 'Unknown message type', WSErrorCode.INVALID_MESSAGE);
+      }
+    } catch (error) {
+      console.error(`💥 Unexpected error in handleMessage for ${connection.id}:`, {
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        dataLength: data.length
+      });
+      this.sendErrorMessage(connection, 'Internal server error', WSErrorCode.INVALID_MESSAGE);
     }
   }
 
@@ -164,17 +235,29 @@ export class MetricsWebSocketServer {
    */
   private async handleSubscribeMetrics(connection: WebSocketConnection, token?: string) {
     try {
+      console.log(`🔐 Handling metrics subscription for ${connection.id}`);
+      
       if (!token) {
+        console.warn(`❌ No token provided for ${connection.id}`);
         this.sendErrorMessage(connection, 'Authentication token required', WSErrorCode.UNAUTHORIZED);
         return;
       }
 
+      console.log(`🔍 Verifying admin token for ${connection.id}...`);
+      
       // Verify the token and check admin permissions
       const isAdmin = await this.verifyAdminToken(token);
       if (!isAdmin.valid || !isAdmin.userId) {
+        console.warn(`❌ Token verification failed for ${connection.id}:`, {
+          valid: isAdmin.valid,
+          userId: isAdmin.userId,
+          isAdmin: isAdmin.isAdmin
+        });
         this.sendErrorMessage(connection, 'Invalid token or insufficient privileges', WSErrorCode.UNAUTHORIZED);
         return;
       }
+
+      console.log(`✅ Admin token verified for ${connection.id}: userId=${isAdmin.userId}`);
 
       // Update connection with authentication info
       connection.isAuthenticated = true;
@@ -188,12 +271,24 @@ export class MetricsWebSocketServer {
         message: 'Successfully subscribed to metrics updates'
       });
 
-      // Send initial dashboard data with recent events
-      await this.sendInitialDashboardData(connection);
+      console.log(`📤 Subscription confirmation sent to ${connection.id}`);
 
-      console.log(`Admin user ${isAdmin.userId} subscribed to metrics updates`);
+      // Send initial dashboard data with recent events
+      try {
+        await this.sendInitialDashboardData(connection);
+        console.log(`📊 Initial dashboard data sent to ${connection.id}`);
+      } catch (dataError) {
+        console.error(`💥 Error sending initial data to ${connection.id}:`, dataError);
+        // Don't fail subscription if initial data fails
+      }
+
+      console.log(`🎉 Admin user ${isAdmin.userId} successfully subscribed to metrics updates (${connection.id})`);
     } catch (error) {
-      console.error('Error handling metrics subscription:', error);
+      console.error(`💥 Error handling metrics subscription for ${connection.id}:`, {
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        connectionState: connection.state
+      });
       this.sendErrorMessage(connection, 'Subscription failed', WSErrorCode.SUBSCRIPTION_FAILED);
     }
   }
@@ -214,11 +309,27 @@ export class MetricsWebSocketServer {
   }
 
   /**
-   * Handle ping message
+   * Handle ping message from client
    */
   private handlePing(connection: WebSocketConnection) {
-    connection.lastPing = Date.now();
-    this.sendMessage(connection, { type: 'PONG' });
+    try {
+      connection.lastPing = Date.now();
+      console.log(`🏓 Ping received from ${connection.id}, sending pong`);
+      
+      this.sendMessage(connection, { type: 'PONG' });
+      
+      // Log connection health status
+      const healthStatus = {
+        connectionId: connection.id,
+        isAuthenticated: connection.isAuthenticated,
+        isSubscribed: connection.isSubscribedToMetrics,
+        readyState: connection.ws.readyState,
+        lastPing: connection.lastPing
+      };
+      console.log(`📊 Connection health for ${connection.id}:`, healthStatus);
+    } catch (error) {
+      console.error(`💥 Error handling ping from ${connection.id}:`, error);
+    }
   }
 
   /**
@@ -380,8 +491,22 @@ export class MetricsWebSocketServer {
    * Send message to specific connection
    */
   private sendMessage(connection: WebSocketConnection, message: ServerMessage) {
-    if (connection.ws.readyState === 1) { // WebSocket.OPEN = 1
-      connection.ws.send(JSON.stringify(message));
+    try {
+      if (connection.ws.readyState === 1) { // WebSocket.OPEN = 1
+        const messageStr = JSON.stringify(message);
+        connection.ws.send(messageStr);
+        console.log(`📤 Message sent to ${connection.id}: ${message.type}`);
+      } else {
+        console.warn(`⚠️ Cannot send message to ${connection.id}: WebSocket not open (readyState=${connection.ws.readyState})`);
+      }
+    } catch (error) {
+      console.error(`💥 Error sending message to ${connection.id}:`, {
+        error: error instanceof Error ? error.message : String(error),
+        messageType: message.type,
+        readyState: connection.ws.readyState
+      });
+      // Remove connection if sending fails consistently
+      this.connections.delete(connection.id);
     }
   }
 
@@ -408,30 +533,50 @@ export class MetricsWebSocketServer {
   }
 
   /**
-   * Setup ping interval to keep connections alive and clean up dead ones
+   * Setup enhanced ping interval to keep connections alive and clean up dead ones
    */
   private setupPingInterval() {
     this.pingInterval = setInterval(() => {
       const now = Date.now();
+      const deadConnectionThreshold = 120000; // 2 minutes
+      
+      console.log(`🏓 Running connection health check for ${this.connections.size} connections`);
       
       this.connections.forEach((connection, connectionId) => {
-        // Check for dead connections (no ping response in 2 minutes)
-        if (now - (connection.lastPing || 0) > 120000) {
-          console.log(`Removing dead connection: ${connectionId}`);
-          this.closeConnection(connectionId);
-          return;
-        }
+        try {
+          // Check for dead connections (no ping response in 2 minutes)
+          const timeSinceLastPing = now - (connection.lastPing || 0);
+          
+          if (timeSinceLastPing > deadConnectionThreshold) {
+            console.log(`🗑️ Removing dead connection: ${connectionId} (last ping: ${timeSinceLastPing}ms ago)`);
+            this.closeConnection(connectionId);
+            return;
+          }
 
-        // Send ping to active connections
-        if (connection.ws.readyState === 1) { // WebSocket.OPEN = 1
-          try {
-            connection.ws.ping();
-          } catch (error) {
-            console.error(`Failed to ping connection ${connectionId}:`, error);
+          // Send ping to active connections
+          if (connection.ws.readyState === 1) { // WebSocket.OPEN = 1
+            try {
+              connection.ws.ping();
+              console.log(`🏓 Ping sent to ${connectionId} (authenticated: ${connection.isAuthenticated})`);
+            } catch (error) {
+              console.error(`💥 Failed to ping connection ${connectionId}:`, {
+                error: error instanceof Error ? error.message : String(error),
+                readyState: connection.ws.readyState,
+                isAuthenticated: connection.isAuthenticated
+              });
+              this.closeConnection(connectionId);
+            }
+          } else {
+            console.warn(`⚠️ Connection ${connectionId} not in OPEN state (readyState: ${connection.ws.readyState}), removing`);
             this.closeConnection(connectionId);
           }
+        } catch (error) {
+          console.error(`💥 Error during health check for connection ${connectionId}:`, error);
+          this.closeConnection(connectionId);
         }
       });
+      
+      console.log(`✅ Health check completed. Active connections: ${this.connections.size}`);
     }, this.PING_INTERVAL);
   }
 
@@ -440,6 +585,45 @@ export class MetricsWebSocketServer {
    */
   private generateConnectionId(): string {
     return `ws_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+  }
+
+  /**
+   * Get human-readable meaning of WebSocket close codes
+   */
+  private getCloseCodeMeaning(code: number): string {
+    switch (code) {
+      // Standard close codes (1000-2999)
+      case 1000: return 'Normal Closure - Connection completed successfully';
+      case 1001: return 'Going Away - Server/client is going away';
+      case 1002: return 'Protocol Error - WebSocket protocol error';
+      case 1003: return 'Unsupported Data - Received unsupported data type';
+      case 1004: return 'Reserved - Should not be used';
+      case 1005: return 'No Status - No status code provided';
+      case 1006: return 'Abnormal Closure - Connection lost unexpectedly (no close frame)';
+      case 1007: return 'Invalid Data - Received invalid UTF-8 data';
+      case 1008: return 'Policy Violation - Message violates policy';
+      case 1009: return 'Message Too Big - Message is too large';
+      case 1010: return 'Missing Extension - Expected extension not negotiated';
+      case 1011: return 'Internal Error - Server encountered unexpected condition';
+      case 1012: return 'Service Restart - Service is restarting';
+      case 1013: return 'Try Again Later - Service is temporarily overloaded';
+      case 1014: return 'Bad Gateway - Server acting as gateway received invalid response';
+      case 1015: return 'TLS Handshake - TLS handshake failed';
+      
+      // Application-defined codes (4000-4999)
+      case 4001: return 'Ping Timeout - No pong response received for too long';
+      case 4002: return 'Pong Timeout - No response to ping within timeout period';
+      
+      // Unknown codes
+      default:
+        if (code >= 3000 && code <= 3999) {
+          return `Library/Framework Code ${code} - Reserved for extensions`;
+        } else if (code >= 4000 && code <= 4999) {
+          return `Application Code ${code} - Defined by application`;
+        } else {
+          return `Unknown Code ${code} - Check WebSocket specification`;
+        }
+    }
   }
 
   /**
