@@ -2,6 +2,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { IncomingMessage } from 'http';
 import { parse as parseUrl } from 'url';
 import { storage } from './storage';
+import crypto from 'crypto';
 import { getUserRoles } from './rbac';
 import { PERMISSIONS, hasPermission } from '@shared/rbac';
 import {
@@ -221,73 +222,62 @@ export class MetricsWebSocketServer {
   }
 
   /**
-   * Verify admin token and return user info with proper JWT signature verification
+   * Verify admin token and return user info with session-based authentication
    */
   private async verifyAdminToken(token: string): Promise<{ valid: boolean; userId?: string; isAdmin?: boolean }> {
     try {
-      // Get OIDC configuration for token verification
-      const config = await getOidcConfig();
+      console.log('Verifying WebSocket token for admin user...');
       
-      // Verify JWT signature and get claims using openid-client v6.8.0 API
-      let claims: any;
+      // Decode the base64 token
+      let decodedToken: string;
       try {
-        // Try to fetch userinfo using manual JWT decoding approach since we don't have expected subject
-        // openid-client v6.8.0 fetchUserInfo requires expectedSubject, which we don't have here
-        // So we'll decode the token directly as the primary method
-        const tokenParts = token.split('.');
-        if (tokenParts.length === 3) {
-          // For base64url decoding, we need to handle padding correctly
-          const base64Payload = tokenParts[1]
-            .replace(/-/g, '+')
-            .replace(/_/g, '/')
-            .padEnd(tokenParts[1].length + (4 - tokenParts[1].length % 4) % 4, '=');
-          
-          const payload = JSON.parse(Buffer.from(base64Payload, 'base64').toString());
-          claims = payload;
-          
-          // Verify token is not expired
-          if (claims.exp && Date.now() / 1000 > claims.exp) {
-            console.error('Token has expired');
-            return { valid: false };
-          }
-        } else {
-          throw new Error('Invalid JWT token format');
-        }
-      } catch (userinfoError: unknown) {
-        // If userinfo fails, decode the token directly using JWT parsing
-        const errorMessage = userinfoError instanceof Error ? userinfoError.message : 'Unknown error';
-        console.log('Userinfo fetch failed, attempting direct token verification:', errorMessage);
-        
-        try {
-          // Parse JWT token manually to extract claims
-          // This is a fallback approach when userinfo endpoint isn't available
-          const tokenParts = token.split('.');
-          if (tokenParts.length === 3) {
-            const payload = JSON.parse(Buffer.from(tokenParts[1], 'base64url').toString());
-            claims = payload;
-            
-            // Verify token is not expired
-            if (claims.exp && Date.now() / 1000 > claims.exp) {
-              console.error('Token has expired');
-              return { valid: false };
-            }
-          } else {
-            throw new Error('Invalid JWT token format');
-          }
-        } catch (tokenError: unknown) {
-          const tokenErrorMessage = tokenError instanceof Error ? tokenError.message : 'Unknown error';
-          console.error('Token verification failed:', tokenErrorMessage);
-          return { valid: false };
-        }
-      }
-      
-      const userId = claims.sub;
-      if (!userId) {
-        console.error('No user ID found in token claims');
+        decodedToken = Buffer.from(token, 'base64').toString('utf-8');
+      } catch (decodeError) {
+        console.error('Failed to decode base64 token:', decodeError);
         return { valid: false };
       }
 
-      // Check if user exists and get their roles
+      // Parse token format: userId:timestamp:signature
+      const tokenParts = decodedToken.split(':');
+      if (tokenParts.length !== 3) {
+        console.error('Invalid token format - expected userId:timestamp:signature');
+        return { valid: false };
+      }
+
+      const [userId, timestampStr, receivedSignature] = tokenParts;
+      const timestamp = parseInt(timestampStr, 10);
+
+      if (!userId || isNaN(timestamp)) {
+        console.error('Invalid token data - missing userId or timestamp');
+        return { valid: false };
+      }
+
+      // Check token expiration (1 hour)
+      const now = Date.now();
+      const tokenAge = now - timestamp;
+      const maxAge = 60 * 60 * 1000; // 1 hour
+
+      if (tokenAge > maxAge) {
+        console.error('Token has expired:', { tokenAge, maxAge });
+        return { valid: false };
+      }
+
+      // Verify signature
+      const sessionSecret = process.env.SESSION_SECRET || 'fallback-secret';
+      const tokenData = `${userId}:${timestamp}`;
+      
+      const expectedSignature = crypto
+        .createHmac('sha256', sessionSecret)
+        .update(tokenData)
+        .digest('hex')
+        .substring(0, 16);
+
+      if (receivedSignature !== expectedSignature) {
+        console.error('Token signature verification failed');
+        return { valid: false };
+      }
+
+      // Check if user exists in database
       const user = await storage.getUser(userId);
       if (!user) {
         console.error('User not found in database:', userId);
@@ -309,7 +299,7 @@ export class MetricsWebSocketServer {
         return { valid: false };
       }
 
-      console.log('Successfully verified admin token for user:', userId);
+      console.log('Successfully verified WebSocket token for admin user:', userId);
       return {
         valid: true,
         userId,

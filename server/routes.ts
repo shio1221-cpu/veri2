@@ -37,6 +37,7 @@ import { gamificationService } from "./gamificationService";
 import { broadcastMetricsUpdate, broadcastEvent, broadcastDashboardSummaryUpdate } from "./websocket";
 import type { RealtimeMetricEvent } from "@shared/types/realtime";
 import { z } from "zod";
+import crypto from "crypto";
 
 // Zod schemas for metrics validation
 const timeSeriesMetricsSchema = z.object({
@@ -128,19 +129,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // WebSocket auth token endpoint - for real-time metrics WebSocket authentication
   app.get('/api/auth/ws-token', loadUserRBAC, requirePermission(PERMISSIONS.ALL), async (req: any, res) => {
     try {
-      // Return the JWT access token for WebSocket authentication
-      const accessToken = req.user?.access_token;
+      const userId = req.user?.claims?.sub;
       
-      if (!accessToken) {
+      if (!userId) {
         return res.status(401).json({ 
-          message: "Access token not available",
-          error: "NO_ACCESS_TOKEN" 
+          message: "User not authenticated",
+          error: "NO_USER_ID" 
         });
       }
+
+      // Create a simple session-based token for WebSocket authentication
+      // Format: base64(userId:timestamp:signature)
+      const timestamp = Date.now();
+      const sessionSecret = process.env.SESSION_SECRET || 'fallback-secret';
+      const tokenData = `${userId}:${timestamp}`;
+      
+      // Create a simple signature using the session secret
+      const signature = crypto
+        .createHmac('sha256', sessionSecret)
+        .update(tokenData)
+        .digest('hex')
+        .substring(0, 16); // First 16 chars for brevity
+      
+      const wsToken = Buffer.from(`${tokenData}:${signature}`).toString('base64');
+      
+      // Token expires in 1 hour
+      const expiresAt = timestamp + (60 * 60 * 1000);
+      
+      console.log(`Generated WebSocket token for admin user: ${userId}`);
       
       res.json({ 
-        token: accessToken,
-        expiresAt: req.user?.expires_at 
+        token: wsToken,
+        expiresAt: expiresAt 
       });
     } catch (error) {
       console.error("Error getting WebSocket token:", error);
@@ -1180,6 +1200,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           status: assignment.campaign.status,
           testingPeriodDays: assignment.campaign.testingPeriodDays,
           createdAt: assignment.campaign.createdAt.toISOString(),
+          requiredTier: null,
+          requiredVerry: 0,
+          isPremium: false,
           product: assignment.campaign.product ? {
             id: assignment.campaign.product.id,
             name: assignment.campaign.product.name,
@@ -1275,6 +1298,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         productId,
         ...review,
         photoUrls: review.photoUrls || null,
+        helpfulCount: 0,
       });
 
       // Award points for submitting review
@@ -1376,7 +1400,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             voterName: `${voter?.firstName || ''} ${voter?.lastName || ''}`.trim() || 'Anonymous',
             reviewAuthor: `${reviewAuthor?.firstName || ''} ${reviewAuthor?.lastName || ''}`.trim() || 'Anonymous',
             productName: product?.name || 'Unknown Product',
-            totalVotes: reportsMetrics.totalHelpfulVotes || 0,
+            totalVotes: (reportsMetrics as any).totalHelpfulVotes || 0,
           },
           description: `${`${voter?.firstName || ''} ${voter?.lastName || ''}`.trim() || 'User'} found ${`${reviewAuthor?.firstName || ''} ${reviewAuthor?.lastName || ''}`.trim() || 'a user'}'s review helpful`
         };
@@ -1698,10 +1722,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
     } catch (error) {
       console.error("EMERGENCY ERROR:", error);
-      console.error("EMERGENCY STACK:", error.stack);
+      console.error("EMERGENCY STACK:", (error as Error).stack);
       res.status(500).json({ 
         error: "Emergency mode: Campaign fetch failed", 
-        message: error.message,
+        message: (error as Error).message,
         debug: true 
       });
     }
@@ -2028,13 +2052,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const testEvent: RealtimeMetricEvent = {
         type: eventType,
         timestamp: new Date().toISOString(),
-        userId: `test-${Date.now()}`,
-        userName: 'Test User',
         description: `Test ${eventType} event triggered manually for WebSocket validation`,
         data: {
           source: 'manual_trigger',
           triggeredBy: req.user?.claims?.sub,
           testId: `test-${Date.now()}`,
+          userId: `test-${Date.now()}`,
+          userName: 'Test User'
         }
       };
 
