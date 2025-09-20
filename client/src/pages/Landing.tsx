@@ -27,17 +27,18 @@ export default function Landing() {
 
   // Set page title and meta tags
   useEffect(() => {
-    document.title = '당신의 리뷰가 브랜드의 미래가 됩니다 | VeriCrew';
+    document.title = t('landing.hero.headline', 'Your Reviews Become the Future of Brands') + ' | VeriCrew';
     document.documentElement.lang = language === 'ko' ? 'ko' : 'en';
     
     // Set meta description
     const metaDescription = document.querySelector('meta[name="description"]');
+    const description = t('landing.hero.subheadline', 'AI agents arrange perfect first encounters between you and brands, proving your sincere contributions as trust.');
     if (metaDescription) {
-      metaDescription.setAttribute('content', 'AI 에이전트가 당신과 브랜드를 위한 완벽한 첫 만남을 주선하고, 당신의 진솔한 기여를 신뢰로 증명합니다.');
+      metaDescription.setAttribute('content', description);
     } else {
       const meta = document.createElement('meta');
       meta.name = 'description';
-      meta.content = 'AI 에이전트가 당신과 브랜드를 위한 완벽한 첫 만남을 주선하고, 당신의 진솔한 기여를 신뢰로 증명합니다.';
+      meta.content = description;
       document.head.appendChild(meta);
     }
   }, [language, t]);
@@ -64,22 +65,26 @@ export default function Landing() {
                   data-testid="badge-hero-innovation"
                 >
                   <Sparkles className="h-4 w-4 mr-2" />
-                  가장 영향력 있는 뷰티 크루
+                  {t('landing.hero.badge', 'Most Influential Beauty Crew')}
                 </Badge>
                 
                 <h1 
                   className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground leading-tight"
                   data-testid="text-hero-headline"
                 >
-                  당신의 리뷰가<br />
-                  브랜드의 미래가 됩니다
+                  {language === 'ko' ? '당신의 리뷰가' : t('landing.hero.headline').split(' ').slice(0, 3).join(' ')}<br />
+                  {language === 'ko' ? '브랜드의 미래가 됩니다' : t('landing.hero.headline').split(' ').slice(3).join(' ')}
                 </h1>
                 
                 <p 
                   className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto lg:mx-0"
                   data-testid="text-hero-subheadline"
                 >
-                  AI 에이전트가 당신과 브랜드를 위한 완벽한 첫 만남을 주선하고, 당신의 진솔한 기여를 <span className="font-semibold text-primary">'신뢰'</span>로 증명합니다.
+                  {language === 'ko' ? (
+                    <>AI 에이전트가 당신과 브랜드를 위한 완벽한 첫 만남을 주선하고, 당신의 진솔한 기여를 <span className="font-semibold text-primary">'신뢰'</span>로 증명합니다.</>
+                  ) : (
+                    <>AI agents arrange perfect first encounters between you and brands, proving your sincere contributions as <span className="font-semibold text-primary">'trust'</span>.</>
+                  )}
                 </p>
               </div>
 
@@ -91,7 +96,7 @@ export default function Landing() {
                   className="bg-primary hover:bg-primary/90 text-primary-foreground text-lg px-8 py-6 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
                   data-testid="button-join-crew"
                 >
-                  크루 합류하기 (무료)
+                  {t('landing.cta.primary', 'Join The Crew (Free)')}
                   <ArrowRight className="ml-2 h-5 w-5" />
                 </Button>
               </div>
@@ -118,10 +123,14 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4" data-testid="text-problem-title">
-              현재 뷰티 시장의 <span className="text-destructive">'신뢰 위기'</span>
+              {language === 'ko' ? (
+                <>현재 뷰티 시장의 <span className="text-destructive">'신뢰 위기'</span></>
+              ) : (
+                <>Current Beauty Market <span className="text-destructive">'Trust Crisis'</span></>
+              )}
             </h2>
             <p className="text-xl text-muted-foreground" data-testid="text-problem-subtitle">
-              우리는 이 문제를 해결하기 위해 태어났습니다
+              {t('landing.problem.subtitle', 'We were born to solve this problem')}
             </p>
           </div>
 
@@ -133,10 +142,10 @@ export default function Landing() {
                   <div className="w-12 h-12 bg-orange-500 rounded-full flex items-center justify-center mr-4">
                     <TrendingUp className="h-6 w-6 text-white" />
                   </div>
-                  <h3 className="text-xl font-bold text-foreground">브랜드의 고민</h3>
+                  <h3 className="text-xl font-bold text-foreground">{t('landing.problem.brands.title', 'Brand\'s Concern')}</h3>
                 </div>
                 <blockquote className="text-lg text-muted-foreground italic leading-relaxed">
-                  "수많은 돈을 써도, 우리 제품을 정말 사랑해 줄 진성 고객의 목소리를 듣기 어렵습니다."
+                  "{t('landing.problem.brands.quote', 'Even after spending so much money, it\'s hard to hear the voice of genuine customers who will truly love our products.')}"
                 </blockquote>
               </CardContent>
             </Card>
@@ -148,10 +157,10 @@ export default function Landing() {
                   <div className="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center mr-4">
                     <Heart className="h-6 w-6 text-white" />
                   </div>
-                  <h3 className="text-xl font-bold text-foreground">소비자의 고민</h3>
+                  <h3 className="text-xl font-bold text-foreground">{t('landing.problem.consumers.title', 'Consumer\'s Concern')}</h3>
                 </div>
                 <blockquote className="text-lg text-muted-foreground italic leading-relaxed">
-                  "넘쳐나는 광고성 리뷰 속에서, 어떤 정보가 진짜인지 믿을 수 없어 지쳤습니다."
+                  "{t('landing.problem.consumers.quote', 'Among the overflowing promotional reviews, I\'m tired of not being able to trust which information is real.')}"
                 </blockquote>
               </CardContent>
             </Card>
@@ -164,10 +173,14 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4" data-testid="text-solution-title">
-              VeriCrew만의 <span className="text-primary">핵심 차별점</span>
+              {language === 'ko' ? (
+                <>VeriCrew만의 <span className="text-primary">핵심 차별점</span></>
+              ) : (
+                <>VeriCrew's <span className="text-primary">Core Differentiators</span></>
+              )}
             </h2>
             <p className="text-xl text-muted-foreground" data-testid="text-solution-subtitle">
-              AI 매칭과 신뢰도 계약으로 완전히 새로운 경험을 제공합니다
+              {t('landing.solution.subtitle', 'We provide a completely new experience with AI matching and trust contracts')}
             </p>
           </div>
 
@@ -178,9 +191,9 @@ export default function Landing() {
                 <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
                   <Bot className="h-8 w-8 text-primary" />
                 </div>
-                <h3 className="text-xl font-bold text-foreground mb-4">① AI 매칭 에이전트</h3>
+                <h3 className="text-xl font-bold text-foreground mb-4">{t('landing.solution.ai.title', '① AI Matching Agent')}</h3>
                 <p className="text-muted-foreground leading-relaxed">
-                  당신의 프로필을 완벽하게 이해하고, 인생 캠페인을 찾아주는 개인 매니저
+                  {t('landing.solution.ai.desc', 'A personal manager who perfectly understands your profile and finds life campaigns for you')}
                 </p>
               </CardContent>
             </Card>
@@ -191,9 +204,9 @@ export default function Landing() {
                 <div className="w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
                   <Sprout className="h-8 w-8 text-green-500" />
                 </div>
-                <h3 className="text-xl font-bold text-foreground mb-4">② '베리 씨앗' 서약 시스템</h3>
+                <h3 className="text-xl font-bold text-foreground mb-4">{t('landing.solution.verry.title', '② \'Verry Seed\' Pledge System')}</h3>
                 <p className="text-muted-foreground leading-relaxed">
-                  단순한 리뷰가 아닌, '신뢰'를 건 약속. 당신의 책임감을 아름다운 성장으로 증명하세요
+                  {t('landing.solution.verry.desc', 'Not just a simple review, but a promise of trust. Prove your responsibility through beautiful growth')}
                 </p>
               </CardContent>
             </Card>
@@ -204,9 +217,9 @@ export default function Landing() {
                 <div className="w-16 h-16 bg-yellow-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
                   <Trophy className="h-8 w-8 text-yellow-500" />
                 </div>
-                <h3 className="text-xl font-bold text-foreground mb-4">③ 신뢰도 기반 보상</h3>
+                <h3 className="text-xl font-bold text-foreground mb-4">{t('landing.solution.rewards.title', '③ Trust-Based Rewards')}</h3>
                 <p className="text-muted-foreground leading-relaxed">
-                  진솔한 기여는 더 큰 명예와 기회로 돌아오는 곳. 당신의 영향력이 곧 자산이 됩니다
+                  {t('landing.solution.rewards.desc', 'A place where sincere contributions return as greater honor and opportunities. Your influence becomes an asset')}
                 </p>
               </CardContent>
             </Card>
@@ -219,10 +232,14 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4" data-testid="text-howworks-title">
-              <span className="text-primary">간단한 4단계</span>로 시작하세요
+              {language === 'ko' ? (
+                <><span className="text-primary">간단한 4단계</span>로 시작하세요</>
+              ) : (
+                <>Start with <span className="text-primary">Simple 4 Steps</span></>
+              )}
             </h2>
             <p className="text-xl text-muted-foreground" data-testid="text-howworks-subtitle">
-              가입부터 보상까지, 누구나 쉽게 이해할 수 있는 과정
+              {t('landing.how.subtitle', 'From registration to rewards, a process anyone can easily understand')}
             </p>
           </div>
 
@@ -237,8 +254,8 @@ export default function Landing() {
                   1
                 </div>
               </div>
-              <h3 className="text-lg font-bold text-foreground mb-2">상세 프로필 등록</h3>
-              <p className="text-muted-foreground">당신의 뷰티 DNA를 알려주세요</p>
+              <h3 className="text-lg font-bold text-foreground mb-2">{t('landing.how.step1.title', '1. Detailed Profile Registration')}</h3>
+              <p className="text-muted-foreground">{t('landing.how.step1.desc', 'Tell us your beauty DNA')}</p>
             </div>
 
             {/* 2단계 */}
@@ -251,8 +268,8 @@ export default function Landing() {
                   2
                 </div>
               </div>
-              <h3 className="text-lg font-bold text-foreground mb-2">AI 캠페인 매칭</h3>
-              <p className="text-muted-foreground">에이전트가 당신을 위한 기회를 찾아옵니다</p>
+              <h3 className="text-lg font-bold text-foreground mb-2">{t('landing.how.step2.title', '2. AI Campaign Matching')}</h3>
+              <p className="text-muted-foreground">{t('landing.how.step2.desc', 'The agent finds opportunities for you')}</p>
             </div>
 
             {/* 3단계 */}
@@ -265,8 +282,8 @@ export default function Landing() {
                   3
                 </div>
               </div>
-              <h3 className="text-lg font-bold text-foreground mb-2">'베리 씨앗' 서약</h3>
-              <p className="text-muted-foreground">당신의 신뢰를 약속하고 캠페인에 참여하세요</p>
+              <h3 className="text-lg font-bold text-foreground mb-2">{t('landing.how.step3.title', '3. \'Verry Seed\' Pledge')}</h3>
+              <p className="text-muted-foreground">{t('landing.how.step3.desc', 'Promise your trust and participate in campaigns')}</p>
             </div>
 
             {/* 4단계 */}
@@ -279,8 +296,8 @@ export default function Landing() {
                   4
                 </div>
               </div>
-              <h3 className="text-lg font-bold text-foreground mb-2">성장 및 보상</h3>
-              <p className="text-muted-foreground">리뷰를 제출하고, 당신의 영향력을 키워나가세요!</p>
+              <h3 className="text-lg font-bold text-foreground mb-2">{t('landing.how.step4.title', '4. Growth and Rewards')}</h3>
+              <p className="text-muted-foreground">{t('landing.how.step4.desc', 'Submit reviews and grow your influence!')}</p>
             </div>
           </div>
         </div>
@@ -291,12 +308,15 @@ export default function Landing() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="space-y-8">
             <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-foreground leading-tight" data-testid="text-final-cta-title">
-              이제 당신의 목소리로<br />
-              뷰티 시장을 움직일 시간입니다
+              {language === 'ko' ? (
+                <>이제 당신의 목소리로<br />뷰티 시장을 움직일 시간입니다</>
+              ) : (
+                <>Now It's Time to Move the Beauty Market<br />with Your Voice</>
+              )}
             </h2>
             
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto" data-testid="text-final-cta-subtitle">
-              진정한 뷰티 인플루언서가 되어, 브랜드와 소비자 모두에게 신뢰받는 목소리가 되어보세요.
+              {t('landing.finalCta.subtitle', 'Become a genuine beauty influencer and a trusted voice for both brands and consumers.')}
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
@@ -306,7 +326,7 @@ export default function Landing() {
                 className="bg-primary hover:bg-primary/90 text-primary-foreground text-xl px-12 py-8 rounded-xl shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105"
                 data-testid="button-final-cta"
               >
-                지금 바로 당신의 영향력 증명하기
+                {t('landing.finalCta.button', 'Prove Your Influence Right Now')}
                 <ArrowRight className="ml-3 h-6 w-6" />
               </Button>
             </div>
@@ -314,15 +334,15 @@ export default function Landing() {
             <div className="flex items-center justify-center space-x-8 text-sm text-muted-foreground mt-8">
               <div className="flex items-center">
                 <CheckCircle className="h-5 w-5 text-green-500 mr-2" />
-                완전 무료 가입
+                {t('landing.finalCta.feature1', 'Completely Free Registration')}
               </div>
               <div className="flex items-center">
                 <CheckCircle className="h-5 w-5 text-green-500 mr-2" />
-                언제든지 탈퇴 가능
+                {t('landing.finalCta.feature2', 'Can Leave Anytime')}
               </div>
               <div className="flex items-center">
                 <CheckCircle className="h-5 w-5 text-green-500 mr-2" />
-                즉시 매칭 시작
+                {t('landing.finalCta.feature3', 'Instant Matching Start')}
               </div>
             </div>
           </div>
