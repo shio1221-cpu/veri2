@@ -486,6 +486,9 @@ export const profileSetupSchema = z.object({
   country: z.string().min(1),
   state: z.string(),
   city: z.string(),
+  streetAddress: z.string().min(1),
+  postalCode: z.string().min(1),
+  addressVerified: z.boolean().optional(),
 });
 
 // Shipping address schema

@@ -265,6 +265,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const actualUserId = existingUser.id;
       const wasAlreadyCompleted = existingUser?.profileCompleted;
       
+      // 주소 검증 로직 추가
+      if (profileData.streetAddress && profileData.postalCode && profileData.country && profileData.city) {
+        // 모든 필수 주소 필드가 입력되었으면 주소 검증 완료로 설정
+        profileData.addressVerified = true;
+        console.log('✅ [ADDRESS] 주소 검증 완료:', {
+          userId: actualUserId,
+          country: profileData.country,
+          city: profileData.city,
+          postalCode: profileData.postalCode,
+          streetAddress: profileData.streetAddress
+        });
+      } else {
+        // 필수 주소 필드가 누락되었으면 검증 실패
+        profileData.addressVerified = false;
+        console.log('❌ [ADDRESS] 주소 검증 실패 - 필수 필드 누락:', {
+          userId: actualUserId,
+          hasStreetAddress: !!profileData.streetAddress,
+          hasPostalCode: !!profileData.postalCode,
+          hasCountry: !!profileData.country,
+          hasCity: !!profileData.city
+        });
+      }
+      
       const user = await storage.updateUserProfile(actualUserId, profileData);
       
       // Award points for completing profile (실제 데이터베이스 사용자 ID 사용)
