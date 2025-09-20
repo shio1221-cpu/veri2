@@ -96,6 +96,13 @@ export default function CrewDashboard() {
   const [selectedAssignment, setSelectedAssignment] = useState<any>(null);
   const [showEditProfile, setShowEditProfile] = useState(false);
   
+  // 🚨 강력한 디버깅: CrewDashboard 렌더링 상태 확인
+  console.log("🏠 CrewDashboard 시작:", { 
+    user: user ? "존재함" : "null", 
+    userId: user?.id, 
+    location: window.location.href 
+  });
+  
   // Set SEO meta tags
   useEffect(() => {
     // Set localized page title and meta description

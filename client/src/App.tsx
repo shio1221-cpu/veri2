@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, Redirect, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -24,18 +24,11 @@ import { LocalizationTest } from "@/pages/LocalizationTest";
 
 function Router() {
   const { user, isLoading, isAuthenticated } = useAuth();
+  const currentPath = window.location.pathname;
   
-  // 🚨 강력한 디버깅: 흰 페이지 문제 해결을 위한 상태 확인
-  console.log("🔍 Router Debug:", { 
-    isLoading, 
-    isAuthenticated, 
-    user: user ? "존재함" : "null", 
-    currentPath: window.location.pathname 
-  });
-  
-  // 사용자 요청: 인증 상태 확인 중 로딩 화면 먼저 표시
+  // 🚨 사용자 제안 로직: 1단계 - 로딩 화면 먼저 보여주기
   if (isLoading) {
-    console.log("✅ 로딩 화면 표시 중...");
+    console.log("✅ [1단계] 로딩 화면 표시 중...");
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#f8f9fa' }}>
         <div className="flex flex-col items-center space-y-6">
@@ -49,7 +42,39 @@ function Router() {
     );
   }
   
-  console.log("✅ 로딩 완료, 라우팅 결정 중...");
+  // 🚨 사용자 제안 로직: 2단계 - 인증 상태 확인 완료
+  console.log("✅ [2단계] 인증 상태 확인 완료:", { 
+    isAuthenticated, 
+    user: user ? "존재함" : "null", 
+    currentPath 
+  });
+  
+  // 🚨 사용자 제안 로직: 3단계 - 확인 후 정확한 페이지로 한 번만 이동
+  if (isAuthenticated && user) {
+    console.log("✅ [3단계] 로그인된 사용자 → 메인 애플리케이션으로 이동");
+    
+    // 프로필 미완성인 경우 온보딩으로
+    if (!user.profileCompleted && currentPath !== '/app/onboarding') {
+      console.log("🔄 프로필 미완성 → 온보딩으로 리디렉트");
+      return <Redirect to="/app/onboarding" />;
+    }
+    
+    // 이미 올바른 앱 경로에 있으면 그대로 진행
+    if (currentPath.startsWith('/app')) {
+      console.log("✅ 이미 올바른 앱 경로에 있음");
+    } else {
+      console.log("🔄 메인 앱으로 리디렉트");
+      return <Redirect to="/app" />;
+    }
+  } else {
+    console.log("✅ [3단계] 비로그인 사용자 → 랜딩 페이지로 이동");
+    
+    // 앱 경로에 있으면 랜딩으로 리디렉트
+    if (currentPath.startsWith('/app')) {
+      console.log("🔄 비인증 사용자가 앱 경로에 있음 → 랜딩으로 리디렉트");
+      return <Redirect to="/" />;
+    }
+  }
   
   return (
     <Switch>
