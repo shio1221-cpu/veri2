@@ -3,6 +3,7 @@ import { useTranslation } from "@/lib/i18n";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import LanguageToggle from "@/components/LanguageToggle";
+import { queryClient } from "@/lib/queryClient";
 import logoImage from "@assets/11_1757763754936.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
@@ -18,8 +19,29 @@ export function AppHeader() {
   const [, setLocation] = useLocation();
   const { user } = useAuth();
 
-  const handleLogout = () => {
-    window.location.href = "/api/auth/logout";
+  const handleLogout = async () => {
+    try {
+      // 1. 서버에 로그아웃 요청
+      await fetch("/api/auth/logout", {
+        method: "GET",
+        credentials: "include"
+      });
+      
+      // 2. React Query 캐시 완전 정리
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      queryClient.removeQueries({ queryKey: ["/api/auth/user"] });
+      queryClient.clear(); // 모든 캐시 정리
+      
+      // 3. React 라우터로 랜딩 페이지 이동
+      setLocation("/");
+      
+      console.log("✅ 로그아웃 완료 - React가 랜딩 페이지로 이동");
+    } catch (error) {
+      console.error("❌ 로그아웃 오류:", error);
+      // 오류 발생 시에도 클라이언트 상태 정리
+      queryClient.clear();
+      setLocation("/");
+    }
   };
 
   return (
