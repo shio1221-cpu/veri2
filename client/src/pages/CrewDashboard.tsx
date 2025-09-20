@@ -262,32 +262,83 @@ export default function CrewDashboard() {
           </p>
         </div>
 
-        {/* Profile Summary Card */}
+        {/* Profile Summary Card - 온보딩 설문 정보 상세 표시 */}
         <div className="bg-gradient-to-r from-primary/10 to-accent/10 rounded-lg p-6 mb-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center">
-              <div className="h-16 w-16 rounded-full bg-primary/20 flex items-center justify-center mr-6">
+          <div className="flex items-start justify-between">
+            <div className="flex items-start space-x-6 flex-1">
+              <div className="h-16 w-16 rounded-full bg-primary/20 flex items-center justify-center">
                 <span className="text-xl font-bold text-primary" data-testid="text-user-initials">
                   {user?.firstName?.[0]}{user?.lastName?.[0]}
                 </span>
               </div>
-              <div className="flex-1">
-                <h2 className="text-xl font-semibold text-foreground mb-1" data-testid="text-user-name">
-                  {user?.firstName} {user?.lastName}
-                </h2>
-                <p className="text-muted-foreground mb-2" data-testid="text-user-location">
-                  <MapPin className="h-4 w-4 mr-2" />
-                  {user?.city}, {user?.state}{user?.country && `, ${user?.country}`}
-                </p>
-                <div className="flex items-center space-x-4 text-sm">
-                  <span className="inline-flex items-center px-2 py-1 rounded-full bg-accent/20 text-accent" data-testid="text-skin-type">
-                    <Leaf className="h-3 w-3 mr-1" />{user?.skinType && t(`crew.skinType.${user.skinType}`)} {(t as any)('crew.skinType.suffix')}
-                  </span>
-                  {user?.skinConcerns && user?.skinConcerns.length > 0 && (
-                    <span className="inline-flex items-center px-2 py-1 rounded-full bg-secondary/20 text-secondary" data-testid="text-skin-concerns">
-                      <Star className="h-3 w-3 mr-1" />{user?.skinConcerns.length} {(t as any)('crew.concerns.suffix')}
-                    </span>
+              
+              <div className="flex-1 space-y-4">
+                {/* 기본 정보 */}
+                <div>
+                  <h2 className="text-xl font-semibold text-foreground mb-1" data-testid="text-user-name">
+                    {user?.firstName} {user?.lastName}
+                  </h2>
+                  {user?.birthYear && user?.birthMonth && (
+                    <p className="text-sm text-muted-foreground mb-2">
+                      생년월일: {user.birthYear}년 {user.birthMonth}월
+                    </p>
                   )}
+                </div>
+
+                {/* 배송 주소 정보 */}
+                <div className="bg-white/50 dark:bg-gray-800/30 rounded-md p-3 border border-blue-200/30">
+                  <div className="flex items-center mb-2">
+                    <MapPin className="h-4 w-4 mr-2 text-blue-600" />
+                    <span className="font-medium text-foreground">배송 주소</span>
+                  </div>
+                  <p className="text-foreground" data-testid="text-user-location">
+                    {user?.country && `${user.country}`}
+                    {user?.state && ` > ${user.state}`}
+                    {user?.city && ` > ${user.city}`}
+                  </p>
+                </div>
+
+                {/* 피부 정보 */}
+                <div className="bg-white/50 dark:bg-gray-800/30 rounded-md p-3 border border-green-200/30">
+                  <div className="flex items-center mb-2">
+                    <Leaf className="h-4 w-4 mr-2 text-green-600" />
+                    <span className="font-medium text-foreground">피부 정보</span>
+                  </div>
+                  <div className="space-y-2">
+                    {/* 피부 타입 */}
+                    <div className="flex items-center space-x-2">
+                      <span className="text-sm text-muted-foreground">피부 타입:</span>
+                      <span className="inline-flex items-center px-2 py-1 rounded-full bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-200 text-sm font-medium" data-testid="text-skin-type">
+                        {user?.skinType && t(`crew.skinType.${user.skinType}`)} 피부
+                      </span>
+                    </div>
+                    
+                    {/* 피부 고민 */}
+                    {user?.skinConcerns && user?.skinConcerns.length > 0 && (
+                      <div>
+                        <span className="text-sm text-muted-foreground">피부 고민:</span>
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {user.skinConcerns.map((concern, index) => (
+                            <span 
+                              key={concern}
+                              className="inline-flex items-center px-2 py-1 rounded-full bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200 text-xs"
+                              data-testid={`skin-concern-${index}`}
+                            >
+                              {concern === 'acne' && '여드름/트러블'}
+                              {concern === 'pores' && '모공'}
+                              {concern === 'wrinkles' && '주름/잔주름'}
+                              {concern === 'firmness' && '탄력'}
+                              {concern === 'pigmentation' && '색소침착/기미'}
+                              {concern === 'redness' && '홍조/민감함'}
+                              {concern === 'dullness' && '칙칙함'}
+                              {concern === 'texture' && '피부결'}
+                              {concern === 'dehydration' && '수분부족'}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
