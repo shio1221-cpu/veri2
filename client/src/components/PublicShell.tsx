@@ -7,7 +7,17 @@ interface PublicShellProps {
 }
 
 export function PublicShell({ children }: PublicShellProps) {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, isLoading } = useAuth();
+  
+  // 로딩 중일 때는 스피너 표시
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+        <p className="ml-4 text-lg">Loading...</p>
+      </div>
+    );
+  }
   
   // 로그인한 사용자는 메인 앱으로 리디렉트
   if (isAuthenticated) {

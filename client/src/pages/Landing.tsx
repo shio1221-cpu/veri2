@@ -18,6 +18,9 @@ import stockImage from "@assets/stock_images/beauty_enthusiasts_d_4914db3e.jpg";
 export default function Landing() {
   const [, setLocation] = useLocation();
   const { t, language } = useTranslation();
+  
+  // 디버깅을 위한 콘솔 로그
+  console.log("🔍 Landing page rendering - language:", language);
 
   // Set page title and meta tags
   useEffect(() => {
