@@ -6,7 +6,6 @@ import logoImage from "@assets/11_1757763754936.png";
 
 export function PublicHeader() {
   const { t } = useTranslation();
-  const [, setLocation] = useLocation();
 
   return (
     <header className="bg-card/95 backdrop-blur-md border-b border-border shadow-sm">
@@ -20,22 +19,20 @@ export function PublicHeader() {
           </div>
           <div className="flex items-center space-x-1 sm:space-x-2 md:space-x-4">
             <LanguageToggle />
-            <Button
-              variant="ghost"
-              onClick={() => setLocation("/about")}
+            <Link
+              href="/about"
+              className="flex items-center text-sm font-medium hover:bg-muted/50 px-2 sm:px-3 py-2 rounded-md transition-colors"
               data-testid="button-about"
-              className="flex items-center text-sm font-medium hover:bg-muted/50 px-2 sm:px-3 py-2"
             >
               {(t as any)('nav.about', 'About')}
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => setLocation("/discover")}
-              className="hidden md:inline-flex text-sm font-medium hover:bg-muted/50 px-2 sm:px-3 py-2"
+            </Link>
+            <Link
+              href="/discover"
+              className="hidden md:inline-flex text-sm font-medium hover:bg-muted/50 px-2 sm:px-3 py-2 rounded-md transition-colors"
               data-testid="button-view-campaigns"
             >
               {(t as any)('nav.discover', 'View Campaigns')}
-            </Button>
+            </Link>
             <Link
               href="/login"
               className="text-sm font-medium text-foreground hover:text-primary transition-colors px-3 py-2 rounded-md hover:bg-muted/50"
