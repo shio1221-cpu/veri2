@@ -363,15 +363,6 @@ export default function Landing() {
                   Apple로 지금 시작하기
                 </Button>
               </div>
-              {/*<Button
-                size="lg"
-                onClick={handleJoinCrewWithGoogle}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground text-xl px-12 py-8 rounded-xl shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105"
-                data-testid="button-final-cta"
-              >
-                지금 바로 당신의 영향력 증명하기
-                <ArrowRight className="ml-3 h-6 w-6" />
-              </Button>
             </div>
 
             <div className="flex items-center justify-center space-x-8 text-sm text-muted-foreground mt-8">
