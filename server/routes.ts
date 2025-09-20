@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 // import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth"; // REMOVED - Firebase Auth will replace
+import { verifyFirebaseToken } from "./firebaseAuth";
 import { loadUserRBAC, requirePermission, requireAnyPermission } from "./rbac";
 import { PERMISSIONS } from "@shared/rbac";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
@@ -107,6 +108,9 @@ function convertToCSV(data: any[], type: string): string {
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware REMOVED - will be replaced with Firebase Auth
+  
+  // Firebase 토큰 검증 미들웨어를 모든 API 라우트에 적용
+  app.use('/api', verifyFirebaseToken);
   // await setupAuth(app);
 
   // Auth routes
