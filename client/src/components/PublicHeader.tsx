@@ -45,13 +45,7 @@ export function PublicHeader() {
     }
   };
 
-  // 외부에서 드롭다운을 열 수 있는 함수 (전역으로 노출)
-  useEffect(() => {
-    (window as any).openLoginDropdown = () => setIsDropdownOpen(true);
-    return () => {
-      delete (window as any).openLoginDropdown;
-    };
-  }, []);
+  // 전역 함수 제거 - 각 페이지에서 독립적으로 관리
 
   return (
     <header className="bg-card/95 backdrop-blur-md border-b border-border shadow-sm">
