@@ -41,6 +41,10 @@ export const users = pgTable("users", {
   country: varchar("country"),
   state: varchar("state"),
   city: varchar("city"),
+  streetAddress: varchar("street_address"), // 상세 주소 (거리명, 건물번호)
+  postalCode: varchar("postal_code"), // 우편번호
+  addressVerified: boolean("address_verified").default(false), // 주소 검증 상태
+  addressVerifiedAt: timestamp("address_verified_at"), // 주소 검증 일시
   
   // Status fields
   profileCompleted: boolean("profile_completed").default(false),

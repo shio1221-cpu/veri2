@@ -22,6 +22,7 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { profileSetupSchema, type ProfileSetup } from "@shared/schema";
 import logoImage from "@assets/11_1757763754936.png";
+import { validateCompleteAddress, validatePostalCode, getAddressHints, type AddressData } from "@/lib/addressValidation";
 import { 
   Info, 
   Settings, 
@@ -39,7 +40,10 @@ import {
   Flame, 
   Package, 
   Clock, 
-  History 
+  History,
+  CheckCircle2,
+  AlertCircle,
+  Home
 } from "lucide-react";
 
 // Gamification interfaces
@@ -95,6 +99,11 @@ export default function CrewDashboard() {
   const [showShippingModal, setShowShippingModal] = useState(false);
   const [selectedAssignment, setSelectedAssignment] = useState<any>(null);
   const [showEditProfile, setShowEditProfile] = useState(false);
+  const [addressValidation, setAddressValidation] = useState<{
+    isValid: boolean;
+    errors: Record<string, string>;
+    score: number;
+  }>({ isValid: false, errors: {}, score: 0 });
   
   
   // Set SEO meta tags
@@ -291,11 +300,30 @@ export default function CrewDashboard() {
                     <MapPin className="h-4 w-4 mr-2 text-blue-600" />
                     <span className="font-medium text-foreground">배송 주소</span>
                   </div>
-                  <p className="text-foreground" data-testid="text-user-location">
-                    {user?.country && `${user.country}`}
-                    {user?.state && ` > ${user.state}`}
-                    {user?.city && ` > ${user.city}`}
-                  </p>
+                  <div className="space-y-1">
+                    {user?.streetAddress && (
+                      <p className="text-foreground font-medium text-sm">{user.streetAddress}</p>
+                    )}
+                    <p className="text-foreground" data-testid="text-user-location">
+                      {user?.city}{user?.state ? `, ${user.state}` : ''}{user?.country ? `, ${user.country}` : ''}
+                    </p>
+                    {user?.postalCode && (
+                      <p className="text-sm text-muted-foreground">{user.postalCode}</p>
+                    )}
+                    <div className="flex items-center text-xs mt-1">
+                      {user?.addressVerified ? (
+                        <div className="flex items-center text-green-600">
+                          <CheckCircle2 className="h-3 w-3 mr-1" />
+                          Verified Address
+                        </div>
+                      ) : (
+                        <div className="flex items-center text-amber-600">
+                          <AlertCircle className="h-3 w-3 mr-1" />
+                          Needs Verification
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
                 {/* 피부 정보 */}
@@ -365,12 +393,31 @@ export default function CrewDashboard() {
                       Shipping Address
                     </h3>
                     
-                    {/* 현재 주소 표시 */}
+                    {/* 현재 주소 표시 - 상세 정보 포함 */}
                     <div className="bg-white dark:bg-gray-900 border rounded-md p-3 mb-4">
-                      <p className="text-sm font-medium text-muted-foreground mb-1">Current Address:</p>
-                      <p className="text-foreground">
-                        {user?.city}, {user?.state}, {user?.country}
-                      </p>
+                      <p className="text-sm font-medium text-muted-foreground mb-2">Current Shipping Address:</p>
+                      <div className="space-y-1">
+                        {user?.streetAddress && (
+                          <p className="text-foreground font-medium">{user.streetAddress}</p>
+                        )}
+                        <p className="text-foreground">
+                          {user?.city}{user?.state ? `, ${user.state}` : ''}{user?.country ? `, ${user.country}` : ''}
+                        </p>
+                        {user?.postalCode && (
+                          <p className="text-sm text-muted-foreground">{user.postalCode}</p>
+                        )}
+                        {user?.addressVerified ? (
+                          <div className="flex items-center text-green-600 text-xs mt-2">
+                            <CheckCircle2 className="h-3 w-3 mr-1" />
+                            Address Verified
+                          </div>
+                        ) : (
+                          <div className="flex items-center text-amber-600 text-xs mt-2">
+                            <AlertCircle className="h-3 w-3 mr-1" />
+                            Address Not Verified
+                          </div>
+                        )}
+                      </div>
                     </div>
                     
                     {/* 배송 안내 문구 */}
@@ -382,52 +429,206 @@ export default function CrewDashboard() {
                     </div>
                   </div>
                   
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="country">Country *</Label>
-                      <Input
-                        id="country"
-                        placeholder="Enter your country"
-                        {...form.register("country")}
-                        className={form.formState.errors.country ? "border-destructive" : ""}
-                      />
-                      {form.formState.errors.country && (
-                        <p className="text-sm text-destructive mt-1">{form.formState.errors.country.message}</p>
+                  {/* 주소 검증 시스템 - 새로운 구현 */}
+                  <div className="space-y-6">
+                    {/* 주소 완성도 표시 */}
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center space-x-2">
+                        <div className={`h-3 w-3 rounded-full ${addressValidation.score >= 80 ? 'bg-green-500' : addressValidation.score >= 50 ? 'bg-yellow-500' : 'bg-red-500'}`}></div>
+                        <span className="text-sm font-medium">Address Completeness: {addressValidation.score}%</span>
+                      </div>
+                      {addressValidation.isValid && (
+                        <div className="flex items-center text-green-600 text-sm">
+                          <CheckCircle2 className="h-4 w-4 mr-1" />
+                          Address Verified
+                        </div>
                       )}
                     </div>
-                    <div>
-                      <Label htmlFor="state">State/Province</Label>
-                      <Input
-                        id="state"
-                        placeholder="Enter your state or province"
-                        {...form.register("state")}
-                      />
+
+                    {/* 국가 입력 */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="country" className="flex items-center">
+                          Country *
+                          {addressValidation.errors.country && <AlertCircle className="h-3 w-3 ml-1 text-destructive" />}
+                        </Label>
+                        <Input
+                          id="country"
+                          placeholder="e.g., South Korea, United States"
+                          {...form.register("country", {
+                            onChange: (e) => {
+                              const country = e.target.value;
+                              const currentFormData = form.getValues();
+                              const addressData: AddressData = {
+                                country,
+                                state: currentFormData.state || '',
+                                city: currentFormData.city || '',
+                                streetAddress: currentFormData.streetAddress || '',
+                                postalCode: currentFormData.postalCode || ''
+                              };
+                              const validation = validateCompleteAddress(addressData);
+                              setAddressValidation(validation);
+                            }
+                          })}
+                          className={addressValidation.errors.country ? "border-destructive" : ""}
+                        />
+                        {addressValidation.errors.country && (
+                          <p className="text-sm text-destructive mt-1">{addressValidation.errors.country}</p>
+                        )}
+                      </div>
+                      
+                      {/* 주/도 입력 */}
+                      <div>
+                        <Label htmlFor="state">
+                          {form.watch('country') ? getAddressHints(form.watch('country')).stateLabel : 'State/Province'}
+                        </Label>
+                        <Input
+                          id="state"
+                          placeholder={form.watch('country') ? getAddressHints(form.watch('country')).statePlaceholder : "Enter state or province"}
+                          {...form.register("state", {
+                            onChange: (e) => {
+                              const currentFormData = form.getValues();
+                              const addressData: AddressData = {
+                                country: currentFormData.country || '',
+                                state: e.target.value,
+                                city: currentFormData.city || '',
+                                streetAddress: currentFormData.streetAddress || '',
+                                postalCode: currentFormData.postalCode || ''
+                              };
+                              const validation = validateCompleteAddress(addressData);
+                              setAddressValidation(validation);
+                            }
+                          })}
+                        />
+                      </div>
                     </div>
+
+                    {/* 도시 및 상세 주소 */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="city" className="flex items-center">
+                          City *
+                          {addressValidation.errors.city && <AlertCircle className="h-3 w-3 ml-1 text-destructive" />}
+                        </Label>
+                        <Input
+                          id="city"
+                          placeholder="Enter your city"
+                          {...form.register("city", {
+                            onChange: (e) => {
+                              const currentFormData = form.getValues();
+                              const addressData: AddressData = {
+                                country: currentFormData.country || '',
+                                state: currentFormData.state || '',
+                                city: e.target.value,
+                                streetAddress: currentFormData.streetAddress || '',
+                                postalCode: currentFormData.postalCode || ''
+                              };
+                              const validation = validateCompleteAddress(addressData);
+                              setAddressValidation(validation);
+                            }
+                          })}
+                          className={addressValidation.errors.city ? "border-destructive" : ""}
+                        />
+                        {addressValidation.errors.city && (
+                          <p className="text-sm text-destructive mt-1">{addressValidation.errors.city}</p>
+                        )}
+                      </div>
+
+                      {/* 우편번호 */}
+                      <div>
+                        <Label htmlFor="postalCode" className="flex items-center">
+                          {form.watch('country') ? getAddressHints(form.watch('country')).postalCodeLabel : 'Postal Code'} *
+                          {addressValidation.errors.postalCode && <AlertCircle className="h-3 w-3 ml-1 text-destructive" />}
+                        </Label>
+                        <Input
+                          id="postalCode"
+                          placeholder={form.watch('country') ? getAddressHints(form.watch('country')).postalCodePlaceholder : "Enter postal code"}
+                          {...form.register("postalCode", {
+                            onChange: (e) => {
+                              const currentFormData = form.getValues();
+                              const addressData: AddressData = {
+                                country: currentFormData.country || '',
+                                state: currentFormData.state || '',
+                                city: currentFormData.city || '',
+                                streetAddress: currentFormData.streetAddress || '',
+                                postalCode: e.target.value
+                              };
+                              const validation = validateCompleteAddress(addressData);
+                              setAddressValidation(validation);
+                              
+                              // 우편번호 실시간 검증
+                              if (currentFormData.country && e.target.value) {
+                                const postalValidation = validatePostalCode(currentFormData.country, e.target.value);
+                                if (!postalValidation.isValid && postalValidation.suggestion) {
+                                  // 우편번호 형식 힌트 표시 (toast 대신 inline으로)
+                                }
+                              }
+                            }
+                          })}
+                          className={addressValidation.errors.postalCode ? "border-destructive" : ""}
+                        />
+                        {addressValidation.errors.postalCode && (
+                          <p className="text-sm text-destructive mt-1">{addressValidation.errors.postalCode}</p>
+                        )}
+                        {form.watch('country') && form.watch('postalCode') && (() => {
+                          const postalValidation = validatePostalCode(form.watch('country'), form.watch('postalCode'));
+                          return !postalValidation.isValid && postalValidation.suggestion ? (
+                            <p className="text-xs text-amber-600 mt-1">{postalValidation.suggestion}</p>
+                          ) : null;
+                        })()}
+                      </div>
+                    </div>
+
+                    {/* 상세 주소 */}
                     <div>
-                      <Label htmlFor="city">City *</Label>
+                      <Label htmlFor="streetAddress" className="flex items-center">
+                        <Home className="h-4 w-4 mr-1" />
+                        Street Address *
+                        {addressValidation.errors.streetAddress && <AlertCircle className="h-3 w-3 ml-1 text-destructive" />}
+                      </Label>
                       <Input
-                        id="city"
-                        placeholder="Enter your city"
-                        {...form.register("city")}
-                        className={form.formState.errors.city ? "border-destructive" : ""}
+                        id="streetAddress"
+                        placeholder={form.watch('country') ? getAddressHints(form.watch('country')).streetAddressPlaceholder : "Enter complete street address with building number"}
+                        {...form.register("streetAddress", {
+                          onChange: (e) => {
+                            const currentFormData = form.getValues();
+                            const addressData: AddressData = {
+                              country: currentFormData.country || '',
+                              state: currentFormData.state || '',
+                              city: currentFormData.city || '',
+                              streetAddress: e.target.value,
+                              postalCode: currentFormData.postalCode || ''
+                            };
+                            const validation = validateCompleteAddress(addressData);
+                            setAddressValidation(validation);
+                          }
+                        })}
+                        className={addressValidation.errors.streetAddress ? "border-destructive" : ""}
                       />
-                      {form.formState.errors.city && (
-                        <p className="text-sm text-destructive mt-1">{form.formState.errors.city.message}</p>
+                      {addressValidation.errors.streetAddress && (
+                        <p className="text-sm text-destructive mt-1">{addressValidation.errors.streetAddress}</p>
                       )}
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Include building number, street name, apartment/unit number if applicable
+                      </p>
                     </div>
-                    <div>
-                      <Label htmlFor="skinType">Skin Type</Label>
-                      <select 
-                        id="skinType"
-                        {...form.register("skinType")}
-                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                      >
-                        <option value="dry">Dry</option>
-                        <option value="oily">Oily</option>
-                        <option value="combination">Combination</option>
-                        <option value="normal">Normal</option>
-                        <option value="sensitive">Sensitive</option>
-                      </select>
+
+                    {/* 피부 타입 */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="skinType">Skin Type</Label>
+                        <select 
+                          id="skinType"
+                          {...form.register("skinType")}
+                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        >
+                          <option value="dry">Dry</option>
+                          <option value="oily">Oily</option>
+                          <option value="combination">Combination</option>
+                          <option value="normal">Normal</option>
+                          <option value="sensitive">Sensitive</option>
+                        </select>
+                      </div>
                     </div>
                   </div>
                   
