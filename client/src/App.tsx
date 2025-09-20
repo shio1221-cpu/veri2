@@ -5,9 +5,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { LanguageProvider } from "@/lib/i18n";
 import { useAuth } from "@/hooks/useAuth";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
-import { PublicShell } from "@/components/PublicShell";
-import { AppShell } from "@/components/AppShell";
+import { AppHeader } from "@/components/AppHeader";
+import { PublicHeader } from "@/components/PublicHeader";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/Landing";
 import About from "@/pages/About";
@@ -59,61 +58,65 @@ function Router() {
     }
   }
   
+  // 안정적인 조건부 렌더링 (키를 사용하여 React 트리 구분)
   return (
-    <Switch>
-      {/* App Shell - 로그인 사용자 전용 (우선순위 보장) */}
-      <Route path="/app" nest>
-        <ProtectedRoute>
-          <AppShell>
-            <Route path="/app">
-              <CrewDashboard />
-            </Route>
-            <Route path="/app/onboarding">
-              <Onboarding />
-            </Route>
-            <Route path="/app/admin">
-              <AdminDashboard />
-            </Route>
-            <Route path="/app/admin/campaigns">
-              <CampaignDashboard />
-            </Route>
-            <Route path="/app/crew">
-              <CrewDashboard />
-            </Route>
-            <Route path="/app/review/:assignmentId">
-              <ReviewSystem />
-            </Route>
-            <Route path="/app/localization-test">
-              <LocalizationTest />
-            </Route>
-          </AppShell>
-        </ProtectedRoute>
-      </Route>
-      
-      {/* Public Shell - 비로그인 사용자 전용 */}
-      <Route path="/" nest>
-        <PublicShell>
-          <Route path="/">
-            <Landing />
-          </Route>
-          <Route path="/about">
-            <About />
-          </Route>
-          <Route path="/discover">
-            <CampaignDiscovery />
-          </Route>
-          <Route path="/campaigns/:id">
-            <CampaignDetail />
-          </Route>
-        </PublicShell>
-      </Route>
-      
-      {/* QR Code - 특별 처리 */}
-      <Route path="/qr/:code" component={QRCodeOnboarding} />
-      
-      {/* 404 */}
-      <Route component={NotFound} />
-    </Switch>
+    <div className="min-h-screen bg-background">
+      {isAuthenticated && user ? (
+        // 로그인 사용자: AppHeader + 앱 라우팅
+        <div key="authenticated-app">
+          <AppHeader />
+          <main>
+            <Switch>
+              <Route path="/app">
+                <CrewDashboard />
+              </Route>
+              <Route path="/app/onboarding">
+                <Onboarding />
+              </Route>
+              <Route path="/app/admin">
+                <AdminDashboard />
+              </Route>
+              <Route path="/app/admin/campaigns">
+                <CampaignDashboard />
+              </Route>
+              <Route path="/app/crew">
+                <CrewDashboard />
+              </Route>
+              <Route path="/app/review/:assignmentId">
+                <ReviewSystem />
+              </Route>
+              <Route path="/app/localization-test">
+                <LocalizationTest />
+              </Route>
+              <Route component={NotFound} />
+            </Switch>
+          </main>
+        </div>
+      ) : (
+        // 비로그인 사용자: PublicHeader + 공개 라우팅
+        <div key="public-app">
+          <PublicHeader />
+          <main>
+            <Switch>
+              <Route path="/">
+                <Landing />
+              </Route>
+              <Route path="/about">
+                <About />
+              </Route>
+              <Route path="/discover">
+                <CampaignDiscovery />
+              </Route>
+              <Route path="/campaigns/:id">
+                <CampaignDetail />
+              </Route>
+              <Route path="/qr/:code" component={QRCodeOnboarding} />
+              <Route component={NotFound} />
+            </Switch>
+          </main>
+        </div>
+      )}
+    </div>
   );
 }
 
