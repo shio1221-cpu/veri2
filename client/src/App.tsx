@@ -11,6 +11,7 @@ import NotFound from "@/pages/not-found";
 import Landing from "@/pages/Landing";
 import About from "@/pages/About";
 import Login from "@/pages/Login";
+import PublicOnboarding from "@/pages/PublicOnboarding";
 import Onboarding from "@/pages/Onboarding";
 import QRCodeOnboarding from "@/pages/QRCodeOnboarding";
 import AdminDashboard from "@/pages/AdminDashboard";
@@ -121,6 +122,9 @@ function LandingPage() {
           </Route>
           <Route path="/login">
             <Login />
+          </Route>
+          <Route path="/onboarding">
+            <PublicOnboarding />
           </Route>
           <Route path="/about">
             <About />
