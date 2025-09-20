@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
 
 export default function Login() {
-  const { loginWithGoogle, loginWithApple } = useFirebaseAuth();
+  const { signInWithGoogle, signInWithApple } = useFirebaseAuth();
   const [, setLocation] = useLocation();
 
   // Set page title
@@ -25,13 +25,21 @@ export default function Login() {
   const handleGoogleLogin = async () => {
     console.log('🚀🚀🚀 [URGENT TEST] 로그인 Google 버튼 클릭 확인됨!!!');
     console.log('🚀🚀🚀 [URGENT TEST] 현재 시간:', new Date().toISOString());
-    console.log('🚀🚀🚀 [URGENT TEST] 이 로그가 보이면 로그인 버튼 클릭은 정상 작동');
+    console.log('🚀🚀🚀 [URGENT TEST] signInWithGoogle 함수 타입:', typeof signInWithGoogle);
+    console.log('🚀🚀🚀 [URGENT TEST] signInWithGoogle 함수:', signInWithGoogle);
     
     try {
-      await loginWithGoogle();
+      console.log('🔥 [LOGIN] signInWithGoogle 호출 시작');
+      const result = await signInWithGoogle();
+      console.log('✅ [LOGIN] signInWithGoogle 호출 성공:', result);
       // Firebase onAuthStateChanged에서 자동으로 /app으로 리디렉션됨
     } catch (error) {
-      console.error('Google 로그인 오류:', error);
+      console.error('❌ [LOGIN] Google 로그인 오류 상세:', {
+        error,
+        errorMessage: error instanceof Error ? error.message : String(error),
+        errorStack: error instanceof Error ? error.stack : undefined,
+        errorType: typeof error
+      });
     }
   };
 
@@ -41,7 +49,7 @@ export default function Login() {
     console.log('🚀🚀🚀 [URGENT TEST] 이 로그가 보이면 로그인 버튼 클릭은 정상 작동');
     
     try {
-      await loginWithApple();
+      await signInWithApple();
       // Firebase onAuthStateChanged에서 자동으로 /app으로 리디렉션됨
     } catch (error) {
       console.error('Apple 로그인 오류:', error);
