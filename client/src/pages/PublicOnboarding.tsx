@@ -74,7 +74,10 @@ export default function PublicOnboarding() {
 
   // 설문 완료 및 회원가입
   const handleCompleteOnboarding = async (provider: 'google' | 'apple') => {
-    console.log('🚀 [STEP 1] 제출하고 크루 되기 버튼 클릭됨 - Provider:', provider);
+    console.log('🚀🚀🚀 [URGENT TEST] 버튼 클릭 확인됨!!! Provider:', provider);
+    console.log('🚀🚀🚀 [URGENT TEST] 현재 시간:', new Date().toISOString());
+    console.log('🚀🚀🚀 [URGENT TEST] 이 로그가 보이면 버튼 클릭은 정상 작동');
+    
     setIsSubmitting(true);
     
     try {

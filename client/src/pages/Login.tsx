@@ -23,6 +23,10 @@ export default function Login() {
   }, []);
 
   const handleGoogleLogin = async () => {
+    console.log('🚀🚀🚀 [URGENT TEST] 로그인 Google 버튼 클릭 확인됨!!!');
+    console.log('🚀🚀🚀 [URGENT TEST] 현재 시간:', new Date().toISOString());
+    console.log('🚀🚀🚀 [URGENT TEST] 이 로그가 보이면 로그인 버튼 클릭은 정상 작동');
+    
     try {
       await loginWithGoogle();
       // Firebase onAuthStateChanged에서 자동으로 /app으로 리디렉션됨
@@ -32,6 +36,10 @@ export default function Login() {
   };
 
   const handleAppleLogin = async () => {
+    console.log('🚀🚀🚀 [URGENT TEST] 로그인 Apple 버튼 클릭 확인됨!!!');
+    console.log('🚀🚀🚀 [URGENT TEST] 현재 시간:', new Date().toISOString());
+    console.log('🚀🚀🚀 [URGENT TEST] 이 로그가 보이면 로그인 버튼 클릭은 정상 작동');
+    
     try {
       await loginWithApple();
       // Firebase onAuthStateChanged에서 자동으로 /app으로 리디렉션됨

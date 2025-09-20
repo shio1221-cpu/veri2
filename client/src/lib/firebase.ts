@@ -17,8 +17,24 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
+console.log('🔥🔥🔥 [FIREBASE INIT] Firebase 초기화 시작:', {
+  timestamp: new Date().toISOString(),
+  config: {
+    hasApiKey: !!import.meta.env.VITE_FIREBASE_API_KEY,
+    hasProjectId: !!import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    hasAppId: !!import.meta.env.VITE_FIREBASE_APP_ID,
+    authDomain: `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebaseapp.com`
+  }
+});
+
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
+
+console.log('✅✅✅ [FIREBASE INIT] Firebase 초기화 완료:', {
+  timestamp: new Date().toISOString(),
+  appName: app.name,
+  authCurrentUser: auth.currentUser
+});
 
 // Auth Providers
 const googleProvider = new GoogleAuthProvider();
