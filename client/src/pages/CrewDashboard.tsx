@@ -165,14 +165,7 @@ export default function CrewDashboard() {
 
   const updateProfileMutation = useMutation({
     mutationFn: async (data: ProfileSetup) => {
-      const response = await fetch("/api/profile/setup", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-      });
-      if (!response.ok) throw new Error((t as any)('msg.profileUpdateFailed'));
+      const response = await apiRequest("POST", "/api/profile/setup", data);
       return response.json();
     },
     onSuccess: () => {
