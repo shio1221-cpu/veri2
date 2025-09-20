@@ -64,13 +64,227 @@ export function useFirebaseAuth() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // 인증 성공 처리를 위한 공통 함수
+  const processAuthResult = async (result: any) => {
+    try {
+      if (result?.user) {
+        console.log('✅ [STEP 4] Firebase 회원가입 성공:', {
+          timestamp: new Date().toISOString(),
+          userId: result.user.uid,
+          userEmail: result.user.email,
+          displayName: result.user.displayName,
+          photoURL: result.user.photoURL,
+          provider: result.providerId,
+          userObject: result.user
+        });
+        
+        // ⑤ localStorage에서 설문 데이터를 다시 읽어온 직후
+        const onboardingDataStr = localStorage.getItem('vericrew_onboarding_data');
+        console.log('📦 [STEP 5] localStorage에서 온보딩 데이터 읽기 시도:', {
+          timestamp: new Date().toISOString(),
+          hasData: !!onboardingDataStr,
+          dataLength: onboardingDataStr?.length || 0,
+          rawData: onboardingDataStr
+        });
+        
+        if (onboardingDataStr) {
+          console.log('💡 [STEP 5.1] 온보딩 데이터 발견, 프로필에 병합 시작...');
+          try {
+            const onboardingData: OnboardingData = JSON.parse(onboardingDataStr);
+            console.log('📋 [STEP 5.2] 온보딩 데이터 파싱 성공:', onboardingData);
+            
+            const profileData = convertOnboardingToProfile(onboardingData);
+            console.log('🔄 [STEP 5.3] 온보딩 데이터 → 프로필 데이터 변환 완료:', {
+              timestamp: new Date().toISOString(),
+              originalData: onboardingData,
+              convertedData: profileData
+            });
+            
+            // ⑥ 프로필 설정 API 호출 직전
+            console.log('🌐 [STEP 6] 프로필 설정 API 호출 시작:', {
+              timestamp: new Date().toISOString(),
+              userId: result.user.uid,
+              endpoint: '/api/profile/setup',
+              dataToSend: profileData
+            });
+            
+            // Firebase 토큰을 가져와서 API 호출에 포함
+            const idToken = await result.user.getIdToken();
+            console.log('🔑 [STEP 6.1] Firebase ID 토큰 획득 성공');
+            
+            // 프로필 설정 API 호출 (토큰 포함)
+            const apiResponse = await apiRequest('POST', '/api/profile/setup', profileData, {
+              'Authorization': `Bearer ${idToken}`
+            });
+            
+            // ⑦ 프로필 설정 API 호출 성공 후
+            console.log('✅ [STEP 7] 프로필 설정 API 성공:', {
+              timestamp: new Date().toISOString(),
+              userId: result.user.uid,
+              apiResponse: apiResponse
+            });
+            
+            // 온보딩 데이터 삭제
+            localStorage.removeItem('vericrew_onboarding_data');
+            console.log('🗑️ [STEP 7.1] 임시 온보딩 데이터 삭제 완료');
+            
+            // 삭제 확인
+            const deletedCheck = localStorage.getItem('vericrew_onboarding_data');
+            console.log('🔍 [STEP 7.2] 온보딩 데이터 삭제 검증:', {
+              timestamp: new Date().toISOString(),
+              deletedSuccessfully: !deletedCheck,
+              remainingData: deletedCheck
+            });
+            
+          } catch (profileError) {
+            console.error('💥 [ERROR STEP 7] 프로필 병합 과정에서 오류 발생:', {
+              timestamp: new Date().toISOString(),
+              userId: result.user.uid,
+              error: profileError,
+              errorMessage: profileError instanceof Error ? profileError.message : String(profileError),
+              errorStack: profileError instanceof Error ? profileError.stack : undefined
+            });
+            
+            // 특정 에러 타입에 따른 처리
+            if (profileError instanceof Error) {
+              if (profileError.message.includes('권한') || profileError.message.includes('Unauthorized')) {
+                alert('인증 오류가 발생했습니다. 다시 로그인해주세요.');
+                // 인증 오류 시 로그아웃 후 재시도
+                await logOut();
+                window.location.href = '/login';
+                return;
+              } else if (profileError.message.includes('네트워크') || profileError.message.includes('Network')) {
+                alert('네트워크 연결에 문제가 있습니다. 잠시 후 다시 시도해주세요.');
+              } else {
+                alert('회원가입은 성공했지만, 프로필 설정에 오류가 발생했습니다.\n대시보드에서 다시 설정해주세요.\n\n오류: ' + profileError.message);
+              }
+            } else {
+              alert('회원가입은 성공했지만, 프로필 설정에 오류가 발생했습니다. 대시보드에서 다시 설정해주세요.');
+            }
+          }
+        } else {
+          console.log('ℹ️ [STEP 5] 온보딩 데이터 없음 - 기존 사용자이거나 직접 로그인한 사용자');
+        }
+        
+        // ⑧ 성공적으로 로그인했으면 대시보드로 이동
+        console.log('🚀 [STEP 8] 최종 리디렉션 준비:', {
+          timestamp: new Date().toISOString(),
+          userId: result.user.uid,
+          destination: '/app',
+          currentUrl: window.location.href
+        });
+        
+        // 성공적으로 로그인했으면 대시보드로 이동
+        // API 호출 완료를 기다린 후 리디렉션
+        setTimeout(() => {
+          console.log('🚀 [STEP 8.1] 지연된 리디렉션 실행:', {
+            timestamp: new Date().toISOString(),
+            currentURL: window.location.href,
+            targetURL: '/app'
+          });
+          
+          // 리디렉션 전 상태 확인
+          if (window.location.pathname !== '/app') {
+            window.location.replace('/app'); // replace 사용으로 무한루프 방지
+          } else {
+            console.log('🔄 [STEP 8.2] 이미 /app 경로에 있음 - 리디렉션 스킵');
+          }
+        }, 2000); // 2초로 증가하여 API 완료 보장
+        
+        console.log('⚠️ [STEP 8.1] 리디렉션 명령 예약됨 (2초 후 실행)');
+      }
+    } catch (error) {
+      console.error('💥 [ERROR] 인증 성공 후 처리 오류:', {
+        timestamp: new Date().toISOString(),
+        error: error,
+        errorMessage: error instanceof Error ? error.message : String(error),
+        errorStack: error instanceof Error ? error.stack : undefined
+      });
+      
+      // 특정 에러 타입에 따른 처리
+      if (error instanceof Error) {
+        if (error.message.includes('권한') || error.message.includes('Unauthorized')) {
+          alert('인증 오류가 발생했습니다. 다시 로그인해주세요.');
+          // 인증 오류 시 로그아웃 후 재시도
+          await logOut();
+          window.location.href = '/login';
+          return;
+        } else if (error.message.includes('네트워크') || error.message.includes('Network')) {
+          alert('네트워크 연결에 문제가 있습니다. 잠시 후 다시 시도해주세요.');
+        } else {
+          alert('회원가입은 성공했지만, 프로필 설정에 오류가 발생했습니다.\n대시보드에서 다시 설정해주세요.\n\n오류: ' + error.message);
+        }
+      } else {
+        alert('회원가입은 성공했지만, 프로필 설정에 오류가 발생했습니다. 대시보드에서 다시 설정해주세요.');
+      }
+    }
+  };
+
   useEffect(() => {
     // 리디렉션 후 결과 처리
     const checkRedirectResult = async () => {
       try {
         console.log('🔍 [STEP 4] Firebase 리디렉션 결과 확인 시작');
+        console.log('🔍 [STEP 4.1] 현재 URL 분석:', {
+          href: window.location.href,
+          pathname: window.location.pathname,
+          search: window.location.search,
+          hash: window.location.hash,
+          origin: window.location.origin,
+          hostname: window.location.hostname
+        });
+        
+        // URL에 Firebase 인증 관련 매개변수가 있는지 확인
+        const urlParams = new URLSearchParams(window.location.search);
+        const hasAuthParams = {
+          state: !!urlParams.get('state'),
+          code: !!urlParams.get('code'), 
+          authuser: !!urlParams.get('authuser'),
+          prompt: !!urlParams.get('prompt'),
+          scope: !!urlParams.get('scope')
+        };
+        
+        console.log('🔍 [STEP 4.2] URL 매개변수 분석:', {
+          urlParams: Array.from(urlParams.entries()),
+          authParams: hasAuthParams,
+          isLikelyAuthReturn: Object.values(hasAuthParams).some(Boolean)
+        });
+        
         const result = await handleRedirectResult();
         
+        if (result?.user) {
+          await processAuthResult(result);
+        } else {
+          console.log('ℹ️ [STEP 4] Firebase 리디렉션 결과 없음 - 정상적인 상황 (페이지 새로고침 등)');
+        }
+      } catch (error) {
+        console.error('💥 [ERROR STEP 4] 리디렉션 결과 처리 오류:', {
+          timestamp: new Date().toISOString(),
+          error: error,
+          errorMessage: error instanceof Error ? error.message : String(error),
+          errorStack: error instanceof Error ? error.stack : undefined
+        });
+        
+        // Firebase 인증 관련 특정 에러 처리
+        if (error instanceof Error) {
+          if (error.message.includes('이미 가입된 이메일')) {
+            alert(error.message + '\n\n로그인 페이지로 이동합니다.');
+            window.location.href = '/login';
+          } else if (error.message.includes('네트워크')) {
+            alert(error.message);
+          } else if (error.message.includes('취소')) {
+            // 사용자가 취소한 경우 조용히 처리
+            console.log('ℹ️ [INFO] 사용자가 로그인을 취소함');
+          } else {
+            alert('로그인 처리 중 오류가 발생했습니다: ' + error.message);
+          }
+        }
+      }
+    };
+
+    // 인증 성공 처리를 위한 공통 함수
+    const processAuthResult = async (result: any) => {
+      try {
         if (result?.user) {
           console.log('✅ [STEP 4] Firebase 회원가입 성공:', {
             timestamp: new Date().toISOString(),
@@ -195,9 +409,6 @@ export function useFirebaseAuth() {
           }, 2000); // 2초로 증가하여 API 완료 보장
           
           console.log('⚠️ [STEP 8.1] 리디렉션 명령 예약됨 (2초 후 실행)');
-          
-        } else {
-          console.log('ℹ️ [STEP 4] Firebase 리디렉션 결과 없음 - 정상적인 상황 (페이지 새로고침 등)');
         }
       } catch (error) {
         console.error('💥 [ERROR STEP 4] 리디렉션 결과 처리 오류:', {
@@ -249,10 +460,16 @@ export function useFirebaseAuth() {
 
   const loginWithGoogle = async () => {
     try {
-      console.log('📱 [STEP 3.1] Google signInWithRedirect 호출 시작');
-      await signInWithGoogle();
-      // signInWithRedirect는 페이지를 이동시키므로 여기서 return이 실행되지 않음
-      console.log('⚠️ [STEP 3.1.1] Google signInWithRedirect 후 - 이 로그가 보이면 리디렉션 실패');
+      console.log('📱 [STEP 3.1] Google signInWithPopup 호출 시작');
+      const result = await signInWithGoogle();
+      console.log('✅ [STEP 3.1.1] Google signInWithPopup 성공 - 즉시 프로필 처리 시작');
+      
+      // 팝업 방식에서는 즉시 결과를 받으므로 여기서 프로필 처리
+      if (result?.user) {
+        await processAuthResult(result);
+      }
+      
+      return result;
     } catch (error) {
       console.error('💥 [ERROR STEP 3.1] Google 로그인 오류:', {
         timestamp: new Date().toISOString(),
@@ -266,10 +483,16 @@ export function useFirebaseAuth() {
 
   const loginWithApple = async () => {
     try {
-      console.log('🍎 [STEP 3.2] Apple signInWithRedirect 호출 시작');
-      await signInWithApple();
-      // signInWithRedirect는 페이지를 이동시키므로 여기서 return이 실행되지 않음
-      console.log('⚠️ [STEP 3.2.1] Apple signInWithRedirect 후 - 이 로그가 보이면 리디렉션 실패');
+      console.log('🍎 [STEP 3.2] Apple signInWithPopup 호출 시작');
+      const result = await signInWithApple();
+      console.log('✅ [STEP 3.2.1] Apple signInWithPopup 성공 - 즉시 프로필 처리 시작');
+      
+      // 팝업 방식에서는 즉시 결과를 받으므로 여기서 프로필 처리
+      if (result?.user) {
+        await processAuthResult(result);
+      }
+      
+      return result;
     } catch (error) {
       console.error('💥 [ERROR STEP 3.2] Apple 로그인 오류:', {
         timestamp: new Date().toISOString(),
