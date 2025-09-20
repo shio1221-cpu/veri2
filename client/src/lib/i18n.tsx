@@ -1060,6 +1060,12 @@ const enDict = {
   'websocket.reconnected.desc': 'Connection restored successfully',
   'websocket.error.title': 'Connection Error',
   'websocket.error.desc': 'Unable to establish connection',
+  
+  // SEO Meta Tags  
+  'seo.about.title': 'About VeriCrew - K-Beauty Product Testing Platform',
+  'seo.about.description': 'Learn how VeriCrew connects K-beauty brands with global consumers for authentic product validation and market success.',
+  'seo.crew.title': 'VeriCrew Dashboard - K-Beauty Product Testing',
+  'seo.crew.description': 'Track campaign progress, test products, and submit reviews on your VeriCrew crew dashboard.',
 };
 
 // Language dictionaries - Korean

@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest } from "@/lib/queryClient";
@@ -380,10 +380,10 @@ export default function CrewDashboard() {
               <DialogContent className="max-w-2xl">
                 <DialogHeader>
                   <DialogTitle>Edit Profile</DialogTitle>
-                  <p className="text-sm text-muted-foreground">
+                  <DialogDescription className="text-sm text-muted-foreground flex items-center">
                     <AlertTriangle className="h-4 w-4 text-amber-500 mr-2" />
                     Update your information to ensure accurate product delivery
-                  </p>
+                  </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={form.handleSubmit((data) => updateProfileMutation.mutate(data as ProfileSetup))} className="space-y-6 mt-4">
                   {/* 주소 확인 섹션 - 강조된 UI */}
