@@ -170,11 +170,12 @@ export default function CrewDashboard() {
     },
     onSuccess: () => {
       toast({
-        title: (t as any)('msg.profileUpdated', 'Profile Updated'),
-        description: (t as any)('msg.profileUpdated', 'Your profile has been updated successfully!'),
+        title: 'Profile Updated',
+        description: '프로필이 성공적으로 업데이트되었습니다!',
       });
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       setShowEditProfile(false);
+      // 대시보드로 리디렉션 (이미 대시보드에 있으므로 모달만 닫음)
     },
     onError: (error: any) => {
       toast({
@@ -294,24 +295,48 @@ export default function CrewDashboard() {
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" data-testid="button-edit-profile">
                   <Edit className="h-4 w-4 mr-2" />
-                  {(t as any)('common.edit.profile')}
+                  Edit
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-2xl">
                 <DialogHeader>
-                  <DialogTitle>{(t as any)('common.edit.profile')}</DialogTitle>
+                  <DialogTitle>Edit Profile</DialogTitle>
                   <p className="text-sm text-muted-foreground">
                     <AlertTriangle className="h-4 w-4 text-amber-500 mr-2" />
-                    {(t as any)('crew.shipping.addressAccuracy')}
+                    Update your information to ensure accurate product delivery
                   </p>
                 </DialogHeader>
                 <form onSubmit={form.handleSubmit((data) => updateProfileMutation.mutate(data as ProfileSetup))} className="space-y-6 mt-4">
+                  {/* 주소 확인 섹션 - 강조된 UI */}
+                  <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-6">
+                    <h3 className="text-lg font-semibold text-foreground mb-3 flex items-center">
+                      <MapPin className="h-5 w-5 mr-2 text-blue-600" />
+                      Shipping Address
+                    </h3>
+                    
+                    {/* 현재 주소 표시 */}
+                    <div className="bg-white dark:bg-gray-900 border rounded-md p-3 mb-4">
+                      <p className="text-sm font-medium text-muted-foreground mb-1">Current Address:</p>
+                      <p className="text-foreground">
+                        {user?.city}, {user?.state}, {user?.country}
+                      </p>
+                    </div>
+                    
+                    {/* 배송 안내 문구 */}
+                    <div className="flex items-start space-x-2 text-sm text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/30 p-3 rounded-md">
+                      <div className="text-lg">📦</div>
+                      <p className="font-medium">
+                        배송을 위해 정확한 주소가 맞는지 꼭 확인해주세요
+                      </p>
+                    </div>
+                  </div>
+                  
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="country">{(t as any)('crew.form.country')} {(t as any)('crew.form.required')}</Label>
+                      <Label htmlFor="country">Country *</Label>
                       <Input
                         id="country"
-                        placeholder={(t as any)('crew.form.countryPlaceholder')}
+                        placeholder="Enter your country"
                         {...form.register("country")}
                         className={form.formState.errors.country ? "border-destructive" : ""}
                       />
@@ -320,18 +345,18 @@ export default function CrewDashboard() {
                       )}
                     </div>
                     <div>
-                      <Label htmlFor="state">{(t as any)('crew.form.state')}</Label>
+                      <Label htmlFor="state">State/Province</Label>
                       <Input
                         id="state"
-                        placeholder={(t as any)('crew.form.statePlaceholder')}
+                        placeholder="Enter your state or province"
                         {...form.register("state")}
                       />
                     </div>
                     <div>
-                      <Label htmlFor="city">{(t as any)('crew.form.city')} {(t as any)('crew.form.required')}</Label>
+                      <Label htmlFor="city">City *</Label>
                       <Input
                         id="city"
-                        placeholder={(t as any)('crew.form.cityPlaceholder')}
+                        placeholder="Enter your city"
                         {...form.register("city")}
                         className={form.formState.errors.city ? "border-destructive" : ""}
                       />
@@ -340,17 +365,73 @@ export default function CrewDashboard() {
                       )}
                     </div>
                     <div>
-                      <Label htmlFor="skinType">{(t as any)('crew.form.skinType')}</Label>
+                      <Label htmlFor="skinType">Skin Type</Label>
                       <select 
                         id="skinType"
                         {...form.register("skinType")}
                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                       >
-                        <option value="dry">{(t as any)('crew.skinType.dry')}</option>
-                        <option value="oily">{(t as any)('crew.skinType.oily')}</option>
-                        <option value="combination">{(t as any)('crew.skinType.combination')}</option>
-                        <option value="normal">{(t as any)('crew.skinType.normal')}</option>
-                        <option value="sensitive">{(t as any)('crew.skinType.sensitive')}</option>
+                        <option value="dry">Dry</option>
+                        <option value="oily">Oily</option>
+                        <option value="combination">Combination</option>
+                        <option value="normal">Normal</option>
+                        <option value="sensitive">Sensitive</option>
+                      </select>
+                    </div>
+                  </div>
+                  
+                  {/* 피부 고민 선택 필드 */}
+                  <div>
+                    <Label>Skin Concerns (Select up to 3)</Label>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2">
+                      {[
+                        { value: "acne", label: "Acne/Blemishes" },
+                        { value: "pores", label: "Large Pores" },
+                        { value: "wrinkles", label: "Fine Lines/Wrinkles" },
+                        { value: "firmness", label: "Loss of Firmness" },
+                        { value: "pigmentation", label: "Dark Spots" },
+                        { value: "redness", label: "Redness/Irritation" },
+                        { value: "dullness", label: "Dullness" },
+                        { value: "texture", label: "Uneven Texture" },
+                        { value: "dehydration", label: "Dehydration" }
+                      ].map((concern) => (
+                        <label key={concern.value} className="flex items-center space-x-2 text-sm">
+                          <input
+                            type="checkbox"
+                            value={concern.value}
+                            {...form.register("skinConcerns")}
+                            className="rounded border-input"
+                          />
+                          <span>{concern.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  
+                  {/* 생년월일 필드 */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="birthYear">Birth Year</Label>
+                      <Input
+                        id="birthYear"
+                        type="number"
+                        placeholder="1990"
+                        {...form.register("birthYear", { valueAsNumber: true })}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="birthMonth">Birth Month</Label>
+                      <select 
+                        id="birthMonth"
+                        {...form.register("birthMonth", { valueAsNumber: true })}
+                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      >
+                        <option value="">Select month</option>
+                        {Array.from({ length: 12 }, (_, i) => (
+                          <option key={i + 1} value={i + 1}>
+                            {new Date(0, i).toLocaleString('en', { month: 'long' })}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -360,7 +441,7 @@ export default function CrewDashboard() {
                       variant="outline" 
                       onClick={() => setShowEditProfile(false)}
                     >
-                      {(t as any)('common.cancel')}
+                      Cancel
                     </Button>
                     <Button 
                       type="submit" 
@@ -370,12 +451,12 @@ export default function CrewDashboard() {
                       {updateProfileMutation.isPending ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                          {(t as any)('common.saving')}
+                          Saving...
                         </>
                       ) : (
                         <>
                           <Save className="h-4 w-4 mr-2" />
-                          {(t as any)('common.save')} {(t as any)('common.edit')}
+                          Save Changes
                         </>
                       )}
                     </Button>
