@@ -314,12 +314,12 @@ export default function CrewDashboard() {
                       {user?.addressVerified ? (
                         <div className="flex items-center text-green-600">
                           <CheckCircle2 className="h-3 w-3 mr-1" />
-                          Verified Address
+                          주소 인증 완료
                         </div>
                       ) : (
                         <div className="flex items-center text-amber-600">
                           <AlertCircle className="h-3 w-3 mr-1" />
-                          Needs Verification
+                          주소 인증 필요
                         </div>
                       )}
                     </div>
@@ -409,12 +409,12 @@ export default function CrewDashboard() {
                         {user?.addressVerified ? (
                           <div className="flex items-center text-green-600 text-xs mt-2">
                             <CheckCircle2 className="h-3 w-3 mr-1" />
-                            Address Verified
+                            주소 인증 완료
                           </div>
                         ) : (
                           <div className="flex items-center text-amber-600 text-xs mt-2">
                             <AlertCircle className="h-3 w-3 mr-1" />
-                            Address Not Verified
+                            주소 인증 필요
                           </div>
                         )}
                       </div>

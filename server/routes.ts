@@ -241,6 +241,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/profile/setup', async (req: any, res) => {
     try {
       const firebaseUserId = req.user.claims.sub;
+      
+      // 디버깅: 전송된 데이터 로깅
+      console.log('📝 [PROFILE] 클라이언트에서 전송된 데이터:', {
+        timestamp: new Date().toISOString(),
+        hasStreetAddress: !!req.body.streetAddress,
+        hasPostalCode: !!req.body.postalCode,
+        hasCountry: !!req.body.country,
+        hasCity: !!req.body.city,
+        streetAddress: req.body.streetAddress || 'MISSING',
+        postalCode: req.body.postalCode || 'MISSING',
+        country: req.body.country || 'MISSING',
+        city: req.body.city || 'MISSING'
+      });
+      
       const profileData = profileSetupSchema.parse(req.body);
       
       // 🔧 Firebase UID로 실제 데이터베이스 사용자 조회 (auth/user와 동일한 로직)
