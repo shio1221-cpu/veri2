@@ -99,13 +99,13 @@ export default function CrewDashboard() {
   // Set SEO meta tags
   useEffect(() => {
     // Set localized page title and meta description
-    document.title = t('seo.crew.title', 'Crew Dashboard | VeriCrew');
+    document.title = (t as any)('seo.crew.title', 'Crew Dashboard | VeriCrew');
     
     // Set HTML lang attribute
     document.documentElement.lang = language === 'ko' ? 'ko' : 'en';
     
     // Set meta description
-    const pageDesc = t('seo.crew.description', 'Track your testing campaigns, submit reviews, and manage your VeriCrew activities from your personal dashboard.');
+    const pageDesc = (t as any)('seo.crew.description', 'Track your testing campaigns, submit reviews, and manage your VeriCrew activities from your personal dashboard.');
     const metaDescription = document.querySelector('meta[name="description"]');
     if (metaDescription) {
       metaDescription.setAttribute('content', pageDesc);
@@ -127,7 +127,7 @@ export default function CrewDashboard() {
       tag.setAttribute('content', content);
     };
 
-    setOgTag('og:title', t('seo.crew.title', 'Crew Dashboard | VeriCrew'));
+    setOgTag('og:title', (t as any)('seo.crew.title', 'Crew Dashboard | VeriCrew'));
     setOgTag('og:description', pageDesc);
     setOgTag('og:url', window.location.href);
     setOgTag('og:type', 'website');
@@ -144,7 +144,7 @@ export default function CrewDashboard() {
     };
     
     setTwitterTag('twitter:card', 'summary_large_image');
-    setTwitterTag('twitter:title', t('seo.crew.title', 'Crew Dashboard | VeriCrew'));
+    setTwitterTag('twitter:title', (t as any)('seo.crew.title', 'Crew Dashboard | VeriCrew'));
     setTwitterTag('twitter:description', pageDesc);
     setTwitterTag('twitter:image', logoImage);
   }, [language, t]);
@@ -171,21 +171,21 @@ export default function CrewDashboard() {
         },
         body: JSON.stringify(data),
       });
-      if (!response.ok) throw new Error(t('msg.profileUpdateFailed'));
+      if (!response.ok) throw new Error((t as any)('msg.profileUpdateFailed'));
       return response.json();
     },
     onSuccess: () => {
       toast({
-        title: t('msg.profileUpdated', 'Profile Updated'),
-        description: t('msg.profileUpdated', 'Your profile has been updated successfully!'),
+        title: (t as any)('msg.profileUpdated', 'Profile Updated'),
+        description: (t as any)('msg.profileUpdated', 'Your profile has been updated successfully!'),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       setShowEditProfile(false);
     },
     onError: (error: any) => {
       toast({
-        title: t('msg.profileUpdateFailed', 'Update Failed'), 
-        description: error.message || t('msg.profileUpdateFailed', 'Failed to update profile'),
+        title: (t as any)('msg.profileUpdateFailed', 'Update Failed'), 
+        description: error.message || (t as any)('msg.profileUpdateFailed', 'Failed to update profile'),
         variant: "destructive",
       });
     },
@@ -228,12 +228,12 @@ export default function CrewDashboard() {
 
   const getPointReasonText = (reason: string) => {
     const reasons: { [key: string]: string } = {
-      PROFILE_COMPLETED: t('gamification.points.profileCompleted'),
-      REVIEW_SUBMITTED: t('gamification.points.reviewSubmitted'),
-      COMMUNITY_POST: t('gamification.points.communityPost'),
-      COMMUNITY_COMMENT: t('gamification.points.communityComment'),
-      DAILY_LOGIN: t('gamification.points.dailyLogin'),
-      ACHIEVEMENT_EARNED: t('gamification.points.achievementEarned'),
+      PROFILE_COMPLETED: (t as any)('gamification.points.profileCompleted'),
+      REVIEW_SUBMITTED: (t as any)('gamification.points.reviewSubmitted'),
+      COMMUNITY_POST: (t as any)('gamification.points.communityPost'),
+      COMMUNITY_COMMENT: (t as any)('gamification.points.communityComment'),
+      DAILY_LOGIN: (t as any)('gamification.points.dailyLogin'),
+      ACHIEVEMENT_EARNED: (t as any)('gamification.points.achievementEarned'),
     };
     return reasons[reason] || reason;
   };
@@ -277,7 +277,7 @@ export default function CrewDashboard() {
                 data-testid="button-about"
               >
                 <Info className="h-4 w-4 mr-2" />
-                {t('nav.about', 'About VeriCrew')}
+                {(t as any)('nav.about', 'About VeriCrew')}
               </Button>
               {/* Hidden per PRD v3.0
               <Button 
@@ -286,7 +286,7 @@ export default function CrewDashboard() {
                 data-testid="button-community"
               >
                 <Users className="h-4 w-4 mr-2" />
-                {t('nav.community', 'Community')}
+                {(t as any)('nav.community', 'Community')}
               </Button>
               */}
               {user?.isAdmin && (
@@ -297,7 +297,7 @@ export default function CrewDashboard() {
                   data-testid="button-admin-dashboard"
                 >
                   <Settings className="h-4 w-4 mr-2" />
-                  {t('nav.admin', 'Admin')}
+                  {(t as any)('nav.admin', 'Admin')}
                 </Button>
               )}
               <Button 
@@ -310,7 +310,7 @@ export default function CrewDashboard() {
                 data-testid="button-logout"
               >
                 <LogOut className="h-4 w-4 mr-2" />
-                {t('nav.logout', 'Logout')}
+                {(t as any)('nav.logout', 'Logout')}
               </Button>
             </div>
           </div>
@@ -320,10 +320,10 @@ export default function CrewDashboard() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-foreground mb-2" data-testid="text-page-title">
-            {t('crew.title', 'My Dashboard')}
+            {(t as any)('crew.title', 'My Dashboard')}
           </h1>
           <p className="text-muted-foreground" data-testid="text-page-description">
-            {t('crew.subtitle')}
+            {(t as any)('crew.subtitle')}
           </p>
         </div>
 
@@ -346,11 +346,11 @@ export default function CrewDashboard() {
                 </p>
                 <div className="flex items-center space-x-4 text-sm">
                   <span className="inline-flex items-center px-2 py-1 rounded-full bg-accent/20 text-accent" data-testid="text-skin-type">
-                    <Leaf className="h-3 w-3 mr-1" />{user?.skinType && t(`crew.skinType.${user.skinType}`)} {t('crew.skinType.suffix')}
+                    <Leaf className="h-3 w-3 mr-1" />{user?.skinType && t(`crew.skinType.${user.skinType}`)} {(t as any)('crew.skinType.suffix')}
                   </span>
                   {user?.skinConcerns && user?.skinConcerns.length > 0 && (
                     <span className="inline-flex items-center px-2 py-1 rounded-full bg-secondary/20 text-secondary" data-testid="text-skin-concerns">
-                      <Star className="h-3 w-3 mr-1" />{user?.skinConcerns.length} {t('crew.concerns.suffix')}
+                      <Star className="h-3 w-3 mr-1" />{user?.skinConcerns.length} {(t as any)('crew.concerns.suffix')}
                     </span>
                   )}
                 </div>
@@ -360,24 +360,24 @@ export default function CrewDashboard() {
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" data-testid="button-edit-profile">
                   <Edit className="h-4 w-4 mr-2" />
-                  {t('common.edit.profile')}
+                  {(t as any)('common.edit.profile')}
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-2xl">
                 <DialogHeader>
-                  <DialogTitle>{t('common.edit.profile')}</DialogTitle>
+                  <DialogTitle>{(t as any)('common.edit.profile')}</DialogTitle>
                   <p className="text-sm text-muted-foreground">
                     <AlertTriangle className="h-4 w-4 text-amber-500 mr-2" />
-                    {t('crew.shipping.addressAccuracy')}
+                    {(t as any)('crew.shipping.addressAccuracy')}
                   </p>
                 </DialogHeader>
                 <form onSubmit={form.handleSubmit((data) => updateProfileMutation.mutate(data as ProfileSetup))} className="space-y-6 mt-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="country">{t('crew.form.country')} {t('crew.form.required')}</Label>
+                      <Label htmlFor="country">{(t as any)('crew.form.country')} {(t as any)('crew.form.required')}</Label>
                       <Input
                         id="country"
-                        placeholder={t('crew.form.countryPlaceholder')}
+                        placeholder={(t as any)('crew.form.countryPlaceholder')}
                         {...form.register("country")}
                         className={form.formState.errors.country ? "border-destructive" : ""}
                       />
@@ -386,18 +386,18 @@ export default function CrewDashboard() {
                       )}
                     </div>
                     <div>
-                      <Label htmlFor="state">{t('crew.form.state')}</Label>
+                      <Label htmlFor="state">{(t as any)('crew.form.state')}</Label>
                       <Input
                         id="state"
-                        placeholder={t('crew.form.statePlaceholder')}
+                        placeholder={(t as any)('crew.form.statePlaceholder')}
                         {...form.register("state")}
                       />
                     </div>
                     <div>
-                      <Label htmlFor="city">{t('crew.form.city')} {t('crew.form.required')}</Label>
+                      <Label htmlFor="city">{(t as any)('crew.form.city')} {(t as any)('crew.form.required')}</Label>
                       <Input
                         id="city"
-                        placeholder={t('crew.form.cityPlaceholder')}
+                        placeholder={(t as any)('crew.form.cityPlaceholder')}
                         {...form.register("city")}
                         className={form.formState.errors.city ? "border-destructive" : ""}
                       />
@@ -406,17 +406,17 @@ export default function CrewDashboard() {
                       )}
                     </div>
                     <div>
-                      <Label htmlFor="skinType">{t('crew.form.skinType')}</Label>
+                      <Label htmlFor="skinType">{(t as any)('crew.form.skinType')}</Label>
                       <select 
                         id="skinType"
                         {...form.register("skinType")}
                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                       >
-                        <option value="dry">{t('crew.skinType.dry')}</option>
-                        <option value="oily">{t('crew.skinType.oily')}</option>
-                        <option value="combination">{t('crew.skinType.combination')}</option>
-                        <option value="normal">{t('crew.skinType.normal')}</option>
-                        <option value="sensitive">{t('crew.skinType.sensitive')}</option>
+                        <option value="dry">{(t as any)('crew.skinType.dry')}</option>
+                        <option value="oily">{(t as any)('crew.skinType.oily')}</option>
+                        <option value="combination">{(t as any)('crew.skinType.combination')}</option>
+                        <option value="normal">{(t as any)('crew.skinType.normal')}</option>
+                        <option value="sensitive">{(t as any)('crew.skinType.sensitive')}</option>
                       </select>
                     </div>
                   </div>
@@ -426,7 +426,7 @@ export default function CrewDashboard() {
                       variant="outline" 
                       onClick={() => setShowEditProfile(false)}
                     >
-                      {t('common.cancel')}
+                      {(t as any)('common.cancel')}
                     </Button>
                     <Button 
                       type="submit" 
@@ -436,12 +436,12 @@ export default function CrewDashboard() {
                       {updateProfileMutation.isPending ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                          {t('common.saving')}
+                          {(t as any)('common.saving')}
                         </>
                       ) : (
                         <>
                           <Save className="h-4 w-4 mr-2" />
-                          {t('common.save')} {t('common.edit')}
+                          {(t as any)('common.save')} {(t as any)('common.edit')}
                         </>
                       )}
                     </Button>
@@ -457,7 +457,7 @@ export default function CrewDashboard() {
           <CardHeader>
             <CardTitle className="flex items-center space-x-2" data-testid="text-rewards-title">
               <Trophy className="h-5 w-5 text-primary" />
-              <span>{t('gamification.title', 'Rewards & Progress')}</span>
+              <span>{(t as any)('gamification.title', 'Rewards & Progress')}</span>
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -467,12 +467,12 @@ export default function CrewDashboard() {
                 <div className="flex items-center justify-between mb-6">
                   <div>
                     <h3 className="text-2xl font-bold text-foreground mb-2" data-testid="text-total-points">
-                      {gamificationStatus?.totalPoints?.toLocaleString() || 0} {t('gamification.totalPoints', 'Points')}
+                      {gamificationStatus?.totalPoints?.toLocaleString() || 0} {(t as any)('gamification.totalPoints', 'Points')}
                     </h3>
                     <div className="flex items-center space-x-2">
                       <Badge className={getTierColor(gamificationStatus?.currentTier || "bronze")} data-testid="badge-current-tier">
                         <Medal className="h-4 w-4 mr-2" />
-                        {gamificationStatus?.tierInfo?.name || t('gamification.tier.bronze', 'Bronze Explorer')}
+                        {gamificationStatus?.tierInfo?.name || (t as any)('gamification.tier.bronze', 'Bronze Explorer')}
                       </Badge>
                       {gamificationStatus?.nextTierInfo && (
                         <>
@@ -496,7 +496,7 @@ export default function CrewDashboard() {
                 {gamificationStatus?.nextTierInfo && (
                   <div className="mb-4">
                     <div className="flex justify-between text-sm text-muted-foreground mb-2">
-                      <span>{t('gamification.progressTo', 'Progress to')} {gamificationStatus.nextTierInfo.name}</span>
+                      <span>{(t as any)('gamification.progressTo', 'Progress to')} {gamificationStatus.nextTierInfo.name}</span>
                       <span data-testid="text-tier-progress">
                         {gamificationStatus.totalPoints}/{gamificationStatus.nextTierInfo.min}
                       </span>
@@ -507,7 +507,7 @@ export default function CrewDashboard() {
                       data-testid="progress-tier"
                     />
                     <div className="text-xs text-muted-foreground mt-2">
-                      {Math.max(0, gamificationStatus.nextTierInfo.min - gamificationStatus.totalPoints)} {t('gamification.pointsToGo', 'points to go')}
+                      {Math.max(0, gamificationStatus.nextTierInfo.min - gamificationStatus.totalPoints)} {(t as any)('gamification.pointsToGo', 'points to go')}
                     </div>
                   </div>
                 )}
@@ -521,9 +521,9 @@ export default function CrewDashboard() {
                 <h3 className="text-2xl font-bold text-foreground mb-1" data-testid="text-current-streak">
                   {gamificationStatus?.currentStreak || 0} Days
                 </h3>
-                <p className="text-sm text-muted-foreground mb-3">{t('gamification.currentStreak', 'Current Streak')}</p>
+                <p className="text-sm text-muted-foreground mb-3">{(t as any)('gamification.currentStreak', 'Current Streak')}</p>
                 <div className="text-xs text-muted-foreground">
-                  {t('gamification.bestStreak', 'Best')}: {gamificationStatus?.longestStreak || 0} {t('gamification.days', 'days')}
+                  {(t as any)('gamification.bestStreak', 'Best')}: {gamificationStatus?.longestStreak || 0} {(t as any)('gamification.days', 'days')}
                 </div>
               </div>
             </div>
@@ -537,7 +537,7 @@ export default function CrewDashboard() {
               <div className="text-2xl font-bold text-primary mb-2" data-testid="text-active-campaigns">
                 {Array.isArray(campaigns) ? campaigns.filter((c: any) => ['accepted', 'shipping_confirmed', 'in_progress'].includes(c.status)).length : 0}
               </div>
-              <p className="text-muted-foreground">{t('crew.campaigns.active')}</p>
+              <p className="text-muted-foreground">{(t as any)('crew.campaigns.active')}</p>
             </CardContent>
           </Card>
           <Card>
@@ -545,7 +545,7 @@ export default function CrewDashboard() {
               <div className="text-2xl font-bold text-accent mb-2" data-testid="text-pending-reviews">
                 {Array.isArray(campaigns) ? campaigns.filter((c: any) => c.status === 'in_progress').length : 0}
               </div>
-              <p className="text-muted-foreground">{t('crew.cards.pendingReviews')}</p>
+              <p className="text-muted-foreground">{(t as any)('crew.cards.pendingReviews')}</p>
             </CardContent>
           </Card>
           <Card>
@@ -553,7 +553,7 @@ export default function CrewDashboard() {
               <div className="text-2xl font-bold text-secondary mb-2" data-testid="text-completed-campaigns">
                 {Array.isArray(campaigns) ? campaigns.filter((c: any) => c.status === 'completed').length : 0}
               </div>
-              <p className="text-muted-foreground">{t('crew.cards.completed')}</p>
+              <p className="text-muted-foreground">{(t as any)('crew.cards.completed')}</p>
             </CardContent>
           </Card>
         </div>
@@ -562,14 +562,14 @@ export default function CrewDashboard() {
         <Card className="mb-8">
           <div className="p-6 border-b border-border">
             <h2 className="text-xl font-semibold text-foreground" data-testid="text-section-title">
-              {t('crew.campaigns.active')}
+              {(t as any)('crew.campaigns.active')}
             </h2>
           </div>
           <div className="p-6">
             {!campaigns || !Array.isArray(campaigns) || campaigns.length === 0 ? (
               <div className="text-center py-8">
                 <p className="text-muted-foreground" data-testid="text-no-campaigns">
-                  {t('crew.campaigns.empty')}
+                  {(t as any)('crew.campaigns.empty')}
                 </p>
               </div>
             ) : (
@@ -585,10 +585,10 @@ export default function CrewDashboard() {
                     </div>
                     <div className="flex-1">
                       <h3 className="font-semibold text-foreground mb-2" data-testid={`campaign-name-${campaign.id}`}>
-                        {campaign.name || t('crew.campaigns.defaultName')}
+                        {campaign.name || (t as any)('crew.campaigns.defaultName')}
                       </h3>
                       <p className="text-sm text-muted-foreground mb-3" data-testid={`campaign-description-${campaign.id}`}>
-                        {t('crew.campaigns.defaultDesc')}
+                        {(t as any)('crew.campaigns.defaultDesc')}
                       </p>
                       <div className="flex items-center space-x-4 mb-3">
                         <span 
@@ -605,7 +605,7 @@ export default function CrewDashboard() {
                             className="bg-primary text-primary-foreground"
                             data-testid={`button-accept-${campaign.id}`}
                           >
-                            {t('crew.actions.acceptConfirm')}
+                            {(t as any)('crew.actions.acceptConfirm')}
                           </Button>
                         )}
                         {campaign.status === 'in_progress' && (
@@ -614,12 +614,12 @@ export default function CrewDashboard() {
                             className="bg-secondary text-secondary-foreground"
                             data-testid={`button-submit-review-${campaign.id}`}
                           >
-                            {t('common.submit.review')}
+                            {(t as any)('common.submit.review')}
                           </Button>
                         )}
                         {campaign.status === 'shipping_confirmed' && (
                           <span className="text-sm text-muted-foreground" data-testid={`status-shipping-${campaign.id}`}>
-                            {t('crew.status.shipping')}
+                            {(t as any)('crew.status.shipping')}
                           </span>
                         )}
                       </div>
@@ -636,14 +636,14 @@ export default function CrewDashboard() {
           <CardHeader>
             <CardTitle className="flex items-center space-x-2" data-testid="text-achievements-title">
               <Star className="h-5 w-5 text-secondary" />
-              <span>{t('gamification.achievements', 'Achievements & Activity')}</span>
+              <span>{(t as any)('gamification.achievements', 'Achievements & Activity')}</span>
             </CardTitle>
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="achievements" className="space-y-6">
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="achievements">{t('gamification.achievements', 'Achievements')}</TabsTrigger>
-                <TabsTrigger value="activity">{t('gamification.recentActivity', 'Recent Activity')}</TabsTrigger>
+                <TabsTrigger value="achievements">{(t as any)('gamification.achievements', 'Achievements')}</TabsTrigger>
+                <TabsTrigger value="activity">{(t as any)('gamification.recentActivity', 'Recent Activity')}</TabsTrigger>
               </TabsList>
 
               {/* Achievements Tab */}
@@ -680,9 +680,9 @@ export default function CrewDashboard() {
                 ) : (
                   <div className="text-center py-8">
                     <Trophy className="h-16 w-16 text-muted-foreground mb-4" />
-                    <h3 className="text-xl font-semibold text-foreground mb-2">{t('gamification.noAchievements', 'No Achievements Yet')}</h3>
+                    <h3 className="text-xl font-semibold text-foreground mb-2">{(t as any)('gamification.noAchievements', 'No Achievements Yet')}</h3>
                     <p className="text-muted-foreground mb-4" data-testid="text-no-achievements">
-                      {t('gamification.achievementsDesc', 'Complete campaigns and engage with the community to earn achievements!')}
+                      {(t as any)('gamification.achievementsDesc', 'Complete campaigns and engage with the community to earn achievements!')}
                     </p>
                   </div>
                 )}
@@ -713,9 +713,9 @@ export default function CrewDashboard() {
                 ) : (
                   <div className="text-center py-8">
                     <History className="h-16 w-16 text-muted-foreground mb-4" />
-                    <h3 className="text-xl font-semibold text-foreground mb-2">{t('gamification.noActivity', 'No Recent Activity')}</h3>
+                    <h3 className="text-xl font-semibold text-foreground mb-2">{(t as any)('gamification.noActivity', 'No Recent Activity')}</h3>
                     <p className="text-muted-foreground" data-testid="text-no-activity">
-                      {t('gamification.activityDesc', 'Your recent point activities will appear here.')}
+                      {(t as any)('gamification.activityDesc', 'Your recent point activities will appear here.')}
                     </p>
                   </div>
                 )}

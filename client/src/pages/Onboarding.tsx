@@ -21,15 +21,15 @@ export default function Onboarding() {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       setCurrentStep(3);
       toast({
-        title: t('msg.profileUpdated.title', 'Profile Updated'),
-        description: t('msg.profileUpdated.desc', 'Your profile has been completed successfully!'),
+        title: (t as any)('msg.profileUpdated.title', 'Profile Updated'),
+        description: (t as any)('msg.profileUpdated.desc', 'Your profile has been completed successfully!'),
       });
     },
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: t('msg.unauthorized.title', 'Unauthorized'),
-          description: t('msg.unauthorized.desc', 'You are logged out. Logging in again...'),
+          title: (t as any)('msg.unauthorized.title', 'Unauthorized'),
+          description: (t as any)('msg.unauthorized.desc', 'You are logged out. Logging in again...'),
           variant: "destructive",
         });
         setTimeout(() => {
@@ -38,8 +38,8 @@ export default function Onboarding() {
         return;
       }
       toast({
-        title: t('msg.profileUpdateFailed.title', 'Update Failed'),
-        description: t('msg.profileUpdateFailed.desc', 'Failed to update profile. Please try again.'),
+        title: (t as any)('msg.profileUpdateFailed.title', 'Update Failed'),
+        description: (t as any)('msg.profileUpdateFailed.desc', 'Failed to update profile. Please try again.'),
         variant: "destructive",
       });
     },
@@ -54,7 +54,7 @@ export default function Onboarding() {
   };
 
   const handleGoToDashboard = () => {
-    window.location.href = "/";
+    window.location.href = "/app";
   };
 
   return (
