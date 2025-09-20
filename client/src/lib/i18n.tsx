@@ -1587,6 +1587,68 @@ const koDict = {
   'admin.campaign.confirmDelete': '정말로 이 캠페인을 삭제하시겠습니까?',
   'admin.campaign.deleteConfirmation': '이 작업은 되돌릴 수 없습니다.',
   
+  // About Page - 소개 페이지
+  'about.hero.title': 'VeriCrew 소개',
+  'about.hero.tagline': '제품에서 친구까지',
+  'about.hero.subtitle': '혁신적인 K-뷰티 브랜드와 열정적인 글로벌 소비자를 연결하여 진정한 시장 성공을 이끄는 authentic connections을 만듭니다.',
+  
+  // Problem Section - 문제점
+  'about.problem.title': 'K-뷰티 시장의 신뢰 위기',
+  'about.problem.subtitle': 'K-뷰티에 대한 글로벌 사랑에도 불구하고, 브랜드들은 진정한 시장 검증에 상당한 장벽을 직면하고 있습니다',
+  'about.problem.stat1.number': '90%',
+  'about.problem.stat1.text': '신규 시장 제품 실패율',
+  'about.problem.stat2.number': '67%',
+  'about.problem.stat2.text': '문화적 단절 문제',
+  'about.problem.stat3.number': '0',
+  'about.problem.stat3.text': '신뢰할 수 있는 출시 전 데이터',
+  'about.problem.stat4.number': '$2.3M',
+  'about.problem.stat4.text': '제품 출시 실패 평균 비용',
+  
+  // Solution Section - 해결책
+  'about.solution.title': '우리의 약속',
+  'about.solution.subtitle': 'VeriCrew는 당신의 나침반이지, 확성기가 아닙니다',
+  'about.solution.desc': '우리는 단순히 메시지를 증폭시키는 것이 아니라 정확성과 진정성으로 올바른 청중에게 안내합니다. 글로벌 뷰티 애호가 네트워크를 통해 새로운 시장을 자신 있게 탐색할 수 있도록 돕는 진정한 인사이트를 제공합니다.',
+  'about.solution.feature1.title': '진정한 검증',
+  'about.solution.feature1.desc': '타겟 시장의 실제 사용자로부터 받는 진짜 피드백',
+  'about.solution.feature2.title': '문화적 인텔리전스',
+  'about.solution.feature2.desc': '지역 뷰티 선호도와 트렌드에 대한 깊은 이해',
+  'about.solution.feature3.title': '데이터 기반 인사이트',
+  'about.solution.feature3.desc': '시장 전략을 수립하는 데 도움이 되는 실행 가능한 분석',
+  
+  // For Brands Section - 브랜드를 위한
+  'about.brands.title': '브랜드를 위한',
+  'about.brands.subtitle': '실제 사용자 인사이트로 제품 개발을 혁신하세요',
+  'about.brands.benefit1.title': '위험 감소',
+  'about.brands.benefit1.desc': '진정한 사용자 피드백으로 대규모 투자 전에 제품을 검증하세요',
+  'about.brands.benefit2.title': '글로벌 확장',
+  'about.brands.benefit2.desc': '다양한 시장에 접근하고 문화적 선호도를 이해하세요',
+  'about.brands.benefit3.title': '진정한 콘텐츠 제작',
+  'about.brands.benefit3.desc': '전환율을 높이는 진정한 리뷰와 사용자 제작 콘텐츠를 생성하세요',
+  'about.brands.benefit4.title': '커뮤니티 구축',
+  'about.brands.benefit4.desc': '가장 열정적인 고객들과 지속적인 관계를 구축하세요',
+  
+  // For Crew Section - 크루를 위한
+  'about.crew.title': '크루를 위한',
+  'about.crew.subtitle': '뷰티 여정을 발견하고, 테스트하고, 공유하세요',
+  'about.crew.benefit1.title': '독점 액세스',
+  'about.crew.benefit1.desc': '시장 출시 전 최신 K-뷰티 혁신에 먼저 접근하세요',
+  'about.crew.benefit2.title': '보상 획득',
+  'about.crew.benefit2.desc': '정직한 리뷰와 고품질 콘텐츠 제작에 대한 보상을 받으세요',
+  'about.crew.benefit3.title': '커뮤니티 참여',
+  'about.crew.benefit3.desc': '전 세계 뷰티 애호가들과 연결하세요',
+  'about.crew.benefit4.title': '영향력 행사',
+  'about.crew.benefit4.desc': '제품 개발에 영향을 주고 브랜드가 더 나은 제품을 만들도록 도우세요',
+  
+  // CTA Section - 행동 유도
+  'about.cta.title': 'VeriCrew 혁명에 동참할 준비가 되셨나요?',
+  'about.cta.subtitle': '다음 큰 아이디어를 검증하려는 브랜드든, 놀라운 제품을 발견할 준비가 된 뷰티 애호가든, VeriCrew가 여러분의 플랫폼입니다.',
+  'about.cta.brands': '브랜드 협력하기',
+  'about.cta.crew': '크루로 합류하기',
+  
+  // SEO Meta Tags - SEO 메타 태그
+  'seo.about.title': 'VeriCrew 소개 - K-뷰티 제품 테스팅 플랫폼',
+  'seo.about.description': 'VeriCrew가 K-뷰티 브랜드를 글로벌 소비자와 연결하여 진정한 제품 검증과 시장 성공을 달성하는 방법을 알아보세요.',
+
   // WebSocket - 연결 상태
   'websocket.reconnecting.title': '재연결 중...',
   'websocket.reconnecting.desc': '연결을 복구하려고 시도 중입니다',
