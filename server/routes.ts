@@ -1680,7 +1680,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      const userId = req.user.claims.sub;
+      const firebaseUserId = req.user.claims.sub;
+      
+      // Get the internal database user ID
+      let user = await storage.getUser(firebaseUserId);
+      
+      // Check if user exists by email (for Firebase UID changes)
+      if (!user) {
+        const existingUserByEmail = await storage.getUserByEmail(req.user.claims.email || '');
+        if (existingUserByEmail) {
+          user = existingUserByEmail;
+        }
+      }
+      
+      if (!user) {
+        return res.status(404).json({ 
+          messageKey: "server.error.userNotFound", 
+          params: {} 
+        });
+      }
+      
+      const userId = user.id; // Use internal database user ID
       
       // Initialize achievements if not done
       await gamificationService.initializeAchievements();

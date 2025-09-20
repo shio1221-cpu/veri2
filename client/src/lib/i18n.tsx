@@ -115,6 +115,7 @@ const enDict = {
   'nav.login': 'Login',
   'nav.discover': 'Discover',
   'nav.campaigns': 'Campaigns',
+  'nav.profile': 'Profile',
   
   // Common UI - Actions
   'common.actions.submit': 'Submit',
@@ -459,8 +460,14 @@ const enDict = {
   'gamification.pointsToGo': 'points to go!',
   'gamification.currentStreak': 'Current Streak',
   'gamification.longestStreak': 'Longest Streak',
+  'gamification.bestStreak': 'Best Streak',
+  'gamification.days': 'days',
   'gamification.recentActivity': 'Recent Activity',
   'gamification.achievements': 'Achievements',
+  'gamification.noAchievements': 'No achievements yet',
+  'gamification.achievementsDesc': 'Complete activities to unlock achievements',
+  'gamification.noActivity': 'No recent activity',
+  'gamification.activityDesc': 'Your recent points and activities will appear here',
   'gamification.leaderboard': 'Leaderboard',
   'gamification.points.profileCompleted': 'Profile Completed',
   'gamification.points.reviewSubmitted': 'Review Submitted',
@@ -1071,6 +1078,7 @@ const koDict = {
   'nav.login': '로그인',
   'nav.discover': '캠페인 찾기',
   'nav.campaigns': '캠페인',
+  'nav.profile': '프로필',
   
   // Common UI - Actions
   'common.actions.submit': '제출',
@@ -1435,8 +1443,14 @@ const koDict = {
   'gamification.pointsToGo': '포인트 남음!',
   'gamification.currentStreak': '현재 연속 기록',
   'gamification.longestStreak': '최장 연속 기록',
+  'gamification.bestStreak': '최고 연속 기록',
+  'gamification.days': '일',
   'gamification.recentActivity': '최근 활동',
   'gamification.achievements': '업적',
+  'gamification.noAchievements': '아직 업적이 없습니다',
+  'gamification.achievementsDesc': '활동을 완료하여 업적을 달성하세요',
+  'gamification.noActivity': '최근 활동이 없습니다',
+  'gamification.activityDesc': '최근 포인트와 활동이 여기에 표시됩니다',
   'gamification.leaderboard': '리더보드',
   'gamification.points.profileCompleted': '프로필 완성',
   'gamification.points.reviewSubmitted': '리뷰 제출',
@@ -1688,6 +1702,8 @@ const koDict = {
   // SEO Meta Tags - SEO 메타 태그
   'seo.about.title': 'VeriCrew 소개 - K-뷰티 제품 테스팅 플랫폼',
   'seo.about.description': 'VeriCrew가 K-뷰티 브랜드를 글로벌 소비자와 연결하여 진정한 제품 검증과 시장 성공을 달성하는 방법을 알아보세요.',
+  'seo.crew.title': 'VeriCrew 크루 대시보드 - K-뷰티 제품 테스팅',
+  'seo.crew.description': 'VeriCrew 크루 대시보드에서 캠페인 참여, 제품 테스트 진행 상황을 추적하고 리뷰를 제출하세요.',
 
   // WebSocket - 연결 상태
   'websocket.reconnecting.title': '재연결 중...',
