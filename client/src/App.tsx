@@ -10,6 +10,7 @@ import { PublicHeader } from "@/components/PublicHeader";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/Landing";
 import About from "@/pages/About";
+import Login from "@/pages/Login";
 import Onboarding from "@/pages/Onboarding";
 import QRCodeOnboarding from "@/pages/QRCodeOnboarding";
 import AdminDashboard from "@/pages/AdminDashboard";
@@ -117,6 +118,9 @@ function LandingPage() {
         <Switch>
           <Route path="/">
             <Landing />
+          </Route>
+          <Route path="/login">
+            <Login />
           </Route>
           <Route path="/about">
             <About />
