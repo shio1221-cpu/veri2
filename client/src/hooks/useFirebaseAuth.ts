@@ -511,6 +511,8 @@ export function useFirebaseAuth() {
     userDataLoading, // 백엔드 사용자 데이터 로딩 상태
     isAuthenticated: !!firebaseUser && authInitialized, // Firebase 인증 + 초기화 완료
     isUserDataReady: !!user && authInitialized, // 백엔드 사용자 데이터 + 초기화 완료
+    loginWithGoogle: loginWithGoogle, // 기존 함수명 유지
+    loginWithApple: loginWithApple, // 기존 함수명 유지
     signInWithGoogle,
     signInWithApple,
     logout,
