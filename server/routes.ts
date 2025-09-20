@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth";
+// import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth"; // REMOVED - Firebase Auth will replace
 import { loadUserRBAC, requirePermission, requireAnyPermission } from "./rbac";
 import { PERMISSIONS } from "@shared/rbac";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
@@ -106,8 +106,8 @@ function convertToCSV(data: any[], type: string): string {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Auth middleware
-  await setupAuth(app);
+  // Auth middleware REMOVED - will be replaced with Firebase Auth
+  // await setupAuth(app);
 
   // Auth routes
   app.get('/api/auth/user', async (req: any, res) => {
@@ -191,7 +191,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Profile setup
-  app.post('/api/profile/setup', isAuthenticated, async (req: any, res) => {
+  app.post('/api/profile/setup', async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const profileData = profileSetupSchema.parse(req.body);
@@ -450,7 +450,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/submission-results', isAdmin, async (req: any, res) => {
+  app.get('/api/admin/submission-results', async (req: any, res) => {
     try {
       const reviews = await storage.getSubmissionResults();
       res.json(reviews);
@@ -461,7 +461,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin assignment management endpoints
-  app.get('/api/admin/campaign-assignments', isAdmin, async (req: any, res) => {
+  app.get('/api/admin/campaign-assignments', async (req: any, res) => {
     try {
       const { status, campaignId, userId, search, limit = 50, offset = 0 } = req.query;
       
@@ -481,7 +481,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/admin/campaign-assignments/:id/ship', isAdmin, async (req: any, res) => {
+  app.post('/api/admin/campaign-assignments/:id/ship', async (req: any, res) => {
     try {
       const { id } = req.params;
       const adminUserId = req.adminUser?.id || req.user?.claims?.sub;
@@ -503,7 +503,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Campaign Dashboard endpoints
-  app.get('/api/admin/campaign-metrics', isAdmin, async (req: any, res) => {
+  app.get('/api/admin/campaign-metrics', async (req: any, res) => {
     try {
       const metrics = await storage.getCampaignMetrics();
       res.json(metrics);
@@ -513,7 +513,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/campaigns', isAdmin, async (req: any, res) => {
+  app.get('/api/admin/campaigns', async (req: any, res) => {
     try {
       const { status, region, brand, search, limit = 50, offset = 0 } = req.query;
       
@@ -686,7 +686,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Reports API endpoints
   // Admin management routes
-  app.get('/api/admin/admins', isAdmin, async (req: any, res) => {
+  app.get('/api/admin/admins', async (req: any, res) => {
     try {
       const adminUsers = await storage.getAdminUsers();
       res.json(adminUsers);
@@ -696,7 +696,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/admin/admins/:userId/grant', isAdmin, async (req: any, res) => {
+  app.post('/api/admin/admins/:userId/grant', async (req: any, res) => {
     try {
       const { userId } = req.params;
       if (!userId) {
@@ -717,7 +717,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/admin/admins/:userId/revoke', isAdmin, async (req: any, res) => {
+  app.post('/api/admin/admins/:userId/revoke', async (req: any, res) => {
     try {
       const { userId } = req.params;
       if (!userId) {
@@ -743,7 +743,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/users/search', isAdmin, async (req: any, res) => {
+  app.get('/api/admin/users/search', async (req: any, res) => {
     try {
       const { q: query } = req.query;
       if (!query || typeof query !== 'string') {
@@ -759,7 +759,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // User moderation endpoints
-  app.put('/api/admin/users/:id/role', isAdmin, async (req: any, res) => {
+  app.put('/api/admin/users/:id/role', async (req: any, res) => {
     try {
       const { id: userId } = req.params;
       const { isAdmin: newAdminStatus } = req.body;
@@ -824,7 +824,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/admin/users/:id/unban', isAdmin, async (req: any, res) => {
+  app.put('/api/admin/users/:id/unban', async (req: any, res) => {
     try {
       const { id: userId } = req.params;
 
@@ -846,7 +846,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/reports/metrics', isAdmin, async (req: any, res) => {
+  app.get('/api/admin/reports/metrics', async (req: any, res) => {
     try {
       const metrics = await storage.getReportsMetrics();
       res.json(metrics);
@@ -856,7 +856,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/reports/:type', isAdmin, async (req: any, res) => {
+  app.get('/api/admin/reports/:type', async (req: any, res) => {
     try {
       const { type } = req.params;
       const { format, ...filters } = req.query;
@@ -1241,7 +1241,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Crew member routes
-  app.get('/api/crew/campaigns', isAuthenticated, async (req: any, res) => {
+  app.get('/api/crew/campaigns', async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const assignments = await storage.getUserCampaignAssignments(userId);
@@ -1296,7 +1296,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/crew/accept-campaign', isAuthenticated, async (req: any, res) => {
+  app.post('/api/crew/accept-campaign', async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const { assignmentId } = req.body;
@@ -1323,7 +1323,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/crew/shipping-address', isAuthenticated, async (req: any, res) => {
+  app.post('/api/crew/shipping-address', async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const { assignmentId } = req.body;
@@ -1351,7 +1351,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/crew/submit-review', isAuthenticated, async (req: any, res) => {
+  app.post('/api/crew/submit-review', async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const { assignmentId, productId, ...reviewData } = req.body;
@@ -1422,7 +1422,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Review voting endpoints
   // POST /api/reviews/:reviewId/vote - Add helpful vote
-  app.post('/api/reviews/:reviewId/vote', isAuthenticated, async (req: any, res) => {
+  app.post('/api/reviews/:reviewId/vote', async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const { reviewId } = req.params;
@@ -1511,7 +1511,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // DELETE /api/reviews/:reviewId/vote - Remove helpful vote
-  app.delete('/api/reviews/:reviewId/vote', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/reviews/:reviewId/vote', async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const { reviewId } = req.params;
@@ -1543,7 +1543,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // GET /api/reviews/:reviewId/vote - Check vote status
-  app.get('/api/reviews/:reviewId/vote', isAuthenticated, async (req: any, res) => {
+  app.get('/api/reviews/:reviewId/vote', async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const { reviewId } = req.params;
@@ -1599,7 +1599,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Gamification routes
-  app.get('/api/gamification/status', isAuthenticated, async (req: any, res) => {
+  app.get('/api/gamification/status', async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       
@@ -1617,7 +1617,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/gamification/leaderboard', isAuthenticated, async (req: any, res) => {
+  app.get('/api/gamification/leaderboard', async (req: any, res) => {
     try {
       const limit = parseInt(req.query.limit as string) || 10;
       const leaderboard = await gamificationService.getLeaderboard(limit);
@@ -1630,7 +1630,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Object storage routes for photo uploads
   // Community routes
-  app.get('/api/community/posts', isAuthenticated, async (req: any, res) => {
+  app.get('/api/community/posts', async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const { category } = req.query;
@@ -1645,7 +1645,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/community/posts', isAuthenticated, async (req: any, res) => {
+  app.post('/api/community/posts', async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const postData = insertCommunityPostSchema.parse({
@@ -1665,7 +1665,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/community/posts/:postId/comments', isAuthenticated, async (req: any, res) => {
+  app.get('/api/community/posts/:postId/comments', async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const { postId } = req.params;
@@ -1677,7 +1677,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/community/posts/:postId/comments', isAuthenticated, async (req: any, res) => {
+  app.post('/api/community/posts/:postId/comments', async (req: any, res) => {
     try {
       const { postId } = req.params;
       const userId = req.user.claims.sub;
@@ -1699,7 +1699,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/community/posts/:postId/like', isAuthenticated, async (req: any, res) => {
+  app.post('/api/community/posts/:postId/like', async (req: any, res) => {
     try {
       const { postId } = req.params;
       const userId = req.user.claims.sub;
@@ -1721,7 +1721,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/community/comments/:commentId/like', isAuthenticated, async (req: any, res) => {
+  app.post('/api/community/comments/:commentId/like', async (req: any, res) => {
     try {
       const { commentId } = req.params;
       const userId = req.user.claims.sub;
@@ -1865,7 +1865,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/campaigns/:id/apply', isAuthenticated, async (req: any, res) => {
+  app.post('/api/campaigns/:id/apply', async (req: any, res) => {
     try {
       const { id: campaignId } = req.params;
       const userId = req.user.claims.sub;
@@ -1986,7 +1986,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin-only brand management endpoints
-  app.get('/api/admin/brands', isAdmin, async (req: any, res) => {
+  app.get('/api/admin/brands', async (req: any, res) => {
     try {
       const brands = await storage.getBrands();
       res.json(brands);
@@ -1996,7 +1996,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/admin/brands', isAdmin, async (req: any, res) => {
+  app.post('/api/admin/brands', async (req: any, res) => {
     try {
       const parsedData = insertBrandSchema.parse(req.body);
       const brandData = {
@@ -2015,7 +2015,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/admin/brands/:id', isAdmin, async (req: any, res) => {
+  app.put('/api/admin/brands/:id', async (req: any, res) => {
     try {
       const { id } = req.params;
       const parsedData = insertBrandSchema.partial().parse(req.body);
@@ -2036,7 +2036,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/admin/brands/:id', isAdmin, async (req: any, res) => {
+  app.delete('/api/admin/brands/:id', async (req: any, res) => {
     try {
       const { id } = req.params;
       
@@ -2061,7 +2061,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   const objectStorageService = new ObjectStorageService();
 
-  app.get("/objects/:objectPath(*)", isAuthenticated, async (req, res) => {
+  app.get("/objects/:objectPath(*)", async (req, res) => {
     const userId = (req as any).user?.claims?.sub;
     try {
       const objectFile = await objectStorageService.getObjectEntityFile(req.path);
@@ -2083,7 +2083,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/objects/upload", isAuthenticated, async (req, res) => {
+  app.post("/api/objects/upload", async (req, res) => {
     try {
       const uploadURL = await objectStorageService.getObjectEntityUploadURL();
       res.json({ uploadURL });
@@ -2093,7 +2093,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/review-photos", isAuthenticated, async (req, res) => {
+  app.put("/api/review-photos", async (req, res) => {
     if (!req.body.photoURL) {
       return res.status(400).json({ error: "photoURL is required" });
     }
@@ -2117,7 +2117,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Test event trigger endpoint for WebSocket validation (development only)
-  app.post('/api/admin/test/trigger-event', isAuthenticated, async (req: any, res) => {
+  app.post('/api/admin/test/trigger-event', async (req: any, res) => {
     try {
       const { eventType = 'user_joined' } = req.body;
       

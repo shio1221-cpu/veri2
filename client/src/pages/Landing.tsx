@@ -41,7 +41,12 @@ export default function Landing() {
   }, [language, t]);
 
   const handleJoinCrew = () => {
-    window.location.href = '/api/login?redirect=/app';
+    // Firebase login will be handled by PublicHeader
+    const authHook = import('@/hooks/useFirebaseAuth');
+    authHook.then(({ useFirebaseAuth }) => {
+      const { login } = useFirebaseAuth();
+      login();
+    });
   };
 
   return (

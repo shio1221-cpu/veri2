@@ -8,8 +8,16 @@ export function PublicHeader() {
   const { t } = useTranslation();
   const [, setLocation] = useLocation();
 
-  const handleLogin = () => {
-    window.location.href = "/api/login?redirect=/app";
+  const handleLogin = async () => {
+    try {
+      const { useFirebaseAuth } = await import('@/hooks/useFirebaseAuth');
+      const { login } = useFirebaseAuth();
+      await login();
+      // After successful login, redirect to app
+      setLocation('/app');
+    } catch (error) {
+      console.error('로그인 오류:', error);
+    }
   };
 
   return (

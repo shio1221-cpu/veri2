@@ -1,18 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
-import { User } from "@shared/schema";
+import { useFirebaseAuth } from './useFirebaseAuth';
 
 export function useAuth() {
-  const { data: user, isLoading } = useQuery<User | null>({
-    queryKey: ["/api/auth/user"],
-    retry: false,
-    refetchOnWindowFocus: false,
-    staleTime: 60000, // 1 minute
-    refetchInterval: false,
-  });
+  const firebaseAuth = useFirebaseAuth();
 
   return {
-    user,
-    isLoading,
-    isAuthenticated: !!user,
+    user: firebaseAuth.user,
+    isLoading: firebaseAuth.loading,
+    isAuthenticated: firebaseAuth.isAuthenticated,
+    logout: firebaseAuth.logout,
   };
 }
