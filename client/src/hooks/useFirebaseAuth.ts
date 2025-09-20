@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { User, onAuthStateChanged } from 'firebase/auth';
 import { auth, signInWithGoogle, signInWithApple, handleRedirectResult, logOut } from '@/lib/firebase';
 import { apiRequest } from '@/lib/queryClient';
+import { useQuery } from '@tanstack/react-query';
 
 // 온보딩 데이터 타입 정의
 interface OnboardingData {
@@ -61,8 +62,16 @@ function convertOnboardingToProfile(onboardingData: OnboardingData) {
 }
 
 export function useFirebaseAuth() {
-  const [user, setUser] = useState<User | null>(null);
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Firebase 인증된 사용자가 있을 때 백엔드에서 사용자 데이터 가져오기
+  const { data: user, isLoading: userDataLoading, refetch: refetchUser } = useQuery({
+    queryKey: ['/api/auth/user'],
+    enabled: !!firebaseUser, // Firebase 사용자가 있을 때만 실행
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
 
   // 인증 성공 처리를 위한 공통 함수
   const processAuthResult = async (result: any) => {
@@ -448,7 +457,7 @@ export function useFirebaseAuth() {
         userObject: user
       });
       
-      setUser(user);
+      setFirebaseUser(user);
       setLoading(false);
     });
 
@@ -527,14 +536,14 @@ export function useFirebaseAuth() {
       }
       
       // 3. 사용자 상태 초기화
-      setUser(null);
+      setFirebaseUser(null);
       console.log('✅ [LOGOUT] 사용자 상태 초기화 완료');
       
     } catch (error) {
       console.error('❌ [LOGOUT] Firebase 로그아웃 오류:', error);
       
       // 오류 발생 시에도 사용자 상태 초기화
-      setUser(null);
+      setFirebaseUser(null);
       console.log('⚠️ [LOGOUT] 오류 발생했지만 사용자 상태 초기화 완료');
       
       throw error;
@@ -542,11 +551,14 @@ export function useFirebaseAuth() {
   };
 
   return {
-    user,
-    loading,
-    loginWithGoogle,
-    loginWithApple,
+    user, // 백엔드에서 가져온 사용자 데이터
+    firebaseUser, // Firebase 사용자 객체
+    loading: loading || userDataLoading, // Firebase 로딩 또는 사용자 데이터 로딩
+    isAuthenticated: !!firebaseUser && !!user, // Firebase 인증 + 백엔드 사용자 데이터 존재
+    signInWithGoogle,
+    signInWithApple,
     logout,
-    isAuthenticated: !!user
+    processAuthResult,
+    refetchUser // 사용자 데이터 다시 가져오기
   };
 }
