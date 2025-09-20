@@ -58,11 +58,11 @@ interface EnhancedCampaign extends Campaign {
 
 const ITEMS_PER_PAGE = 12;
 
-const useSortOptions = (t: (key: string, fallback?: string) => string) => [
-  { value: "deadline", label: t('discovery.sort.deadline', 'Application Deadline') },
-  { value: "newest", label: t('discovery.sort.newest', 'Newest First') },
-  { value: "slots", label: t('discovery.sort.slots', 'Most Slots Available') },
-  { value: "brand", label: t('discovery.sort.brand', 'Brand Name') },
+const useSortOptions = (t: TranslationFunction) => [
+  { value: "deadline", label: t('discovery.sort.deadline', undefined, 'Application Deadline') },
+  { value: "newest", label: t('discovery.sort.newest', undefined, 'Newest First') },
+  { value: "slots", label: t('discovery.sort.slots', undefined, 'Most Slots Available') },
+  { value: "brand", label: t('discovery.sort.brand', undefined, 'Brand Name') },
 ];
 
 export default function CampaignDiscovery() {
@@ -185,8 +185,8 @@ export default function CampaignDiscovery() {
   const handleApplyToCampaign = async (campaignId: string) => {
     if (!isAuthenticated) {
       toast({
-        title: t('msg.loginRequired.title', 'Authentication Required'),
-        description: t('msg.loginRequired.desc', 'Please log in to apply for campaigns.'),
+        title: t('msg.loginRequired.title', undefined, 'Authentication Required'),
+        description: t('msg.loginRequired.desc', undefined, 'Please log in to apply for campaigns.'),
         variant: "destructive",
       });
       setLocation("/");
@@ -197,8 +197,8 @@ export default function CampaignDiscovery() {
       await apiRequest("POST", `/api/campaigns/${campaignId}/apply`);
 
       toast({
-        title: t('msg.applicationSubmitted.title', 'Application Submitted!'),
-        description: t('msg.applicationSubmitted.desc', 'Your application has been submitted successfully.'),
+        title: t('msg.applicationSubmitted.title', undefined, 'Application Submitted!'),
+        description: t('msg.applicationSubmitted.desc', undefined, 'Your application has been submitted successfully.'),
       });
 
       // Refresh campaigns data
@@ -206,7 +206,7 @@ export default function CampaignDiscovery() {
       window.location.reload();
     } catch (error: any) {
       toast({
-        title: t('msg.applicationFailed.title', 'Application Failed'),
+        title: t('msg.applicationFailed.title', undefined, 'Application Failed'),
         description: getErrorMessage(error, t),
         variant: "destructive",
       });
@@ -215,23 +215,23 @@ export default function CampaignDiscovery() {
 
   const getTimeLabel = (campaign: EnhancedCampaign) => {
     if (campaign.daysRemaining <= 0 && campaign.hoursRemaining <= 0) {
-      return t('discovery.applicationClosed', 'Applications Closed');
+      return t('discovery.applicationClosed', undefined, 'Applications Closed');
     } else if (campaign.daysRemaining <= 0) {
-      return `${campaign.hoursRemaining}${t('discovery.hoursLeft', 'h left')}`;
+      return `${campaign.hoursRemaining}${t('discovery.hoursLeft', undefined, 'h left')}`;
     } else if (campaign.daysRemaining === 1) {
-      return t('discovery.daysLeft', '1 day left');
+      return t('discovery.daysLeft', undefined, '1 day left');
     } else {
-      return `${campaign.daysRemaining} ${t('discovery.daysLeft', 'days left')}`;
+      return `${campaign.daysRemaining} ${t('discovery.daysLeft', undefined, 'days left')}`;
     }
   };
 
   const getSlotsLabel = (campaign: Campaign) => {
     if (campaign.slotsRemaining === 0) {
-      return t('discovery.fullyBooked', 'Fully Booked');
+      return t('discovery.fullyBooked', undefined, 'Fully Booked');
     } else if (campaign.slotsRemaining === 1) {
-      return t('discovery.slotsRemaining', '1 slot remaining');
+      return t('discovery.slotsRemaining', undefined, '1 slot remaining');
     } else {
-      return `${campaign.slotsRemaining} ${t('discovery.slotsRemaining', 'slots remaining')}`;
+      return `${campaign.slotsRemaining} ${t('discovery.slotsRemaining', undefined, 'slots remaining')}`;
     }
   };
 
@@ -239,8 +239,8 @@ export default function CampaignDiscovery() {
   useEffect(() => {
     // Set localized page title and meta description
     const pageTitle = searchFilters.query
-      ? `"${searchFilters.query}" - ${t('seo.discovery.title', 'Discover Beauty Campaigns | VeriCrew')}`
-      : t('seo.discovery.title', 'Discover Beauty Campaigns | VeriCrew');
+      ? `"${searchFilters.query}" - ${t('seo.discovery.title', undefined, 'Discover Beauty Campaigns | VeriCrew')}`
+      : t('seo.discovery.title', undefined, 'Discover Beauty Campaigns | VeriCrew');
     document.title = pageTitle;
     
     // Set HTML lang attribute
@@ -248,7 +248,7 @@ export default function CampaignDiscovery() {
     
     // Set meta description
     const metaDescription = document.querySelector('meta[name="description"]');
-    const pageDesc = t('seo.discovery.description', 'Join exclusive product testing campaigns from leading beauty brands. Test, review, and earn rewards for your authentic feedback.');
+    const pageDesc = t('seo.discovery.description', undefined, 'Join exclusive product testing campaigns from leading beauty brands. Test, review, and earn rewards for your authentic feedback.');
     if (metaDescription) {
       metaDescription.setAttribute('content', pageDesc);
     } else {
@@ -307,7 +307,7 @@ export default function CampaignDiscovery() {
                 />
               </button>
               <div className="hidden sm:block text-sm text-muted-foreground">
-                {t('discovery.title', 'Campaign Discovery')}
+                {t('discovery.title', undefined, 'Campaign Discovery')}
               </div>
             </div>
             <div className="flex items-center space-x-4">
@@ -340,7 +340,7 @@ export default function CampaignDiscovery() {
                     data-testid="button-dashboard"
                   >
                     <User className="h-4 w-4 mr-2" />
-                    <span className="hidden sm:inline">{t('nav.dashboard', 'Dashboard')}</span>
+                    <span className="hidden sm:inline">{t('nav.dashboard', undefined, 'Dashboard')}</span>
                   </Button>
                 </>
               ) : (
@@ -349,7 +349,7 @@ export default function CampaignDiscovery() {
                   onClick={() => setLocation("/")}
                   data-testid="button-login"
                 >
-                  {t('nav.login', 'Login')}
+                  {t('nav.login', undefined, 'Login')}
                 </Button>
               )}
             </div>
@@ -365,13 +365,13 @@ export default function CampaignDiscovery() {
               className="text-4xl md:text-5xl font-bold text-foreground mb-4"
               data-testid="text-hero-title"
             >
-              {t('discovery.title', 'Discover Your Next Beauty Adventure')}
+              {t('discovery.title', undefined, 'Discover Your Next Beauty Adventure')}
             </h1>
             <p
               className="text-xl text-muted-foreground max-w-2xl mx-auto"
               data-testid="text-hero-subtitle"
             >
-              {t('discovery.subtitle', 'Join exclusive product testing campaigns from leading beauty brands. Test, review, and earn rewards for your authentic feedback.')}
+              {t('discovery.subtitle', undefined, 'Join exclusive product testing campaigns from leading beauty brands. Test, review, and earn rewards for your authentic feedback.')}
             </p>
           </div>
 
