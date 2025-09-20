@@ -129,8 +129,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // React-controlled logout endpoint
   app.get('/api/auth/logout', async (req: any, res) => {
     try {
-      // Clear server session
+      // Clear server session completely
       req.logout(() => {
+        // Destroy session to ensure complete logout
+        if (req.session) {
+          req.session.destroy((err: any) => {
+            if (err) {
+              console.error("Session destruction error:", err);
+            }
+          });
+        }
         // Don't redirect - let React handle navigation
         res.json({ success: true, message: "Logged out successfully" });
       });

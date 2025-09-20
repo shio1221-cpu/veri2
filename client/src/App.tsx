@@ -112,7 +112,7 @@ function MainDashboard() {
 function LandingPage() {
   return (
     <div className="min-h-screen bg-background">
-      <PublicHeader />
+      {/* 헤더 제거: 각 페이지가 자체 PublicShell에서 헤더 관리 */}
       <main>
         <Switch>
           <Route path="/">
