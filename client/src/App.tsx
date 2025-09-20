@@ -41,7 +41,8 @@ function LoadingSpinner() {
 // 🎯 React 지휘자: 모든 인증 상태를 중앙 관리
 function Router() {
   const { user, isLoading, userDataLoading, isAuthenticated, isUserDataReady } = useAuth();
-  const currentPath = window.location.pathname;
+  const [location, setLocation] = useLocation();
+  const currentPath = location;
   
   // 🔧 디버깅: Router 상태 로깅
   console.log('🎯 [ROUTER DEBUG] 상태 확인:', {
@@ -73,8 +74,9 @@ function Router() {
     
     // 사용자 데이터가 준비되고 비앱 경로에 있으면 메인 앱으로 리디렉트
     if (isUserDataReady && !currentPath.startsWith('/app')) {
-      console.log('🔧 [ROUTER] 비앱 경로에서 /app으로 리디렉트');
-      return <Redirect to="/app" />;
+      console.log('🔧 [ROUTER] 비앱 경로에서 /app으로 리디렉트 - setLocation 사용');
+      setLocation('/app');
+      return null; // 리디렉트 중이므로 아무것도 렌더링하지 않음
     }
     
     // 사용자 데이터가 준비되면 MainDashboard 표시
@@ -91,8 +93,9 @@ function Router() {
     
     // 🎯 3. 비인증 사용자 - 앱 경로에 있으면 랜딩으로 리디렉트
     if (currentPath.startsWith('/app')) {
-      console.log('🔧 [ROUTER] 앱 경로에서 랜딩으로 리디렉트');
-      return <Redirect to="/" />;
+      console.log('🔧 [ROUTER] 앱 경로에서 랜딩으로 리디렉트 - setLocation 사용');
+      setLocation('/');
+      return null; // 리디렉트 중이므로 아무것도 렌더링하지 않음
     }
   }
   
