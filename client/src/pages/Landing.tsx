@@ -47,7 +47,7 @@ export default function Landing() {
   // Set page title and meta tags
   useEffect(() => {
     // Set page title and meta description
-    document.title = t('seo.landing.title', 'VeriCrew - Validate Your K-Beauty Products with Real Users');
+    document.title = (t as any)('seo.landing.title', 'VeriCrew - Validate Your K-Beauty Products with Real Users');
     
     // Set HTML lang attribute
     document.documentElement.lang = language === 'ko' ? 'ko' : 'en';
@@ -55,32 +55,32 @@ export default function Landing() {
     // Create meta tags
     const metaDescription = document.querySelector('meta[name="description"]');
     if (metaDescription) {
-      metaDescription.setAttribute('content', t('seo.landing.description', 'Connect with global beauty enthusiasts who test and review your products, creating authentic content that drives real engagement.'));
+      metaDescription.setAttribute('content', (t as any)('seo.landing.description', 'Connect with global beauty enthusiasts who test and review your products, creating authentic content that drives real engagement.'));
     } else {
       const meta = document.createElement('meta');
       meta.name = 'description';
-      meta.content = t('seo.landing.description', 'Connect with global beauty enthusiasts who test and review your products, creating authentic content that drives real engagement.');
+      meta.content = (t as any)('seo.landing.description', 'Connect with global beauty enthusiasts who test and review your products, creating authentic content that drives real engagement.');
       document.head.appendChild(meta);
     }
 
     // Open Graph tags
     const ogTitle = document.querySelector('meta[property="og:title"]');
     if (ogTitle) {
-      ogTitle.setAttribute('content', t('seo.og.title', 'VeriCrew - K-Beauty Product Testing Platform'));
+      ogTitle.setAttribute('content', (t as any)('seo.og.title', 'VeriCrew - K-Beauty Product Testing Platform'));
     } else {
       const og = document.createElement('meta');
       og.setAttribute('property', 'og:title');
-      og.content = t('seo.og.title', 'VeriCrew - K-Beauty Product Testing Platform');
+      og.content = (t as any)('seo.og.title', 'VeriCrew - K-Beauty Product Testing Platform');
       document.head.appendChild(og);
     }
 
     const ogDescription = document.querySelector('meta[property="og:description"]');
     if (ogDescription) {
-      ogDescription.setAttribute('content', t('seo.og.description', 'Connect with leading beauty brands, test exclusive products, and earn rewards for authentic reviews and user-generated content.'));
+      ogDescription.setAttribute('content', (t as any)('seo.og.description', 'Connect with leading beauty brands, test exclusive products, and earn rewards for authentic reviews and user-generated content.'));
     } else {
       const ogDesc = document.createElement('meta');
       ogDesc.setAttribute('property', 'og:description');
-      ogDesc.content = t('seo.og.description', 'Connect with leading beauty brands, test exclusive products, and earn rewards for authentic reviews and user-generated content.');
+      ogDesc.content = (t as any)('seo.og.description', 'Connect with leading beauty brands, test exclusive products, and earn rewards for authentic reviews and user-generated content.');
       document.head.appendChild(ogDesc);
     }
 
@@ -110,8 +110,8 @@ export default function Landing() {
     };
     
     setTwitterTag('twitter:card', 'summary_large_image');
-    setTwitterTag('twitter:title', t('seo.og.title', 'VeriCrew - K-Beauty Product Testing Platform'));
-    setTwitterTag('twitter:description', t('seo.og.description', 'Connect with leading beauty brands, test exclusive products, and earn rewards for authentic reviews and user-generated content.'));
+    setTwitterTag('twitter:title', (t as any)('seo.og.title', 'VeriCrew - K-Beauty Product Testing Platform'));
+    setTwitterTag('twitter:description', (t as any)('seo.og.description', 'Connect with leading beauty brands, test exclusive products, and earn rewards for authentic reviews and user-generated content.'));
     setTwitterTag('twitter:image', heroImage);
   }, [language, t]);
 
@@ -145,8 +145,8 @@ export default function Landing() {
   const handleApplyToCampaign = async (campaignId: string) => {
     if (!isAuthenticated) {
       toast({
-        title: t('msg.loginRequired.title', 'Authentication Required'),
-        description: t('msg.loginRequired.desc', 'Please log in to apply for campaigns.'),
+        title: (t as any)('msg.loginRequired.title', 'Authentication Required'),
+        description: (t as any)('msg.loginRequired.desc', 'Please log in to apply for campaigns.'),
         variant: "destructive",
       });
       handleLogin();
@@ -157,13 +157,13 @@ export default function Landing() {
       await apiRequest("POST", `/api/campaigns/${campaignId}/apply`);
 
       toast({
-        title: t('msg.applicationSubmitted', 'Application Submitted!'),
-        description: t('msg.applicationSubmitted', 'Your application has been submitted successfully.'),
+        title: (t as any)('msg.applicationSubmitted', 'Application Submitted!'),
+        description: (t as any)('msg.applicationSubmitted', 'Your application has been submitted successfully.'),
       });
     } catch (error: any) {
       toast({
-        title: t('msg.applicationFailed', 'Application Failed'),
-        description: error.message || t('msg.applicationFailed', 'Failed to submit application.'),
+        title: (t as any)('msg.applicationFailed', 'Application Failed'),
+        description: error.message || (t as any)('msg.applicationFailed', 'Failed to submit application.'),
         variant: "destructive",
       });
     }
@@ -182,7 +182,7 @@ export default function Landing() {
             <div className="flex items-center space-x-4">
               <img src={logoImage} alt="VeriCrew" className="h-8" data-testid="brand-logo" />
               <div className="hidden sm:block">
-                <span className="text-sm text-muted-foreground">{t('global.beautyProductPlatform')}</span>
+                <span className="text-sm text-muted-foreground">{(t as any)('global.beautyProductPlatform')}</span>
               </div>
             </div>
             <div className="flex items-center space-x-1 sm:space-x-2 md:space-x-4">
@@ -199,7 +199,7 @@ export default function Landing() {
                 className="flex items-center text-sm font-medium hover:bg-muted/50 px-2 sm:px-3 py-2"
                 style={{ zIndex: 1000 }}
               >
-                {t('nav.about', 'About')}
+                {(t as any)('nav.about', 'About')}
               </Button>
               <Button
                 variant="ghost"
@@ -207,7 +207,7 @@ export default function Landing() {
                 className="hidden md:inline-flex text-sm font-medium hover:bg-muted/50 px-2 sm:px-3 py-2"
                 data-testid="button-view-campaigns"
               >
-                {t('nav.discover', 'View Campaigns')}
+                {(t as any)('nav.discover', 'View Campaigns')}
               </Button>
               {isAuthenticated ? (
                 <Button
@@ -215,7 +215,7 @@ export default function Landing() {
                   className="bg-primary text-primary-foreground hover:opacity-90 text-sm font-medium px-3 py-2 flex-shrink-0"
                   data-testid="button-dashboard"
                 >
-                  {t('nav.dashboard', 'Dashboard')}
+                  {(t as any)('nav.dashboard', 'Dashboard')}
                 </Button>
               ) : (
                 <Button 
@@ -223,7 +223,7 @@ export default function Landing() {
                   className="bg-primary text-primary-foreground hover:opacity-90 text-sm font-medium px-3 py-2 flex-shrink-0"
                   data-testid="button-login"
                 >
-                  {t('nav.login', 'Sign In')}
+                  {(t as any)('nav.login', 'Sign In')}
                 </Button>
               )}
             </div>
@@ -242,13 +242,13 @@ export default function Landing() {
             <div>
               <Badge className="mb-4" variant="secondary" data-testid="badge-hero-tag">
                 <Zap className="h-3 w-3 mr-1" />
-                {t('landing.hero.badge', 'Join 10,000+ Beauty Enthusiasts')}
+                {(t as any)('landing.hero.badge', 'Join 10,000+ Beauty Enthusiasts')}
               </Badge>
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground leading-tight whitespace-nowrap" data-testid="text-hero-title">
-                {t('landing.hero.title', 'Validate Your K-Beauty Products with Real Users')}
+                {(t as any)('landing.hero.title', 'Validate Your K-Beauty Products with Real Users')}
               </h1>
               <p className="text-lg lg:text-xl text-muted-foreground mt-6 max-w-4xl mx-auto" data-testid="text-hero-subtitle">
-                {t('landing.hero.subtitle', 'Join thousands of beauty enthusiasts discovering and testing the latest K-beauty innovations.')}
+                {(t as any)('landing.hero.subtitle', 'Join thousands of beauty enthusiasts discovering and testing the latest K-beauty innovations.')}
               </p>
             </div>
 
@@ -261,7 +261,7 @@ export default function Landing() {
                 data-testid="search-bar-hero"
               />
               <p className="text-sm text-muted-foreground mt-2 text-center">
-                {t('landing.hero.search.placeholder', 'Search for campaigns, brands, or products...')}
+                {(t as any)('landing.hero.search.placeholder', 'Search for campaigns, brands, or products...')}
               </p>
             </div>
 
@@ -269,15 +269,15 @@ export default function Landing() {
             <div className="flex justify-center gap-12 pt-6">
               <div className="text-center">
                 <div className="text-2xl font-bold text-primary" data-testid="stat-campaigns">500+</div>
-                <div className="text-sm text-muted-foreground whitespace-nowrap">{t('global.activeCampaigns')}</div>
+                <div className="text-sm text-muted-foreground whitespace-nowrap">{(t as any)('global.activeCampaigns')}</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-secondary" data-testid="stat-brands">50+</div>
-                <div className="text-sm text-muted-foreground whitespace-nowrap">{t('global.partnerBrands')}</div>
+                <div className="text-sm text-muted-foreground whitespace-nowrap">{(t as any)('global.partnerBrands')}</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-accent" data-testid="stat-reviews">25K+</div>
-                <div className="text-sm text-muted-foreground whitespace-nowrap">{t('global.reviewsCreated')}</div>
+                <div className="text-sm text-muted-foreground whitespace-nowrap">{(t as any)('global.reviewsCreated')}</div>
               </div>
             </div>
           </div>
@@ -316,7 +316,7 @@ export default function Landing() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-8">
             <h2 className="text-2xl lg:text-3xl font-bold text-foreground mb-3" data-testid="text-benefits-title">
-              {t('landing.benefits.title', 'Why Choose VeriCrew?')}
+              {(t as any)('landing.benefits.title', 'Why Choose VeriCrew?')}
             </h2>
           </div>
 
@@ -326,10 +326,10 @@ export default function Landing() {
                 <Gift className="h-6 w-6 text-primary" data-testid="icon-free-products" />
               </div>
               <h3 className="text-lg font-semibold text-foreground mb-2" data-testid="text-benefit-1">
-                {t('landing.benefits.free.title', 'Free Products')}
+                {(t as any)('landing.benefits.free.title', 'Free Products')}
               </h3>
               <p className="text-sm text-muted-foreground" data-testid="text-benefit-1-desc">
-                {t('landing.benefits.free.desc', 'Test the latest K-beauty products before launch')}
+                {(t as any)('landing.benefits.free.desc', 'Test the latest K-beauty products before launch')}
               </p>
             </div>
 
@@ -338,10 +338,10 @@ export default function Landing() {
                 <Award className="h-6 w-6 text-secondary" data-testid="icon-earn-rewards" />
               </div>
               <h3 className="text-lg font-semibold text-foreground mb-2" data-testid="text-benefit-2">
-                {t('landing.benefits.rewards.title', 'Earn Rewards')}
+                {(t as any)('landing.benefits.rewards.title', 'Earn Rewards')}
               </h3>
               <p className="text-sm text-muted-foreground" data-testid="text-benefit-2-desc">
-                {t('landing.benefits.rewards.desc', 'Get paid for authentic reviews and content creation')}
+                {(t as any)('landing.benefits.rewards.desc', 'Get paid for authentic reviews and content creation')}
               </p>
             </div>
 
@@ -350,10 +350,10 @@ export default function Landing() {
                 <Heart className="h-6 w-6 text-accent" data-testid="icon-community" />
               </div>
               <h3 className="text-lg font-semibold text-foreground mb-2" data-testid="text-benefit-3">
-                {t('landing.benefits.community.title', 'Join Community')}
+                {(t as any)('landing.benefits.community.title', 'Join Community')}
               </h3>
               <p className="text-sm text-muted-foreground" data-testid="text-benefit-3-desc">
-                {t('landing.benefits.community.desc', 'Connect with beauty enthusiasts worldwide')}
+                {(t as any)('landing.benefits.community.desc', 'Connect with beauty enthusiasts worldwide')}
               </p>
             </div>
           </div>
@@ -365,7 +365,7 @@ export default function Landing() {
               className="text-primary hover:text-primary/80"
               data-testid="button-learn-more"
             >
-              {t('landing.benefits.learnMore', 'Learn More About Our Platform')}
+              {(t as any)('landing.benefits.learnMore', 'Learn More About Our Platform')}
               <ChevronRight className="h-4 w-4 ml-1" />
             </Button>
           </div>
@@ -380,45 +380,45 @@ export default function Landing() {
               <QrCode className="h-8 w-8 text-primary" data-testid="icon-qr-code" />
             </div>
             <h2 className="text-2xl lg:text-3xl font-bold text-foreground mb-3" data-testid="text-qr-title">
-              {t('landing.qrcode.title', 'Join via QR Code')}
+              {(t as any)('landing.qrcode.title', 'Join via QR Code')}
             </h2>
             <p className="text-lg text-muted-foreground mb-6 max-w-2xl mx-auto" data-testid="text-qr-description">
-              {t('landing.qrcode.desc', 'Scan a QR code from VeriCrew recruiters to instantly join our community of beauty enthusiasts and start testing amazing K-Beauty products!')}
+              {(t as any)('landing.qrcode.desc', 'Scan a QR code from VeriCrew recruiters to instantly join our community of beauty enthusiasts and start testing amazing K-Beauty products!')}
             </p>
             
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8">
               <div className="flex items-center space-x-2 text-sm text-muted-foreground">
                 <Camera className="h-4 w-4" />
-                <span>{t('landing.qrcode.step1', 'Scan QR Code')}</span>
+                <span>{(t as any)('landing.qrcode.step1', 'Scan QR Code')}</span>
               </div>
               <ChevronRight className="h-4 w-4 text-muted-foreground rotate-90 sm:rotate-0" />
               <div className="flex items-center space-x-2 text-sm text-muted-foreground">
                 <Users className="h-4 w-4" />
-                <span>{t('landing.qrcode.step2', 'Quick Onboarding')}</span>
+                <span>{(t as any)('landing.qrcode.step2', 'Quick Onboarding')}</span>
               </div>
               <ChevronRight className="h-4 w-4 text-muted-foreground rotate-90 sm:rotate-0" />
               <div className="flex items-center space-x-2 text-sm text-muted-foreground">
                 <Gift className="h-4 w-4" />
-                <span>{t('landing.qrcode.step3', 'Start Testing')}</span>
+                <span>{(t as any)('landing.qrcode.step3', 'Start Testing')}</span>
               </div>
             </div>
             
             <div className="bg-card/50 rounded-lg p-6 border border-border/50">
               <p className="text-sm text-muted-foreground mb-4">
-                {t('landing.qrcode.recruit', 'VeriCrew recruiters are at beauty events, universities, and partner locations. Look for our QR codes to join instantly!')}
+                {(t as any)('landing.qrcode.recruit', 'VeriCrew recruiters are at beauty events, universities, and partner locations. Look for our QR codes to join instantly!')}
               </p>
               <div className="flex items-center justify-center space-x-6 text-xs text-muted-foreground">
                 <div className="flex items-center">
                   <Shield className="h-3 w-3 mr-1" />
-                  <span>{t('landing.qrcode.secure', 'Secure')}</span>
+                  <span>{(t as any)('landing.qrcode.secure', 'Secure')}</span>
                 </div>
                 <div className="flex items-center">
                   <Zap className="h-3 w-3 mr-1" />
-                  <span>{t('landing.qrcode.instant', 'Instant')}</span>
+                  <span>{(t as any)('landing.qrcode.instant', 'Instant')}</span>
                 </div>
                 <div className="flex items-center">
                   <Globe className="h-3 w-3 mr-1" />
-                  <span>{t('landing.qrcode.global', 'Global')}</span>
+                  <span>{(t as any)('landing.qrcode.global', 'Global')}</span>
                 </div>
               </div>
             </div>

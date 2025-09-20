@@ -46,10 +46,13 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 
 export type Language = 'en' | 'ko';
 
+// Explicit type alias for the translation function
+export type TranslationFunction = (key: string, params?: Record<string, any>, fallback?: string) => string;
+
 interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
-  t: (key: string, params?: Record<string, any>, fallback?: string) => string;
+  t: TranslationFunction;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
@@ -246,6 +249,7 @@ const enDict = {
   // Landing Page - Hero Section
   'landing.hero.title': 'Validate Your K-Beauty Products with Real Users',
   'landing.hero.subtitle': 'Join thousands of beauty enthusiasts discovering and testing the latest K-beauty innovations.',
+  'landing.hero.badge': '🔥 Trending Now',
   'landing.hero.cta.brands': 'For Brands',
   'landing.hero.cta.creators': 'Join as Creator',
   'landing.hero.search.placeholder': 'Search for campaigns, brands, or products...',
@@ -281,6 +285,17 @@ const enDict = {
   'landing.how.step3.desc': 'Get authentic reviews, photos, and videos from real users',
   'landing.how.step4.title': '4. Amplify Results',
   'landing.how.step4.desc': 'Use generated content across your marketing channels',
+  
+  // Landing Page - QR Code Section
+  'landing.qrcode.title': 'Quick Campaign Access',
+  'landing.qrcode.desc': 'Scan QR codes to instantly join campaigns',
+  'landing.qrcode.step1': 'Scan the QR code with your phone',
+  'landing.qrcode.step2': 'Complete quick registration',
+  'landing.qrcode.step3': 'Start testing products immediately',
+  'landing.qrcode.recruit': 'Fast Recruitment',
+  'landing.qrcode.secure': 'Secure Process',
+  'landing.qrcode.instant': 'Instant Access',
+  'landing.qrcode.global': 'Global Network',
   
   // Campaign Discovery
   'discovery.title': 'Discover Campaigns',
@@ -628,6 +643,7 @@ const enDict = {
   'shipping.buttons.confirmAddress': 'Confirm Address',
 
   // Search and Filters
+  'search.placeholder.main': 'Search campaigns, brands, or products...',
   'search.filter.brandPlaceholder': 'Brand',
   'search.filter.regionPlaceholder': 'Region',
   'search.filter.skinTypePlaceholder': 'Skin Type',
@@ -1188,6 +1204,7 @@ const koDict = {
   // Landing Page - Hero Section
   'landing.hero.title': '실제 사용자와 함께 K-뷰티 제품을 검증하세요',
   'landing.hero.subtitle': '수천 명의 뷰티 애호가들과 함께 최신 K-뷰티 혁신 제품을 발견하고 테스트해보세요.',
+  'landing.hero.badge': '🔥 지금 인기',
   'landing.hero.cta.brands': '브랜드용',
   'landing.hero.cta.creators': '크리에이터 가입',
   'landing.hero.search.placeholder': '캠페인, 브랜드, 제품을 검색하세요...',
@@ -1224,6 +1241,17 @@ const koDict = {
   'landing.how.step4.title': '4. 결과 확산',
   'landing.how.step4.desc': '생성된 콘텐츠를 마케팅 채널 전반에 활용하세요',
   
+  // Landing Page - QR Code Section (Korean)
+  'landing.qrcode.title': '빠른 캠페인 접근',
+  'landing.qrcode.desc': 'QR 코드를 스캔하여 즉시 캠페인에 참여하세요',
+  'landing.qrcode.step1': '휴대폰으로 QR 코드를 스캔하세요',
+  'landing.qrcode.step2': '빠른 회원가입을 완료하세요',
+  'landing.qrcode.step3': '즉시 제품 테스트를 시작하세요',
+  'landing.qrcode.recruit': '빠른 모집',
+  'landing.qrcode.secure': '안전한 과정',
+  'landing.qrcode.instant': '즉시 접근',
+  'landing.qrcode.global': '글로벌 네트워크',
+  
   // Campaign Discovery
   'discovery.title': '캠페인 찾기',
   'discovery.search.placeholder': '캠페인 검색...',
@@ -1247,6 +1275,33 @@ const koDict = {
   'discovery.daysLeft': '일 남음',
   'discovery.hoursLeft': '시간 남음',
   'discovery.applicationClosed': '지원 마감',
+  
+  // Search and Filters (Korean)
+  'search.placeholder.main': '캠페인, 브랜드, 제품을 검색하세요...',
+  'search.filter.brandPlaceholder': '브랜드',
+  'search.filter.regionPlaceholder': '지역',
+  'search.filter.allBrands': '모든 브랜드',
+  'search.filter.allRegions': '모든 지역',
+  'search.filter.korea': '한국',
+  'search.filter.asiaPacific': '아시아 태평양',
+  'search.filter.global': '글로벌',
+  'search.filter.northAmerica': '북미',
+  'search.filter.europe': '유럽',
+  'search.filter.allSkinTypes': '모든 피부 타입',
+  'search.filter.dry': '건성',
+  'search.filter.oily': '지성',
+  'search.filter.combination': '복합성',
+  'search.filter.normal': '중성',
+  'search.filter.sensitive': '민감성',
+  'search.filter.allCampaigns': '모든 캠페인',
+  'search.filter.active': '활성',
+  'search.filter.upcoming': '예정',
+  'search.filter.paused': '일시중지',
+  'search.filter.completed': '완료',
+  'search.filter.allCategories': '모든 카테고리',
+  'search.filter.skincare': '스킨케어',
+  'search.filter.makeup': '메이크업',
+  'search.label.search': '검색',
   
   // Campaign Detail
   'detail.apply': '캠페인 지원',
@@ -1531,14 +1586,20 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
 
   // Template formatter for parameter interpolation
   const formatTemplate = (template: string, params: Record<string, any> = {}): string => {
+    // Safety check: ensure template is a string
+    if (typeof template !== 'string') {
+      console.warn(`[i18n] formatTemplate received non-string template:`, template);
+      return String(template || '');
+    }
+    
     return template.replace(/\{(\w+)\}/g, (match, paramName) => {
       return params[paramName] !== undefined ? String(params[paramName]) : match;
     });
   };
 
-  // 🔍 Enhanced t() function with missing key tracking
-  const t = (
-    key: TranslationKey | string, 
+  // 🔍 Enhanced translation function with missing key tracking
+  const translate = (
+    key: string, 
     params?: Record<string, any>, 
     fallback?: string
   ): string => {
@@ -1560,8 +1621,16 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
     }
     
     const template = translation || fallback || key;
-    return params ? formatTemplate(template, params) : template;
+    
+    // Ensure template is a string
+    const safeTemplate = typeof template === 'string' ? template : String(template || key);
+    
+    // Only call formatTemplate if params is provided and has actual properties
+    return params && Object.keys(params).length > 0 ? formatTemplate(safeTemplate, params) : safeTemplate;
   };
+
+  // Keep the original t function as an alias for backward compatibility
+  const t = translate;
 
   // Set initial document language
   useEffect(() => {
@@ -1569,7 +1638,7 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   }, [language]);
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+    <LanguageContext.Provider value={{ language, setLanguage, t: t as TranslationFunction }}>
       {children}
     </LanguageContext.Provider>
   );
