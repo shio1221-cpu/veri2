@@ -9,17 +9,20 @@ interface PublicShellProps {
 export function PublicShell({ children }: PublicShellProps) {
   const { isAuthenticated, user } = useAuth();
   
-  // 🔥 로딩 로직 제거: App.tsx에서 중앙 처리
+  console.log("🏠 PublicShell 렌더링:", { isAuthenticated, user: user ? "존재함" : "null" });
+  
   // 로그인한 사용자는 메인 앱으로 리디렉트
   if (isAuthenticated) {
+    console.log("🔄 인증된 사용자 리디렉트...");
     if (!user?.profileCompleted) {
       return <Redirect to="/app/onboarding" />;
     }
     return <Redirect to="/app" />;
   }
   
+  console.log("✅ PublicShell 정상 렌더링");
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen" style={{ backgroundColor: '#ffffff' }}>
       <PublicHeader />
       <main>{children}</main>
     </div>

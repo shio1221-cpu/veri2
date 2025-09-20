@@ -19,8 +19,8 @@ export default function Landing() {
   const [, setLocation] = useLocation();
   const { t, language } = useTranslation();
   
-  // 디버깅을 위한 콘솔 로그
-  console.log("🔍 Landing page rendering - language:", language);
+  // 강력한 디버깅: 랜딩페이지 렌더링 상태 확인
+  console.log("🏠 Landing 페이지 렌더링 시작:", { language, location: window.location.href });
 
   // Set page title and meta tags
   useEffect(() => {

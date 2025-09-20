@@ -23,23 +23,33 @@ import CampaignDetail from "@/pages/CampaignDetail";
 import { LocalizationTest } from "@/pages/LocalizationTest";
 
 function Router() {
-  const { isLoading } = useAuth();
+  const { user, isLoading, isAuthenticated } = useAuth();
   
-  // 🚨 사용자 요청: 인증 상태 확인 중 로딩 화면 먼저 표시
-  // "Firebase 문지기"의 확인을 기다리는 동안 로딩 화면 표시
+  // 🚨 강력한 디버깅: 흰 페이지 문제 해결을 위한 상태 확인
+  console.log("🔍 Router Debug:", { 
+    isLoading, 
+    isAuthenticated, 
+    user: user ? "존재함" : "null", 
+    currentPath: window.location.pathname 
+  });
+  
+  // 사용자 요청: 인증 상태 확인 중 로딩 화면 먼저 표시
   if (isLoading) {
+    console.log("✅ 로딩 화면 표시 중...");
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#f8f9fa' }}>
         <div className="flex flex-col items-center space-y-6">
-          <div className="animate-spin rounded-full h-20 w-20 border-4 border-primary border-t-transparent"></div>
+          <div className="animate-spin rounded-full h-20 w-20 border-4 border-blue-500 border-t-transparent"></div>
           <div className="text-center">
-            <p className="text-xl font-medium text-foreground mb-2">사용자 정보를 확인 중입니다...</p>
-            <p className="text-sm text-muted-foreground">잠시만 기다려주세요</p>
+            <p className="text-xl font-medium text-gray-900 mb-2">사용자 정보를 확인 중입니다...</p>
+            <p className="text-sm text-gray-600">잠시만 기다려주세요</p>
           </div>
         </div>
       </div>
     );
   }
+  
+  console.log("✅ 로딩 완료, 라우팅 결정 중...");
   
   return (
     <Switch>
