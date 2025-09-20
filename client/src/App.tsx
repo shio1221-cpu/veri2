@@ -40,39 +40,41 @@ function LoadingSpinner() {
 
 // 🎯 React 지휘자: 모든 인증 상태를 중앙 관리
 function Router() {
-  const { user, isLoading, isAuthenticated } = useAuth();
+  const { user, isLoading, userDataLoading, isAuthenticated, isUserDataReady } = useAuth();
   const currentPath = window.location.pathname;
   
-  // 🎯 1. loading 상태 → LoadingSpinner 컴포넌트
+  // 🎯 1. Firebase 로딩 상태 → LoadingSpinner 컴포넌트
   if (isLoading) {
     return <LoadingSpinner />;
   }
   
-  // 인증 상태 확인 완료 후 적절한 페이지로 라우팅
-  if (isAuthenticated && user) {
-    // Firebase User 타입에는 profileCompleted가 없으므로 임시로 주석 처리
-    // 실제로는 백엔드에서 사용자 정보를 가져와야 함
-    // if (!user.profileCompleted && currentPath !== '/app/onboarding') {
-    //   return <Redirect to="/app/onboarding" />;
-    // }
+  // 🎯 2. 인증된 사용자 처리
+  if (isAuthenticated) {
+    // 사용자 데이터 로딩 중이면 LoadingSpinner 표시
+    if (userDataLoading) {
+      return <LoadingSpinner />;
+    }
     
-    // 비앱 경로에 있으면 메인 앱으로 리디렉트
-    if (!currentPath.startsWith('/app')) {
+    // 사용자 데이터가 준비되고 비앱 경로에 있으면 메인 앱으로 리디렉트
+    if (isUserDataReady && !currentPath.startsWith('/app')) {
       return <Redirect to="/app" />;
     }
+    
+    // 사용자 데이터가 준비되면 MainDashboard 표시
+    if (isUserDataReady) {
+      return <MainDashboard />;
+    }
+    
+    // 사용자 데이터 로딩 완료됐는데 데이터가 없으면 로딩 표시
+    return <LoadingSpinner />;
   } else {
-    // 앱 경로에 있으면 랜딩으로 리디렉트
+    // 🎯 3. 비인증 사용자 - 앱 경로에 있으면 랜딩으로 리디렉트
     if (currentPath.startsWith('/app')) {
       return <Redirect to="/" />;
     }
   }
   
-  // 🎯 2. loggedIn 상태 → MainDashboard 컴포넌트
-  if (isAuthenticated && user) {
-    return <MainDashboard />;
-  }
-  
-  // 🎯 3. loggedOut 상태 → LandingPage 컴포넌트  
+  // 🎯 4. loggedOut 상태 → LandingPage 컴포넌트  
   return <LandingPage />;
 }
 

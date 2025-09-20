@@ -5,8 +5,10 @@ export function useAuth() {
 
   return {
     user: firebaseAuth.user,
-    isLoading: firebaseAuth.loading,
-    isAuthenticated: firebaseAuth.isAuthenticated,
+    isLoading: firebaseAuth.loading, // Firebase 로딩만
+    userDataLoading: firebaseAuth.userDataLoading, // 사용자 데이터 로딩
+    isAuthenticated: firebaseAuth.isAuthenticated, // Firebase 인증 상태
+    isUserDataReady: firebaseAuth.isUserDataReady, // 사용자 데이터 준비 상태
     logout: firebaseAuth.logout,
   };
 }

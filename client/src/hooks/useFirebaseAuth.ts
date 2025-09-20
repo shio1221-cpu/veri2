@@ -553,8 +553,10 @@ export function useFirebaseAuth() {
   return {
     user, // 백엔드에서 가져온 사용자 데이터
     firebaseUser, // Firebase 사용자 객체
-    loading: loading || userDataLoading, // Firebase 로딩 또는 사용자 데이터 로딩
-    isAuthenticated: !!firebaseUser && !!user, // Firebase 인증 + 백엔드 사용자 데이터 존재
+    loading, // Firebase 로딩만 체크 (사용자 데이터 로딩은 별도 처리)
+    userDataLoading, // 백엔드 사용자 데이터 로딩 상태
+    isAuthenticated: !!firebaseUser, // Firebase 인증만으로 판단 (빠른 리디렉션)
+    isUserDataReady: !!user, // 백엔드 사용자 데이터 준비 여부
     signInWithGoogle,
     signInWithApple,
     logout,
