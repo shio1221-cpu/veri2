@@ -108,7 +108,7 @@ export default function Landing() {
                 <img 
                   src={stockImage} 
                   alt="다양한 인종과 성별의 사람들이 뷰티 제품에 대해 진지하고 즐겁게 토론하는 모습" 
-                  className="w-full h-[500px] object-cover"
+                  className="w-full h-[300px] md:h-[350px] object-cover"
                   data-testid="img-hero-visual"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>

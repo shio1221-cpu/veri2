@@ -251,7 +251,6 @@ const enDict = {
   'landing.hero.subtitle': 'Join thousands of beauty enthusiasts discovering and testing the latest K-beauty innovations.',
   'landing.hero.headline': 'Your Reviews Become the Future of Brands',
   'landing.hero.subheadline': 'AI agents arrange perfect first encounters between you and brands, proving your sincere contributions as \'trust\'.',
-  'landing.hero.badge': '🔥 Trending Now',
   'landing.hero.cta.brands': 'For Brands',
   'landing.hero.cta.creators': 'Join as Creator',
   'landing.cta.primary': 'Start Survey Now',
@@ -294,14 +293,6 @@ const enDict = {
   
   // Landing Page - How It Works
   'landing.how.title': 'How It Works',
-  'landing.how.step1.title': '1. Create Campaign',
-  'landing.how.step1.desc': 'Set up your product testing campaign with requirements and timeline',
-  'landing.how.step2.title': '2. Select Testers',
-  'landing.how.step2.desc': 'Choose from qualified applicants that match your target audience',
-  'landing.how.step3.title': '3. Receive Content',
-  'landing.how.step3.desc': 'Get authentic reviews, photos, and videos from real users',
-  'landing.how.step4.title': '4. Amplify Results',
-  'landing.how.step4.desc': 'Use generated content across your marketing channels',
   
   // Landing Page - QR Code Section
   'landing.qrcode.title': 'Quick Campaign Access',
@@ -1252,7 +1243,6 @@ const koDict = {
   'landing.hero.subtitle': '수천 명의 뷰티 애호가들과 함께 최신 K-뷰티 혁신 제품을 발견하고 테스트해보세요.',
   'landing.hero.headline': '당신의 리뷰가 브랜드의 미래가 됩니다',
   'landing.hero.subheadline': 'AI 에이전트가 당신과 브랜드를 위한 완벽한 첫 만남을 주선하고, 당신의 진솔한 기여를 \'신뢰\'로 증명합니다.',
-  'landing.hero.badge': '🔥 지금 인기',
   'landing.hero.cta.brands': '브랜드용',
   'landing.hero.cta.creators': '크리에이터 가입',
   'landing.cta.primary': '지금 바로 설문 작성하기',
@@ -1295,14 +1285,6 @@ const koDict = {
   
   // Landing Page - How It Works
   'landing.how.title': '이용 방법',
-  'landing.how.step1.title': '1. 캠페인 생성',
-  'landing.how.step1.desc': '요구사항과 일정을 포함한 제품 테스트 캠페인을 설정하세요',
-  'landing.how.step2.title': '2. 테스터 선정',
-  'landing.how.step2.desc': '타겟 고객과 일치하는 자격을 갖춘 지원자들 중에서 선택하세요',
-  'landing.how.step3.title': '3. 콘텐츠 수령',
-  'landing.how.step3.desc': '실제 사용자들로부터 진정한 리뷰, 사진, 비디오를 받아보세요',
-  'landing.how.step4.title': '4. 결과 확산',
-  'landing.how.step4.desc': '생성된 콘텐츠를 마케팅 채널 전반에 활용하세요',
   
   // Landing Page - QR Code Section (Korean)
   'landing.qrcode.title': '빠른 캠페인 접근',
