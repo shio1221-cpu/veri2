@@ -1251,8 +1251,74 @@ export default function AdminTabs() {
     setShowConfirmDialog(true);
   };
 
-  // CSV download functionality
+  // Dedicated crew CSV download functionality using new endpoint
+  const downloadCrewCSV = async () => {
+    try {
+      setDownloadingReport('crew');
+      
+      const queryParams = new URLSearchParams({
+        dateFrom: reportsFilters.dateFrom,
+        dateTo: reportsFilters.dateTo,
+        country: filters.country !== 'all' ? filters.country : '',
+        skinType: filters.skinType !== 'all' ? filters.skinType : '',
+      });
+
+      // Remove empty parameters
+      const cleanedParams = new URLSearchParams();
+      queryParams.forEach((value, key) => {
+        if (value && value !== 'all') {
+          cleanedParams.append(key, value);
+        }
+      });
+
+      const response = await fetch(`/api/reports/crew-csv?${cleanedParams}`, {
+        method: 'GET',
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to download crew CSV');
+      }
+
+      // Get filename from response headers
+      const contentDisposition = response.headers.get('Content-Disposition');
+      const filename = contentDisposition 
+        ? contentDisposition.split('filename="')[1]?.split('"')[0] 
+        : 'crew-data.csv';
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast({
+        title: t('msg.downloadSuccess.title', {}, 'Download Complete'),
+        description: t('msg.downloadSuccess.desc', {}, 'Crew data CSV downloaded successfully!'),
+      });
+    } catch (error) {
+      console.error('Error downloading crew CSV:', error);
+      toast({
+        title: t('msg.downloadFailed.title', {}, 'Download Failed'),
+        description: t('msg.downloadFailed.desc', {}, 'Failed to download crew CSV. Please try again.'),
+        variant: "destructive",
+      });
+    } finally {
+      setDownloadingReport(null);
+    }
+  };
+
+  // Generic CSV download functionality for other report types
   const downloadCSVReport = async (reportType: 'campaigns' | 'crew' | 'reviews' | 'shipping') => {
+    // Use dedicated crew CSV function for crew reports
+    if (reportType === 'crew') {
+      return downloadCrewCSV();
+    }
+
     try {
       setDownloadingReport(reportType);
       

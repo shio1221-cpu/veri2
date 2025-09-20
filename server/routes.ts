@@ -863,6 +863,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Dedicated crew CSV export endpoint as requested
+  app.get('/api/reports/crew-csv', loadUserRBAC, requirePermission(PERMISSIONS.USER_READ), async (req: any, res) => {
+    try {
+      // Additional admin permission check for crew data export
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ 
+          messageKey: "server.auth.notAuthenticated", 
+          params: {} 
+        });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user || !user.isAdmin) {
+        return res.status(403).json({ 
+          messageKey: "server.auth.adminRequired", 
+          params: {} 
+        });
+      }
+
+      // Get crew data using existing storage method
+      const filters = {
+        dateFrom: req.query.dateFrom as string,
+        dateTo: req.query.dateTo as string,
+        country: req.query.country as string,
+        skinType: req.query.skinType as string,
+      };
+
+      // Remove undefined/empty filters
+      const cleanedFilters = Object.fromEntries(
+        Object.entries(filters).filter(([_, v]) => v && v !== 'all')
+      );
+
+      const crewData = await storage.getCrewReportsData(cleanedFilters);
+      
+      // Convert data to CSV format using existing helper function
+      const csv = convertToCSV(crewData, 'crew');
+      const timestamp = new Date().toISOString().split('T')[0];
+      const filename = `crew-data.csv`;
+      
+      // Set appropriate headers for CSV download
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.send(csv);
+    } catch (error) {
+      console.error("Error exporting crew CSV:", error);
+      res.status(500).json({ 
+        messageKey: "server.error.exportCrewCSV", 
+        params: {} 
+      });
+    }
+  });
+
   // Chart data endpoints for admin dashboard visualizations
   app.get('/api/reports/charts/user-growth', loadUserRBAC, requirePermission(PERMISSIONS.USER_READ), async (req: any, res) => {
     try {
