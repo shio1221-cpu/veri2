@@ -1,0 +1,35 @@
+[vite] connecting...
+DOMException {}
+
+🌐 [DOMAIN] 현재 도메인 감지: 4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev
+🌐 [DOMAIN] Firebase 기본 도메인 사용 - Replit 도메인은 Firebase Console에서 허용 리스트에 추가 필요
+🔥🔥🔥 [FIREBASE INIT] Firebase 초기화 시작: 
+Object {timestamp: "2025-09-20T11:58:15.995Z", currentDomain: "veril002.firebaseapp.com", currentURL: "https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/", config: {…}}
+config: Object
+currentDomain: "veril002.firebaseapp.com"
+currentURL: "https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/"
+timestamp: "2025-09-20T11:58:15.995Z"
+[[Prototype]]: Object
+✅✅✅ [FIREBASE INIT] Firebase 초기화 완료: 
+Object {timestamp: "2025-09-20T11:58:15.998Z", appName: "[DEFAULT]", authCurrentUser: null}
+🌍 VeriCrew i18n tracker enabled!
+📋 Run getI18nReport() to see missing translation keys
+🧹 Run clearI18nReport() to clear tracking data
+🚀 [FIREBASE AUTH] useEffect 초기화 시작: 
+Object {timestamp: "2025-09-20T11:58:16.138Z", currentURL: "https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/", authCurrentUser: "null"}
+🔍 [INITIAL AUTH] Firebase 초기 인증 상태 체크: 
+Object {currentUser: "null", timestamp: "2025-09-20T11:58:16.139Z"}
+🔍 [REDIRECT] Firebase 리디렉션 결과 확인 시작
+🔍 [FIREBASE] getRedirectResult 호출 시작: 
+Object {timestamp: "2025-09-20T11:58:16.139Z", currentURL: "https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/", authState: "logged_out"}
+🔄 [FIREBASE] Auth 상태 변화 감지: 
+Object {timestamp: "2025-09-20T11:58:16.268Z", hasUser: false, userId: undefined, userEmail: undefined, displayName: undefined, …}
+ℹ️ [AUTH STATE] 로그아웃 상태 감지 - useQuery 비활성화
+📋 [FIREBASE] getRedirectResult 결과: 
+Object {timestamp: "2025-09-20T11:58:16.268Z", hasResult: false, hasUser: false, userId: undefined, userEmail: undefined, …}
+ℹ️ [REDIRECT] 리디렉션 결과 없음 (정상)
+🚀 [FIREBASE AUTH] useEffect 초기화 시작: 
+Object {timestamp: "2025-09-20T12:02:09.166Z", currentURL: "https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/login", authCurrentUser: "null"}
+🔍 [INITIAL AUTH] Firebase 초기 인증 상태 체크: 
+Object {currentUser: "null", timestamp: "2025-09-20T12:02:09.166Z"}
+🔍 [REDIRECT] Firebase 리디렉션 결과 확인 시작

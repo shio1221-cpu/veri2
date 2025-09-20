@@ -399,10 +399,17 @@ export function useFirebaseAuth() {
         stateChange: 'onAuthStateChanged 트리거됨'
       });
       
+      console.log('🎯 [AUTH DEBUG] 상태 업데이트 전:', {
+        currentAuthInitialized: authInitialized,
+        currentLoading: loading,
+        willSetAuthInitializedToTrue: true
+      });
+      
       // 🎯 Firebase 사용자 상태 업데이트
       setFirebaseUser(user);
       
       // 🎯 인증 초기화 및 로딩 상태 완료 (중요!)
+      console.log('🔧 [AUTH INIT] setAuthInitialized(true) 호출 - 인증 초기화 완료');
       setAuthInitialized(true);
       setLoading(false);
       
