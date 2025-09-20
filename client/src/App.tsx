@@ -25,14 +25,17 @@ import { LocalizationTest } from "@/pages/LocalizationTest";
 function Router() {
   const { isLoading } = useAuth();
   
-  // 🚨 CRITICAL: 인증 상태 로딩 완료까지 전역 로딩 화면 표시
-  // 이것이 타이밍 충돌 방지의 핵심입니다
+  // 🚨 사용자 요청: 인증 상태 확인 중 로딩 화면 먼저 표시
+  // "Firebase 문지기"의 확인을 기다리는 동안 로딩 화면 표시
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="flex flex-col items-center space-y-4">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-primary border-t-transparent"></div>
-          <p className="text-lg font-medium text-muted-foreground">Verifying authentication...</p>
+        <div className="flex flex-col items-center space-y-6">
+          <div className="animate-spin rounded-full h-20 w-20 border-4 border-primary border-t-transparent"></div>
+          <div className="text-center">
+            <p className="text-xl font-medium text-foreground mb-2">사용자 정보를 확인 중입니다...</p>
+            <p className="text-sm text-muted-foreground">잠시만 기다려주세요</p>
+          </div>
         </div>
       </div>
     );
