@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { LanguageProvider } from "@/lib/i18n";
+import { useAuth } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { PublicShell } from "@/components/PublicShell";
 import { AppShell } from "@/components/AppShell";
@@ -23,6 +24,21 @@ import { LocalizationTest } from "@/pages/LocalizationTest";
 import { AuthDebugger } from "@/components/AuthDebugger";
 
 function Router() {
+  const { isLoading } = useAuth();
+  
+  // 🚨 CRITICAL: 인증 상태 로딩 완료까지 전역 로딩 화면 표시
+  // 이것이 타이밍 충돌 방지의 핵심입니다
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="flex flex-col items-center space-y-4">
+          <div className="animate-spin rounded-full h-16 w-16 border-4 border-primary border-t-transparent"></div>
+          <p className="text-lg font-medium text-muted-foreground">Verifying authentication...</p>
+        </div>
+      </div>
+    );
+  }
+  
   return (
     <Switch>
       {/* 🚨 임시: 인증 디버거 (라우팅 로직 격리 테스트) */}
