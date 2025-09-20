@@ -422,55 +422,13 @@ export function useFirebaseAuth() {
       // 🎯 Firebase 로딩 상태 해제 (중요!)
       setLoading(false);
       
-      // 🎯 로그인 사용자 → 백엔드 사용자 데이터 로딩
+      // 🎯 로그인 사용자 → useQuery가 자동으로 백엔드 데이터 로딩
       if (user) {
-        console.log('✅ [AUTH STATE] 로그인 사용자 감지 - 백엔드 데이터 로딩 시작');
-        await fetchUserDataFromBackend(user);
+        console.log('✅ [AUTH STATE] 로그인 사용자 감지 - useQuery가 자동으로 백엔드 데이터 로딩');
       } else {
-        console.log('ℹ️ [AUTH STATE] 로그아웃 상태 감지 - 사용자 데이터 초기화');
-        setUserDataLoading(false);
-        setUserData(null);
+        console.log('ℹ️ [AUTH STATE] 로그아웃 상태 감지 - useQuery 비활성화');
       }
     });
-
-    // 🎯 백엔드에서 사용자 데이터 로딩하는 함수
-    const fetchUserDataFromBackend = async (firebaseUser: any) => {
-      try {
-        setUserDataLoading(true);
-        console.log('📊 [USER DATA] 백엔드에서 사용자 데이터 로딩 시작:', firebaseUser.uid);
-        
-        // Firebase 토큰 가져오기
-        const token = await firebaseUser.getIdToken();
-        console.log('🔑 [USER DATA] Firebase 토큰 획득 완료');
-        
-        // 백엔드에 사용자 데이터 요청
-        const response = await fetch('/api/auth/user', {
-          method: 'GET',
-          headers: { 
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          }
-        });
-        
-        if (response.ok) {
-          const userData = await response.json();
-          setUserData(userData);
-          console.log('✅ [USER DATA] 백엔드 사용자 데이터 로딩 완료:', {
-            userId: userData.id,
-            hasProfile: !!userData.skinType
-          });
-        } else {
-          console.warn('⚠️ [USER DATA] 백엔드 사용자 데이터 로딩 실패:', response.status);
-          setUserData(null);
-        }
-      } catch (error) {
-        console.error('💥 [USER DATA ERROR] 백엔드 데이터 로딩 오류:', error);
-        setUserData(null);
-      } finally {
-        setUserDataLoading(false);
-        console.log('🏁 [USER DATA] 사용자 데이터 로딩 프로세스 완료');
-      }
-    };
 
     // 페이지 로드 시 리디렉션 결과 확인
     checkRedirectResult();
