@@ -126,6 +126,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // React-controlled logout endpoint
+  app.get('/api/auth/logout', async (req: any, res) => {
+    try {
+      // Clear server session
+      req.logout(() => {
+        // Don't redirect - let React handle navigation
+        res.json({ success: true, message: "Logged out successfully" });
+      });
+    } catch (error) {
+      console.error("Error during logout:", error);
+      res.status(500).json({ messageKey: "server.error.logout", params: {} });
+    }
+  });
+
   // WebSocket auth token endpoint - for real-time metrics WebSocket authentication
   app.get('/api/auth/ws-token', loadUserRBAC, requirePermission(PERMISSIONS.ALL), async (req: any, res) => {
     try {
