@@ -20,10 +20,15 @@ import ReviewSystem from "@/pages/ReviewSystem";
 import CampaignDiscovery from "@/pages/CampaignDiscovery";
 import CampaignDetail from "@/pages/CampaignDetail";
 import { LocalizationTest } from "@/pages/LocalizationTest";
+import { AuthDebugger } from "@/components/AuthDebugger";
 
 function Router() {
   return (
     <Switch>
+      {/* 🚨 임시: 인증 디버거 (라우팅 로직 격리 테스트) */}
+      <Route path="/auth-debug">
+        <AuthDebugger />
+      </Route>
       {/* App Shell - 로그인 사용자 전용 (우선순위 보장) */}
       <Route path="/app" nest>
         <ProtectedRoute>
