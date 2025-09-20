@@ -3,8 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "@/lib/i18n";
 import AdminTabs from "@/components/AdminTabs";
-import { Home, LogOut } from "lucide-react";
-import logoImage from "@assets/11_1757763754936.png";
+// 🚨 사용자 제안: 임포트 정리 - 중복 헤더 제거로 인한 불필요한 임포트
 
 export default function AdminDashboard() {
   const { user, isLoading } = useAuth();
@@ -45,36 +44,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Navigation */}
-      <nav className="bg-card border-b border-border sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-4">
-              <img src={logoImage} alt="VeriCrew" className="h-8 cursor-pointer" onClick={() => window.location.href = "/discover"} data-testid="brand-logo" />
-              <span className="text-sm text-muted-foreground">Admin Dashboard</span>
-            </div>
-            <div className="flex items-center space-x-4">
-              <button 
-                onClick={() => window.location.href = "/"}
-                className="text-muted-foreground hover:text-foreground"
-                data-testid="button-crew-dashboard"
-              >
-                <Home className="h-4 w-4 mr-2" />
-                Crew View
-              </button>
-              <button 
-                onClick={() => window.location.href = "/api/logout"}
-                className="text-muted-foreground hover:text-foreground"
-                data-testid="button-logout"
-              >
-                <LogOut className="h-4 w-4 mr-2" />
-                Logout
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
-
+      {/* 🚨 사용자 제안: 중복 헤더 제거 - AppShell에서 통합 헤더 제공 */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-foreground mb-2" data-testid="text-page-title">

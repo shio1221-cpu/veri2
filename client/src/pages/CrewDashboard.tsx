@@ -96,12 +96,6 @@ export default function CrewDashboard() {
   const [selectedAssignment, setSelectedAssignment] = useState<any>(null);
   const [showEditProfile, setShowEditProfile] = useState(false);
   
-  // 🚨 강력한 디버깅: CrewDashboard 렌더링 상태 확인
-  console.log("🏠 CrewDashboard 시작:", { 
-    user: user ? "존재함" : "null", 
-    userId: user?.id, 
-    location: window.location.href 
-  });
   
   // Set SEO meta tags
   useEffect(() => {
@@ -248,12 +242,7 @@ export default function CrewDashboard() {
   if (isLoading || gamificationLoading) {
     return (
       <div className="min-h-screen bg-background">
-        <nav className="bg-card border-b border-border">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <img src={logoImage} alt="VeriCrew" className="h-8 cursor-pointer" onClick={() => window.location.href = "/"} />
-            <Skeleton className="h-8 w-24" />
-          </div>
-        </nav>
+        {/* 🚨 사용자 제안: 로딩 중에도 중복 헤더 제거 - AppShell에서 통합 헤더 제공 */}
         <div className="max-w-4xl mx-auto px-4 py-8">
           <Skeleton className="h-8 w-64 mb-4" />
           <Skeleton className="h-32 w-full mb-8" />
@@ -268,62 +257,7 @@ export default function CrewDashboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Navigation */}
-      <nav className="bg-card border-b border-border sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-4">
-              <img src={logoImage} alt="VeriCrew" className="h-8 cursor-pointer" onClick={() => window.location.href = "/discover"} data-testid="brand-logo" />
-            </div>
-            <div className="flex items-center space-x-4">
-              <LanguageToggle />
-              <Button 
-                variant="outline" 
-                onClick={() => setLocation("/about")}
-                className="flex items-center justify-center"
-                data-testid="button-about"
-              >
-                <Info className="h-4 w-4 mr-2" />
-                {(t as any)('nav.about', 'About VeriCrew')}
-              </Button>
-              {/* Hidden per PRD v3.0
-              <Button 
-                variant="outline"
-                onClick={() => setLocation("/community")}
-                data-testid="button-community"
-              >
-                <Users className="h-4 w-4 mr-2" />
-                {(t as any)('nav.community', 'Community')}
-              </Button>
-              */}
-              {user?.isAdmin && (
-                <Button 
-                  variant="ghost" 
-                  onClick={() => setLocation("/admin")}
-                  className="flex items-center justify-center"
-                  data-testid="button-admin-dashboard"
-                >
-                  <Settings className="h-4 w-4 mr-2" />
-                  {(t as any)('nav.admin', 'Admin')}
-                </Button>
-              )}
-              <Button 
-                variant="ghost"
-                onClick={() => {
-                  // Redirect to logout endpoint (it handles the redirect)
-                  window.location.href = "/api/logout";
-                }}
-                className="flex items-center justify-center"
-                data-testid="button-logout"
-              >
-                <LogOut className="h-4 w-4 mr-2" />
-                {(t as any)('nav.logout', 'Logout')}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </nav>
-
+      {/* 🚨 사용자 제안: 중복 헤더 제거 - AppShell에서 통합 헤더 제공 */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-foreground mb-2" data-testid="text-page-title">

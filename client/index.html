@@ -10,27 +10,5 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <!-- 로그인/로그아웃 버튼 및 사용자 정보 표시 영역 -->
-    <div id="auth-container">
-        <button id="login-btn">Google로 로그인</button>
-        <div id="user-info" style="display: none;">
-            <img id="user-photo" width="50" style="border-radius: 50%;">
-            <p id="user-name"></p>
-            <button id="logout-btn">로그아웃</button>
-        </div>
-    </div>
-
-    <hr>
-
-    <!-- 로그인 상태에 따라 보여줄 콘텐츠 -->
-    <div id="content-for-logged-in-users" style="display: none;">
-        <h2>메인 애플리케이션 (집 안)</h2>
-        <p>로그인한 사용자만 볼 수 있는 콘텐츠입니다.</p>
-    </div>
-    <div id="content-for-logged-out-users">
-        <h2>랜딩 페이지 (대문)</h2>
-        <p>로그인하지 않은 사용자에게 보여줄 마케팅 페이지입니다.</p>
-    </div>
-    </div>
   </body>
 </html>

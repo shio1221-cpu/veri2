@@ -26,52 +26,35 @@ function Router() {
   const { user, isLoading, isAuthenticated } = useAuth();
   const currentPath = window.location.pathname;
   
-  // 🚨 사용자 제안 로직: 1단계 - 로딩 화면 먼저 보여주기
+  // 인증 상태 확인 중 로딩 화면 표시
   if (isLoading) {
-    console.log("✅ [1단계] 로딩 화면 표시 중...");
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#f8f9fa' }}>
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center space-y-6">
-          <div className="animate-spin rounded-full h-20 w-20 border-4 border-blue-500 border-t-transparent"></div>
+          <div className="animate-spin rounded-full h-20 w-20 border-4 border-primary border-t-transparent"></div>
           <div className="text-center">
-            <p className="text-xl font-medium text-gray-900 mb-2">사용자 정보를 확인 중입니다...</p>
-            <p className="text-sm text-gray-600">잠시만 기다려주세요</p>
+            <p className="text-xl font-medium text-foreground mb-2">사용자 정보를 확인 중입니다...</p>
+            <p className="text-sm text-muted-foreground">잠시만 기다려주세요</p>
           </div>
         </div>
       </div>
     );
   }
   
-  // 🚨 사용자 제안 로직: 2단계 - 인증 상태 확인 완료
-  console.log("✅ [2단계] 인증 상태 확인 완료:", { 
-    isAuthenticated, 
-    user: user ? "존재함" : "null", 
-    currentPath 
-  });
-  
-  // 🚨 사용자 제안 로직: 3단계 - 확인 후 정확한 페이지로 한 번만 이동
+  // 인증 상태 확인 완료 후 적절한 페이지로 라우팅
   if (isAuthenticated && user) {
-    console.log("✅ [3단계] 로그인된 사용자 → 메인 애플리케이션으로 이동");
-    
     // 프로필 미완성인 경우 온보딩으로
     if (!user.profileCompleted && currentPath !== '/app/onboarding') {
-      console.log("🔄 프로필 미완성 → 온보딩으로 리디렉트");
       return <Redirect to="/app/onboarding" />;
     }
     
-    // 이미 올바른 앱 경로에 있으면 그대로 진행
-    if (currentPath.startsWith('/app')) {
-      console.log("✅ 이미 올바른 앱 경로에 있음");
-    } else {
-      console.log("🔄 메인 앱으로 리디렉트");
+    // 비앱 경로에 있으면 메인 앱으로 리디렉트
+    if (!currentPath.startsWith('/app')) {
       return <Redirect to="/app" />;
     }
   } else {
-    console.log("✅ [3단계] 비로그인 사용자 → 랜딩 페이지로 이동");
-    
     // 앱 경로에 있으면 랜딩으로 리디렉트
     if (currentPath.startsWith('/app')) {
-      console.log("🔄 비인증 사용자가 앱 경로에 있음 → 랜딩으로 리디렉트");
       return <Redirect to="/" />;
     }
   }

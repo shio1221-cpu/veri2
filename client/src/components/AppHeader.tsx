@@ -1,0 +1,106 @@
+import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/lib/i18n";
+import { useLocation } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
+import LanguageToggle from "@/components/LanguageToggle";
+import logoImage from "@assets/11_1757763754936.png";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
+import { Home, User, Settings, LogOut } from "lucide-react";
+
+export function AppHeader() {
+  const { t } = useTranslation();
+  const [, setLocation] = useLocation();
+  const { user } = useAuth();
+
+  const handleLogout = () => {
+    window.location.href = "/api/auth/logout";
+  };
+
+  return (
+    <header className="bg-card/95 backdrop-blur-md border-b border-border shadow-sm">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between items-center h-16">
+          <div className="flex items-center space-x-4">
+            <img 
+              src={logoImage} 
+              alt="VeriCrew" 
+              className="h-8 cursor-pointer" 
+              onClick={() => setLocation("/app")}
+              data-testid="brand-logo" 
+            />
+            <div className="hidden sm:block">
+              <span className="text-sm text-muted-foreground">
+                {(t as any)('global.beautyProductPlatform')}
+              </span>
+            </div>
+          </div>
+          
+          <div className="flex items-center space-x-1 sm:space-x-2 md:space-x-4">
+            <LanguageToggle />
+            
+            {/* 관리자용 대시보드 링크 */}
+            {user?.roles?.includes('admin') && (
+              <Button
+                variant="ghost"
+                onClick={() => setLocation("/app/admin")}
+                data-testid="button-admin-dashboard"
+                className="flex items-center text-sm font-medium hover:bg-muted/50 px-2 sm:px-3 py-2"
+              >
+                <Settings className="h-4 w-4 mr-1" />
+                {(t as any)('nav.admin', 'Admin')}
+              </Button>
+            )}
+            
+            {/* 사용자 프로필 드롭다운 */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  className="relative h-8 w-8 rounded-full"
+                  data-testid="button-user-menu"
+                >
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={user?.profileImageUrl || ''} alt={`${user?.firstName || ''} ${user?.lastName || ''}`.trim() || user?.email || ''} />
+                    <AvatarFallback>
+                      {user?.firstName?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase() || 'U'}
+                    </AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56" align="end" forceMount>
+                <div className="flex items-center justify-start gap-2 p-2">
+                  <div className="flex flex-col space-y-1 leading-none">
+                    <p className="font-medium text-sm" data-testid="text-user-name">
+                      {`${user?.firstName || ''} ${user?.lastName || ''}`.trim() || user?.email}
+                    </p>
+                    <p className="w-[200px] truncate text-xs text-muted-foreground" data-testid="text-user-email">
+                      {user?.email}
+                    </p>
+                  </div>
+                </div>
+                <DropdownMenuItem onClick={() => setLocation("/app")} data-testid="menu-dashboard">
+                  <Home className="mr-2 h-4 w-4" />
+                  <span>{(t as any)('nav.dashboard', 'Dashboard')}</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setLocation("/app/crew")} data-testid="menu-profile">
+                  <User className="mr-2 h-4 w-4" />
+                  <span>{(t as any)('nav.profile', 'Profile')}</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleLogout} data-testid="menu-logout">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>{(t as any)('nav.logout', 'Logout')}</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
