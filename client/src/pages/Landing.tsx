@@ -41,7 +41,7 @@ export default function Landing() {
   }, [language, t]);
 
   const handleJoinCrew = () => {
-    window.location.href = '/api/auth/login?redirect=/app';
+    window.location.href = '/api/login?redirect=/app';
   };
 
   return (

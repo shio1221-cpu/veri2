@@ -9,7 +9,7 @@ export function PublicHeader() {
   const [, setLocation] = useLocation();
 
   const handleLogin = () => {
-    window.location.href = "/api/auth/login?redirect=/app";
+    window.location.href = "/api/login?redirect=/app";
   };
 
   return (
