@@ -64,12 +64,35 @@ export async function apiRequest(
   method: string,
   url: string,
   data?: unknown | undefined,
+  customHeaders?: Record<string, string>
 ): Promise<Response> {
+  // 기본 헤더 구성
+  const headers: Record<string, string> = {
+    ...(data ? { "Content-Type": "application/json" } : {}),
+    ...(customHeaders || {})
+  };
+
+  console.log('🌐 [API] 요청 시작:', {
+    method,
+    url,
+    hasData: !!data,
+    headers: headers,
+    timestamp: new Date().toISOString()
+  });
+
   const res = await fetch(url, {
     method,
-    headers: data ? { "Content-Type": "application/json" } : {},
+    headers,
     body: data ? JSON.stringify(data) : undefined,
     credentials: "include",
+  });
+
+  console.log('📡 [API] 응답 수신:', {
+    url,
+    status: res.status,
+    statusText: res.statusText,
+    ok: res.ok,
+    timestamp: new Date().toISOString()
   });
 
   await throwIfResNotOk(res);

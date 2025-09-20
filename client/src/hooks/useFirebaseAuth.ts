@@ -112,8 +112,14 @@ export function useFirebaseAuth() {
                 dataToSend: profileData
               });
               
-              // 프로필 설정 API 호출
-              const apiResponse = await apiRequest('POST', '/api/profile/setup', profileData);
+              // Firebase 토큰을 가져와서 API 호출에 포함
+              const idToken = await result.user.getIdToken();
+              console.log('🔑 [STEP 6.1] Firebase ID 토큰 획득 성공');
+              
+              // 프로필 설정 API 호출 (토큰 포함)
+              const apiResponse = await apiRequest('POST', '/api/profile/setup', profileData, {
+                'Authorization': `Bearer ${idToken}`
+              });
               
               // ⑦ 프로필 설정 API 호출 성공 후
               console.log('✅ [STEP 7] 프로필 설정 API 성공:', {
@@ -142,8 +148,22 @@ export function useFirebaseAuth() {
                 errorStack: profileError instanceof Error ? profileError.stack : undefined
               });
               
-              // 사용자에게 알림 (이미 로그인은 성공했으므로)
-              alert('회원가입은 성공했지만, 프로필 설정에 오류가 발생했습니다. 대시보드에서 다시 설정해주세요.');
+              // 특정 에러 타입에 따른 처리
+              if (profileError instanceof Error) {
+                if (profileError.message.includes('권한') || profileError.message.includes('Unauthorized')) {
+                  alert('인증 오류가 발생했습니다. 다시 로그인해주세요.');
+                  // 인증 오류 시 로그아웃 후 재시도
+                  await logOut();
+                  window.location.href = '/login';
+                  return;
+                } else if (profileError.message.includes('네트워크') || profileError.message.includes('Network')) {
+                  alert('네트워크 연결에 문제가 있습니다. 잠시 후 다시 시도해주세요.');
+                } else {
+                  alert('회원가입은 성공했지만, 프로필 설정에 오류가 발생했습니다.\n대시보드에서 다시 설정해주세요.\n\n오류: ' + profileError.message);
+                }
+              } else {
+                alert('회원가입은 성공했지만, 프로필 설정에 오류가 발생했습니다. 대시보드에서 다시 설정해주세요.');
+              }
             }
           } else {
             console.log('ℹ️ [STEP 5] 온보딩 데이터 없음 - 기존 사용자이거나 직접 로그인한 사용자');
@@ -158,13 +178,23 @@ export function useFirebaseAuth() {
           });
           
           // 성공적으로 로그인했으면 대시보드로 이동
-          // 약간의 지연을 주어 API 호출이 완료되도록 함
+          // API 호출 완료를 기다린 후 리디렉션
           setTimeout(() => {
-            console.log('🚀 [STEP 8.1] 지연된 리디렉션 실행');
-            window.location.href = '/app';
-          }, 1000);
+            console.log('🚀 [STEP 8.1] 지연된 리디렉션 실행:', {
+              timestamp: new Date().toISOString(),
+              currentURL: window.location.href,
+              targetURL: '/app'
+            });
+            
+            // 리디렉션 전 상태 확인
+            if (window.location.pathname !== '/app') {
+              window.location.replace('/app'); // replace 사용으로 무한루프 방지
+            } else {
+              console.log('🔄 [STEP 8.2] 이미 /app 경로에 있음 - 리디렉션 스킵');
+            }
+          }, 2000); // 2초로 증가하여 API 완료 보장
           
-          console.log('⚠️ [STEP 8.1] 리디렉션 명령 예약됨 (1초 후 실행)');
+          console.log('⚠️ [STEP 8.1] 리디렉션 명령 예약됨 (2초 후 실행)');
           
         } else {
           console.log('ℹ️ [STEP 4] Firebase 리디렉션 결과 없음 - 정상적인 상황 (페이지 새로고침 등)');
@@ -176,11 +206,37 @@ export function useFirebaseAuth() {
           errorMessage: error instanceof Error ? error.message : String(error),
           errorStack: error instanceof Error ? error.stack : undefined
         });
+        
+        // Firebase 인증 관련 특정 에러 처리
+        if (error instanceof Error) {
+          if (error.message.includes('이미 가입된 이메일')) {
+            alert(error.message + '\n\n로그인 페이지로 이동합니다.');
+            window.location.href = '/login';
+          } else if (error.message.includes('네트워크')) {
+            alert(error.message);
+          } else if (error.message.includes('취소')) {
+            // 사용자가 취소한 경우 조용히 처리
+            console.log('ℹ️ [INFO] 사용자가 로그인을 취소함');
+          } else {
+            alert('로그인 처리 중 오류가 발생했습니다: ' + error.message);
+          }
+        }
       }
     };
 
     // Auth 상태 변화 감지
     const unsubscribe = onAuthStateChanged(auth, (user) => {
+      console.log('🔄 [FIREBASE] Auth 상태 변화 감지:', {
+        timestamp: new Date().toISOString(),
+        hasUser: !!user,
+        userId: user?.uid,
+        userEmail: user?.email,
+        displayName: user?.displayName,
+        isAnonymous: user?.isAnonymous,
+        currentURL: window.location.href,
+        userObject: user
+      });
+      
       setUser(user);
       setLoading(false);
     });
