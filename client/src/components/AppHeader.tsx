@@ -4,7 +4,6 @@ import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import LanguageToggle from "@/components/LanguageToggle";
 import { queryClient } from "@/lib/queryClient";
-import { logOut } from "@/lib/firebase";
 import logoImage from "@assets/11_1757763754936.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
@@ -18,49 +17,32 @@ import { Home, User, Settings, LogOut } from "lucide-react";
 export function AppHeader() {
   const { t } = useTranslation();
   const [, setLocation] = useLocation();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
 
   const handleLogout = async () => {
     try {
-      console.log('🚀 [LOGOUT] 로그아웃 시작');
+      console.log('🚀 [LOGOUT] AppHeader에서 로그아웃 시작');
       
-      // 1. Firebase 로그아웃
-      await logOut();
-      console.log('✅ [LOGOUT] Firebase 로그아웃 완료');
+      // useAuth의 logout 함수 사용 (Firebase + 서버 로그아웃 포함)
+      await logout();
       
-      // 2. 서버에 로그아웃 요청 (POST 방식으로 변경)
-      await fetch("/api/auth/logout", {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json"
-        }
-      });
-      console.log('✅ [LOGOUT] 서버 로그아웃 완료');
-      
-      // 3. React Query 캐시 완전 정리
+      // React Query 캐시 완전 정리
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       queryClient.removeQueries({ queryKey: ["/api/auth/user"] });
-      queryClient.clear(); // 모든 캐시 정리
+      queryClient.clear();
       console.log('✅ [LOGOUT] 캐시 정리 완료');
       
-      // 4. React 라우터로 랜딩 페이지 이동
+      // 홈페이지로 리디렉션
       setLocation("/");
-      console.log('✅ [LOGOUT] 랜딩 페이지로 이동 완료');
+      console.log('✅ [LOGOUT] 랜딩 페이지로 리디렉션 완료');
       
     } catch (error) {
       console.error("❌ [LOGOUT] 로그아웃 오류:", error);
       
-      // 오류 발생 시에도 클라이언트 상태 정리
-      try {
-        await logOut(); // Firebase 로그아웃 재시도
-      } catch (firebaseError) {
-        console.error("❌ [LOGOUT] Firebase 로그아웃 재시도 실패:", firebaseError);
-      }
-      
+      // 오류 발생 시에도 정리 작업 수행
       queryClient.clear();
       setLocation("/");
-      console.log('⚠️ [LOGOUT] 오류 발생했지만 클라이언트 정리 및 리디렉션 완료');
+      console.log('⚠️ [LOGOUT] 오류 발생했지만 정리 및 리디렉션 완료');
     }
   };
 

@@ -506,10 +506,37 @@ export function useFirebaseAuth() {
 
   const logout = async () => {
     try {
+      console.log('🚀 [LOGOUT] 로그아웃 시작');
+      
+      // 1. Firebase 로그아웃
       await logOut();
+      console.log('✅ [LOGOUT] Firebase 로그아웃 완료');
+      
+      // 2. 서버에 로그아웃 요청
+      try {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json"
+          }
+        });
+        console.log('✅ [LOGOUT] 서버 로그아웃 완료');
+      } catch (serverError) {
+        console.warn('⚠️ [LOGOUT] 서버 로그아웃 실패, 계속 진행:', serverError);
+      }
+      
+      // 3. 사용자 상태 초기화
       setUser(null);
+      console.log('✅ [LOGOUT] 사용자 상태 초기화 완료');
+      
     } catch (error) {
-      console.error('Firebase 로그아웃 오류:', error);
+      console.error('❌ [LOGOUT] Firebase 로그아웃 오류:', error);
+      
+      // 오류 발생 시에도 사용자 상태 초기화
+      setUser(null);
+      console.log('⚠️ [LOGOUT] 오류 발생했지만 사용자 상태 초기화 완료');
+      
       throw error;
     }
   };

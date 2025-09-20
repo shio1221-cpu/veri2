@@ -112,7 +112,10 @@ export function useTimeSeriesMetrics(
       const res = await fetch(`/api/admin/metrics/timeseries?${params}`, {
         credentials: 'include'
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`HTTP ${res.status}: ${text}`);
+      }
       return res.json();
     },
     enabled: !!startDate && !!endDate && startDate < endDate,
@@ -143,7 +146,10 @@ export function useTopReviews(limit: number = 10) {
       const res = await fetch(`/api/admin/metrics/top-reviews?limit=${limit}`, {
         credentials: 'include'
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`HTTP ${res.status}: ${text}`);
+      }
       return res.json();
     },
     enabled: limit > 0 && limit <= 100,
@@ -163,7 +169,10 @@ export function useInfluentialCrew(limit: number = 10) {
       const res = await fetch(`/api/admin/metrics/influential-crew?limit=${limit}`, {
         credentials: 'include'
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`HTTP ${res.status}: ${text}`);
+      }
       return res.json();
     },
     enabled: limit > 0 && limit <= 100,
@@ -197,7 +206,10 @@ export function useCampaignPerformance(startDate?: string, endDate?: string) {
       const res = await fetch(url, {
         credentials: 'include'
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`HTTP ${res.status}: ${text}`);
+      }
       return res.json();
     },
     enabled: !startDate || !endDate || startDate < endDate,
