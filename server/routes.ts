@@ -109,7 +109,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Firebase 토큰 검증 미들웨어를 모든 API 라우트에 적용
   app.use('/api', verifyFirebaseToken);
-  // await setupAuth(app);
 
   // Auth routes
   app.get('/api/auth/user', async (req: any, res) => {
