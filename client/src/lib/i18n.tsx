@@ -249,13 +249,26 @@ const enDict = {
   // Landing Page - Hero Section
   'landing.hero.title': 'Validate Your K-Beauty Products with Real Users',
   'landing.hero.subtitle': 'Join thousands of beauty enthusiasts discovering and testing the latest K-beauty innovations.',
+  'landing.hero.headline': 'Your Reviews Become the Future of Brands',
+  'landing.hero.subheadline': 'AI agents arrange perfect first encounters between you and brands, proving your sincere contributions as \'trust\'.',
   'landing.hero.badge': '🔥 Trending Now',
   'landing.hero.cta.brands': 'For Brands',
   'landing.hero.cta.creators': 'Join as Creator',
+  'landing.cta.primary': 'Start Survey Now',
   'landing.hero.search.placeholder': 'Search for campaigns, brands, or products...',
+  
+  // Landing Page - Trust Indicators
+  'landing.trust.users': '10,000+ Users',
+  'landing.trust.campaigns': '500+ Campaigns',
+  'landing.trust.platform': 'Trusted Platform',
+  
+  // Landing Page - Floating Badges
+  'landing.badges.authentic': 'Authentic Reviews',
+  'landing.badges.rewards': 'Earn Rewards',
   
   // Landing Page - Benefits Section
   'landing.benefits.title': 'Why Choose VeriCrew?',
+  'landing.benefits.subtitle': 'Join thousands of beauty enthusiasts and discover exclusive products',
   'landing.benefits.free.title': 'Free Products',
   'landing.benefits.free.desc': 'Test the latest K-beauty products before launch',
   'landing.benefits.rewards.title': 'Earn Rewards',
@@ -263,6 +276,10 @@ const enDict = {
   'landing.benefits.community.title': 'Join Community',
   'landing.benefits.community.desc': 'Connect with beauty enthusiasts worldwide',
   'landing.benefits.learnMore': 'Learn More About Our Platform',
+  
+  // Landing Page - Final CTA Section
+  'landing.cta.title': 'Ready to Start Your Beauty Journey?',
+  'landing.cta.subtitle': 'Join our community of beauty enthusiasts and start discovering amazing products today.',
   
   // Landing Page - Why VeriCrew
   'landing.why.title': 'Why VeriCrew?',
@@ -1204,13 +1221,26 @@ const koDict = {
   // Landing Page - Hero Section
   'landing.hero.title': '실제 사용자와 함께 K-뷰티 제품을 검증하세요',
   'landing.hero.subtitle': '수천 명의 뷰티 애호가들과 함께 최신 K-뷰티 혁신 제품을 발견하고 테스트해보세요.',
+  'landing.hero.headline': '당신의 리뷰가 브랜드의 미래가 됩니다',
+  'landing.hero.subheadline': 'AI 에이전트가 당신과 브랜드를 위한 완벽한 첫 만남을 주선하고, 당신의 진솔한 기여를 \'신뢰\'로 증명합니다.',
   'landing.hero.badge': '🔥 지금 인기',
   'landing.hero.cta.brands': '브랜드용',
   'landing.hero.cta.creators': '크리에이터 가입',
+  'landing.cta.primary': '지금 바로 설문 작성하기',
   'landing.hero.search.placeholder': '캠페인, 브랜드, 제품을 검색하세요...',
+  
+  // Landing Page - Trust Indicators
+  'landing.trust.users': '10,000+ 사용자',
+  'landing.trust.campaigns': '500+ 캠페인',
+  'landing.trust.platform': '신뢰할 수 있는 플랫폼',
+  
+  // Landing Page - Floating Badges
+  'landing.badges.authentic': '진정한 리뷰',
+  'landing.badges.rewards': '리워드 획득',
   
   // Landing Page - Benefits Section
   'landing.benefits.title': '왜 VeriCrew를 선택해야 할까요?',
+  'landing.benefits.subtitle': '수천 명의 뷰티 애호가들과 함께 독점 제품을 발견하세요',
   'landing.benefits.free.title': '무료 제품',
   'landing.benefits.free.desc': '출시 전 최신 K-뷰티 제품을 테스트해보세요',
   'landing.benefits.rewards.title': '리워드 획득',
@@ -1218,6 +1248,10 @@ const koDict = {
   'landing.benefits.community.title': '커뮤니티 참여',
   'landing.benefits.community.desc': '전 세계 뷰티 애호가들과 소통하세요',
   'landing.benefits.learnMore': '플랫폼에 대해 자세히 알아보기',
+  
+  // Landing Page - Final CTA Section
+  'landing.cta.title': '뷰티 여정을 시작할 준비가 되셨나요?',
+  'landing.cta.subtitle': '뷰티 애호가 커뮤니티에 가입하고 오늘부터 놀라운 제품들을 발견해보세요.',
   
   // Landing Page - Why VeriCrew
   'landing.why.title': '왜 VeriCrew일까요?',
