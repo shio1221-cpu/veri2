@@ -13,8 +13,8 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (!isLoading && (!user || !user.isAdmin)) {
       toast({
-        title: t('msg.accessDenied.title', 'Access Denied'),
-        description: t('msg.accessDenied.desc', 'Admin access required. Redirecting...'),
+        title: (t as any)('msg.accessDenied.title', 'Access Denied'),
+        description: (t as any)('msg.accessDenied.desc', 'Admin access required. Redirecting...'),
         variant: "destructive",
       });
       setTimeout(() => {
