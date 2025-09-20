@@ -53,7 +53,7 @@ function Router() {
     userDataLoading,
     isAuthenticated,
     isUserDataReady,
-    userId: user?.id || 'none'
+    userId: (user as any)?.id || 'none'
   });
   
   // 🎯 1. Firebase 로딩 상태 → LoadingSpinner 컴포넌트

@@ -123,40 +123,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // 사용자가 존재하지 않으면 Firebase 정보로 자동 생성
       if (!user) {
-        console.log('🔧 [USER] 새 사용자 자동 생성 시작:', {
-          userId,
-          email: req.user.claims.email,
-          name: req.user.claims.name
-        });
+        // 이메일로 기존 사용자 확인 (Firebase UID 변경 케이스 대응)
+        const existingUserByEmail = await storage.getUserByEmail(req.user.claims.email || '');
         
-        const newUserData = {
-          id: userId,
-          email: req.user.claims.email || '',
-          firstName: req.user.claims.name?.split(' ')[0] || '',
-          lastName: req.user.claims.name?.split(' ').slice(1).join(' ') || '',
-          profileImageUrl: req.user.claims.picture || null,
-          roles: ['crew'], // 기본적으로 crew 역할 부여
-          isEmailVerified: req.user.claims.email_verified || false,
-          profileCompleted: false,
-          // 빈 프로필 필드들
-          skinType: null,
-          skinConcerns: [],
-          allergies: [],
-          currentProducts: [],
-          location: null,
-          birthYear: null,
-          gender: null,
-          beautyExperience: null,
-          socialMedia: null,
-          participationMotivation: null,
-          brandInterests: [],
-          productPreferences: [],
-          communicationStyle: null,
-          timeAvailability: null
-        };
-        
-        user = await storage.upsertUser(newUserData);
-        console.log('✅ [USER] 새 사용자 생성 완료:', { userId, email: user.email });
+        if (existingUserByEmail) {
+          console.log('🔧 [USER] 기존 이메일 사용자 발견 - Firebase UID 업데이트:', {
+            existingUserId: existingUserByEmail.id,
+            newUserId: userId,
+            email: req.user.claims.email
+          });
+          
+          // 기존 사용자의 Firebase UID를 새 UID로 업데이트
+          // 주의: 실제로는 ID 변경은 위험하므로 대신 기존 사용자를 반환
+          user = existingUserByEmail;
+          console.log('✅ [USER] 기존 사용자 반환 완료:', { existingUserId: existingUserByEmail.id, email: user.email });
+        } else {
+          console.log('🔧 [USER] 새 사용자 자동 생성 시작:', {
+            userId,
+            email: req.user.claims.email,
+            name: req.user.claims.name
+          });
+          
+          const newUserData = {
+            id: userId,
+            email: req.user.claims.email || '',
+            firstName: req.user.claims.name?.split(' ')[0] || '',
+            lastName: req.user.claims.name?.split(' ').slice(1).join(' ') || '',
+            profileImageUrl: req.user.claims.picture || null,
+            roles: ['crew'], // 기본적으로 crew 역할 부여
+            isEmailVerified: req.user.claims.email_verified || false,
+            profileCompleted: false,
+            // 빈 프로필 필드들
+            skinType: null,
+            skinConcerns: [],
+            allergies: [],
+            currentProducts: [],
+            location: null,
+            birthYear: null,
+            gender: null,
+            beautyExperience: null,
+            socialMedia: null,
+            participationMotivation: null,
+            brandInterests: [],
+            productPreferences: [],
+            communicationStyle: null,
+            timeAvailability: null
+          };
+          
+          user = await storage.upsertUser(newUserData);
+          console.log('✅ [USER] 새 사용자 생성 완료:', { userId, email: user.email });
+        }
       }
       
       res.json(user);
