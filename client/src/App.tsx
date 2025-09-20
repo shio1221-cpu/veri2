@@ -21,23 +21,29 @@ import CampaignDiscovery from "@/pages/CampaignDiscovery";
 import CampaignDetail from "@/pages/CampaignDetail";
 import { LocalizationTest } from "@/pages/LocalizationTest";
 
+// 🎯 LoadingSpinner 컴포넌트
+function LoadingSpinner() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="flex flex-col items-center space-y-6">
+        <div className="animate-spin rounded-full h-20 w-20 border-4 border-primary border-t-transparent"></div>
+        <div className="text-center">
+          <p className="text-xl font-medium text-foreground mb-2">사용자 정보를 확인 중입니다...</p>
+          <p className="text-sm text-muted-foreground">잠시만 기다려주세요</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// 🎯 React 지휘자: 모든 인증 상태를 중앙 관리
 function Router() {
   const { user, isLoading, isAuthenticated } = useAuth();
   const currentPath = window.location.pathname;
   
-  // 인증 상태 확인 중 로딩 화면 표시
+  // 🎯 1. loading 상태 → LoadingSpinner 컴포넌트
   if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="flex flex-col items-center space-y-6">
-          <div className="animate-spin rounded-full h-20 w-20 border-4 border-primary border-t-transparent"></div>
-          <div className="text-center">
-            <p className="text-xl font-medium text-foreground mb-2">사용자 정보를 확인 중입니다...</p>
-            <p className="text-sm text-muted-foreground">잠시만 기다려주세요</p>
-          </div>
-        </div>
-      </div>
-    );
+    return <LoadingSpinner />;
   }
   
   // 인증 상태 확인 완료 후 적절한 페이지로 라우팅
@@ -58,64 +64,73 @@ function Router() {
     }
   }
   
-  // 안정적인 조건부 렌더링 (키를 사용하여 React 트리 구분)
+  // 🎯 2. loggedIn 상태 → MainDashboard 컴포넌트
+  if (isAuthenticated && user) {
+    return <MainDashboard />;
+  }
+  
+  // 🎯 3. loggedOut 상태 → LandingPage 컴포넌트  
+  return <LandingPage />;
+}
+
+// 🎯 MainDashboard 컴포넌트 - 로그인 사용자용
+function MainDashboard() {
   return (
     <div className="min-h-screen bg-background">
-      {isAuthenticated && user ? (
-        // 로그인 사용자: AppHeader + 앱 라우팅
-        <div key="authenticated-app">
-          <AppHeader />
-          <main>
-            <Switch>
-              <Route path="/app">
-                <CrewDashboard />
-              </Route>
-              <Route path="/app/onboarding">
-                <Onboarding />
-              </Route>
-              <Route path="/app/admin">
-                <AdminDashboard />
-              </Route>
-              <Route path="/app/admin/campaigns">
-                <CampaignDashboard />
-              </Route>
-              <Route path="/app/crew">
-                <CrewDashboard />
-              </Route>
-              <Route path="/app/review/:assignmentId">
-                <ReviewSystem />
-              </Route>
-              <Route path="/app/localization-test">
-                <LocalizationTest />
-              </Route>
-              <Route component={NotFound} />
-            </Switch>
-          </main>
-        </div>
-      ) : (
-        // 비로그인 사용자: PublicHeader + 공개 라우팅
-        <div key="public-app">
-          <PublicHeader />
-          <main>
-            <Switch>
-              <Route path="/">
-                <Landing />
-              </Route>
-              <Route path="/about">
-                <About />
-              </Route>
-              <Route path="/discover">
-                <CampaignDiscovery />
-              </Route>
-              <Route path="/campaigns/:id">
-                <CampaignDetail />
-              </Route>
-              <Route path="/qr/:code" component={QRCodeOnboarding} />
-              <Route component={NotFound} />
-            </Switch>
-          </main>
-        </div>
-      )}
+      <AppHeader />
+      <main>
+        <Switch>
+          <Route path="/app">
+            <CrewDashboard />
+          </Route>
+          <Route path="/app/onboarding">
+            <Onboarding />
+          </Route>
+          <Route path="/app/admin">
+            <AdminDashboard />
+          </Route>
+          <Route path="/app/admin/campaigns">
+            <CampaignDashboard />
+          </Route>
+          <Route path="/app/crew">
+            <CrewDashboard />
+          </Route>
+          <Route path="/app/review/:assignmentId">
+            <ReviewSystem />
+          </Route>
+          <Route path="/app/localization-test">
+            <LocalizationTest />
+          </Route>
+          <Route component={NotFound} />
+        </Switch>
+      </main>
+    </div>
+  );
+}
+
+// 🎯 LandingPage 컴포넌트 - 비로그인 사용자용
+function LandingPage() {
+  return (
+    <div className="min-h-screen bg-background">
+      <PublicHeader />
+      <main>
+        <Switch>
+          <Route path="/">
+            <Landing />
+          </Route>
+          <Route path="/about">
+            <About />
+          </Route>
+          <Route path="/discover">
+            <CampaignDiscovery />
+          </Route>
+          <Route path="/campaigns/:id">
+            <CampaignDetail />
+          </Route>
+          <Route path="/qr/:code" component={QRCodeOnboarding} />
+          <Route component={NotFound} />
+        </Switch>
+      </main>
     </div>
   );
 }
