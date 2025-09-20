@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { LanguageProvider } from "@/lib/i18n";
 import { useAuth } from "@/hooks/useAuth";
+import { useEffect } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { PublicHeader } from "@/components/PublicHeader";
 import NotFound from "@/pages/not-found";
@@ -55,6 +56,17 @@ function Router() {
     isUserDataReady,
     userId: (user as any)?.id || 'none'
   });
+
+  // 🔧 리디렉션 로직을 useEffect로 이동 (React Warning 방지)
+  useEffect(() => {
+    if (isAuthenticated && isUserDataReady && !currentPath.startsWith('/app')) {
+      console.log('🔧 [ROUTER] 비앱 경로에서 /app으로 리디렉트 - useEffect');
+      setLocation('/app');
+    } else if (!isAuthenticated && currentPath.startsWith('/app')) {
+      console.log('🔧 [ROUTER] 앱 경로에서 랜딩으로 리디렉트 - useEffect');
+      setLocation('/');
+    }
+  }, [isAuthenticated, isUserDataReady, currentPath, setLocation]);
   
   // 🎯 1. Firebase 로딩 상태 → LoadingSpinner 컴포넌트
   if (isLoading) {
@@ -72,13 +84,6 @@ function Router() {
       return <LoadingSpinner />;
     }
     
-    // 사용자 데이터가 준비되고 비앱 경로에 있으면 메인 앱으로 리디렉트
-    if (isUserDataReady && !currentPath.startsWith('/app')) {
-      console.log('🔧 [ROUTER] 비앱 경로에서 /app으로 리디렉트 - setLocation 사용');
-      setLocation('/app');
-      return null; // 리디렉트 중이므로 아무것도 렌더링하지 않음
-    }
-    
     // 사용자 데이터가 준비되면 MainDashboard 표시
     if (isUserDataReady) {
       console.log('🔧 [ROUTER] MainDashboard 표시');
@@ -90,16 +95,9 @@ function Router() {
     return <LoadingSpinner />;
   } else {
     console.log('🔧 [ROUTER] 비인증 사용자 분기 진입');
-    
-    // 🎯 3. 비인증 사용자 - 앱 경로에 있으면 랜딩으로 리디렉트
-    if (currentPath.startsWith('/app')) {
-      console.log('🔧 [ROUTER] 앱 경로에서 랜딩으로 리디렉트 - setLocation 사용');
-      setLocation('/');
-      return null; // 리디렉트 중이므로 아무것도 렌더링하지 않음
-    }
   }
   
-  // 🎯 4. loggedOut 상태 → LandingPage 컴포넌트  
+  // 🎯 3. loggedOut 상태 → LandingPage 컴포넌트  
   console.log('🔧 [ROUTER] LandingPage 표시');
   return <LandingPage />;
 }
