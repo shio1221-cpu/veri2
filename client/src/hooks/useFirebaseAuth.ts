@@ -160,7 +160,7 @@ export function useFirebaseAuth() {
                 alert('인증 오류가 발생했습니다. 다시 로그인해주세요.');
                 // 인증 오류 시 로그아웃 후 재시도
                 await logOut();
-                window.location.href = '/login';
+                // React Router로 리디렉션 처리됨
                 return;
               } else if (profileError.message.includes('네트워크') || profileError.message.includes('Network')) {
                 alert('네트워크 연결에 문제가 있습니다. 잠시 후 다시 시도해주세요.');
@@ -175,32 +175,12 @@ export function useFirebaseAuth() {
           console.log('ℹ️ [STEP 5] 온보딩 데이터 없음 - 기존 사용자이거나 직접 로그인한 사용자');
         }
         
-        // ⑧ 성공적으로 로그인했으면 대시보드로 이동
-        console.log('🚀 [STEP 8] 최종 리디렉션 준비:', {
+        // ⑧ 성공적으로 로그인 완료 - 리디렉션은 App.tsx Router에서 자동 처리됨
+        console.log('✅ [STEP 8] 로그인 프로세스 완료:', {
           timestamp: new Date().toISOString(),
           userId: result.user.uid,
-          destination: '/app',
-          currentUrl: window.location.href
+          message: 'App.tsx Router가 자동으로 /app으로 리디렉션할 예정'
         });
-        
-        // 성공적으로 로그인했으면 대시보드로 이동
-        // API 호출 완료를 기다린 후 리디렉션
-        setTimeout(() => {
-          console.log('🚀 [STEP 8.1] 지연된 리디렉션 실행:', {
-            timestamp: new Date().toISOString(),
-            currentURL: window.location.href,
-            targetURL: '/app'
-          });
-          
-          // 리디렉션 전 상태 확인
-          if (window.location.pathname !== '/app') {
-            window.location.replace('/app'); // replace 사용으로 무한루프 방지
-          } else {
-            console.log('🔄 [STEP 8.2] 이미 /app 경로에 있음 - 리디렉션 스킵');
-          }
-        }, 2000); // 2초로 증가하여 API 완료 보장
-        
-        console.log('⚠️ [STEP 8.1] 리디렉션 명령 예약됨 (2초 후 실행)');
       }
     } catch (error) {
       console.error('💥 [ERROR] 인증 성공 후 처리 오류:', {
