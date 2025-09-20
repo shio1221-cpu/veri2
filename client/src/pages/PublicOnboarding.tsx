@@ -159,15 +159,34 @@ export default function PublicOnboarding() {
 
   // 현재 단계가 유효한지 확인
   const isStepValid = () => {
-    switch (currentStep) {
-      case 1: return formData.skinType !== '';
-      case 2: return formData.skinConcerns.length > 0;
-      case 3: return formData.interests.length > 0;
-      case 4: return formData.experience !== '';
-      case 5: return formData.age !== '';
-      case 6: return formData.location !== '';
-      default: return false;
-    }
+    const valid = (() => {
+      switch (currentStep) {
+        case 1: return formData.skinType !== '';
+        case 2: return formData.skinConcerns.length > 0;
+        case 3: return formData.interests.length > 0;
+        case 4: return formData.experience !== '';
+        case 5: return formData.age !== '';
+        case 6: return formData.location !== '';
+        default: return false;
+      }
+    })();
+    
+    console.log('🔍🔍🔍 [VALIDATION DEBUG] 단계 유효성 검사:', {
+      currentStep,
+      valid,
+      isSubmitting,
+      formData: {
+        skinType: formData.skinType,
+        skinConcerns: formData.skinConcerns,
+        interests: formData.interests,
+        experience: formData.experience,
+        age: formData.age,
+        location: formData.location
+      },
+      buttonDisabled: !valid || isSubmitting
+    });
+    
+    return valid;
   };
 
   return (
@@ -345,7 +364,12 @@ export default function PublicOnboarding() {
                     
                     <div className="space-y-2">
                       <Button
-                        onClick={() => handleCompleteOnboarding('google')}
+                        onClick={() => {
+                          console.log('🚀🚀🚀 [GOOGLE BUTTON] 클릭 이벤트 시작!');
+                          console.log('🚀🚀🚀 [GOOGLE BUTTON] isStepValid:', isStepValid());
+                          console.log('🚀🚀🚀 [GOOGLE BUTTON] isSubmitting:', isSubmitting);
+                          handleCompleteOnboarding('google');
+                        }}
                         disabled={!isStepValid() || isSubmitting}
                         size="lg"
                         className="w-full"
@@ -363,7 +387,12 @@ export default function PublicOnboarding() {
                       </Button>
 
                       <Button
-                        onClick={() => handleCompleteOnboarding('apple')}
+                        onClick={() => {
+                          console.log('🚀🚀🚀 [APPLE BUTTON] 클릭 이벤트 시작!');
+                          console.log('🚀🚀🚀 [APPLE BUTTON] isStepValid:', isStepValid());
+                          console.log('🚀🚀🚀 [APPLE BUTTON] isSubmitting:', isSubmitting);
+                          handleCompleteOnboarding('apple');
+                        }}
                         disabled={!isStepValid() || isSubmitting}
                         size="lg"
                         variant="outline"
