@@ -194,9 +194,8 @@ export function useFirebaseAuth() {
       if (error instanceof Error) {
         if (error.message.includes('권한') || error.message.includes('Unauthorized')) {
           alert('인증 오류가 발생했습니다. 다시 로그인해주세요.');
-          // 인증 오류 시 로그아웃 후 재시도
+          // 인증 오류 시 로그아웃 후 React Router가 자동 리디렉션 처리
           await logOut();
-          window.location.href = '/login';
           return;
         } else if (error.message.includes('네트워크') || error.message.includes('Network')) {
           alert('네트워크 연결에 문제가 있습니다. 잠시 후 다시 시도해주세요.');
@@ -258,7 +257,7 @@ export function useFirebaseAuth() {
         if (error instanceof Error) {
           if (error.message.includes('이미 가입된 이메일')) {
             alert(error.message + '\n\n로그인 페이지로 이동합니다.');
-            window.location.href = '/login';
+            // React Router가 자동으로 로그아웃 상태를 감지하여 리디렉션 처리
           } else if (error.message.includes('네트워크')) {
             alert(error.message);
           } else if (error.message.includes('취소')) {
@@ -355,9 +354,8 @@ export function useFirebaseAuth() {
               if (profileError instanceof Error) {
                 if (profileError.message.includes('권한') || profileError.message.includes('Unauthorized')) {
                   alert('인증 오류가 발생했습니다. 다시 로그인해주세요.');
-                  // 인증 오류 시 로그아웃 후 재시도
+                  // 인증 오류 시 로그아웃 후 React Router가 자동 리디렉션 처리
                   await logOut();
-                  window.location.href = '/login';
                   return;
                 } else if (profileError.message.includes('네트워크') || profileError.message.includes('Network')) {
                   alert('네트워크 연결에 문제가 있습니다. 잠시 후 다시 시도해주세요.');
@@ -372,32 +370,12 @@ export function useFirebaseAuth() {
             console.log('ℹ️ [STEP 5] 온보딩 데이터 없음 - 기존 사용자이거나 직접 로그인한 사용자');
           }
           
-          // ⑧ 마지막으로 /app으로 리디렉션하기 직전
-          console.log('🚀 [STEP 8] 최종 리디렉션 실행:', {
+          // ⑧ 로그인 완료 - App.tsx Router가 자동으로 상태 변화를 감지하여 리디렉션 처리
+          console.log('✅ [STEP 8] 로그인 프로세스 완료:', {
             timestamp: new Date().toISOString(),
             userId: result.user.uid,
-            destination: '/app',
-            currentUrl: window.location.href
+            message: 'React Router가 자동으로 /app으로 리디렉션 처리'
           });
-          
-          // 성공적으로 로그인했으면 대시보드로 이동
-          // API 호출 완료를 기다린 후 리디렉션
-          setTimeout(() => {
-            console.log('🚀 [STEP 8.1] 지연된 리디렉션 실행:', {
-              timestamp: new Date().toISOString(),
-              currentURL: window.location.href,
-              targetURL: '/app'
-            });
-            
-            // 리디렉션 전 상태 확인
-            if (window.location.pathname !== '/app') {
-              window.location.replace('/app'); // replace 사용으로 무한루프 방지
-            } else {
-              console.log('🔄 [STEP 8.2] 이미 /app 경로에 있음 - 리디렉션 스킵');
-            }
-          }, 2000); // 2초로 증가하여 API 완료 보장
-          
-          console.log('⚠️ [STEP 8.1] 리디렉션 명령 예약됨 (2초 후 실행)');
         }
       } catch (error) {
         console.error('💥 [ERROR STEP 4] 리디렉션 결과 처리 오류:', {
@@ -411,7 +389,7 @@ export function useFirebaseAuth() {
         if (error instanceof Error) {
           if (error.message.includes('이미 가입된 이메일')) {
             alert(error.message + '\n\n로그인 페이지로 이동합니다.');
-            window.location.href = '/login';
+            // React Router가 자동으로 로그아웃 상태를 감지하여 리디렉션 처리
           } else if (error.message.includes('네트워크')) {
             alert(error.message);
           } else if (error.message.includes('취소')) {
@@ -424,8 +402,8 @@ export function useFirebaseAuth() {
       }
     };
 
-    // Auth 상태 변화 감지
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    // 🎯 Firebase 인증 상태 변화 감지 (핵심!)
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
       console.log('🔄 [FIREBASE] Auth 상태 변화 감지:', {
         timestamp: new Date().toISOString(),
         hasUser: !!user,
@@ -434,12 +412,65 @@ export function useFirebaseAuth() {
         displayName: user?.displayName,
         isAnonymous: user?.isAnonymous,
         currentURL: window.location.href,
-        userObject: user
+        previousFirebaseUser: firebaseUser?.uid,
+        stateChange: 'onAuthStateChanged 트리거됨'
       });
       
+      // 🎯 Firebase 사용자 상태 즉시 업데이트
       setFirebaseUser(user);
+      
+      // 🎯 Firebase 로딩 상태 해제 (중요!)
       setLoading(false);
+      
+      // 🎯 로그인 사용자 → 백엔드 사용자 데이터 로딩
+      if (user) {
+        console.log('✅ [AUTH STATE] 로그인 사용자 감지 - 백엔드 데이터 로딩 시작');
+        await fetchUserDataFromBackend(user);
+      } else {
+        console.log('ℹ️ [AUTH STATE] 로그아웃 상태 감지 - 사용자 데이터 초기화');
+        setUserDataLoading(false);
+        setUserData(null);
+      }
     });
+
+    // 🎯 백엔드에서 사용자 데이터 로딩하는 함수
+    const fetchUserDataFromBackend = async (firebaseUser: any) => {
+      try {
+        setUserDataLoading(true);
+        console.log('📊 [USER DATA] 백엔드에서 사용자 데이터 로딩 시작:', firebaseUser.uid);
+        
+        // Firebase 토큰 가져오기
+        const token = await firebaseUser.getIdToken();
+        console.log('🔑 [USER DATA] Firebase 토큰 획득 완료');
+        
+        // 백엔드에 사용자 데이터 요청
+        const response = await fetch('/api/auth/user', {
+          method: 'GET',
+          headers: { 
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        if (response.ok) {
+          const userData = await response.json();
+          setUserData(userData);
+          console.log('✅ [USER DATA] 백엔드 사용자 데이터 로딩 완료:', {
+            userId: userData.id,
+            hasProfile: !!userData.skinType
+          });
+        } else {
+          console.warn('⚠️ [USER DATA] 백엔드 사용자 데이터 로딩 실패:', response.status);
+          setUserData(null);
+        }
+      } catch (error) {
+        console.error('💥 [USER DATA ERROR] 백엔드 데이터 로딩 오류:', error);
+        setUserData(null);
+      } finally {
+        setUserDataLoading(false);
+        console.log('🏁 [USER DATA] 사용자 데이터 로딩 프로세스 완료');
+      }
+    };
 
     // 페이지 로드 시 리디렉션 결과 확인
     checkRedirectResult();
