@@ -240,17 +240,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Profile setup
   app.post('/api/profile/setup', async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const firebaseUserId = req.user.claims.sub;
       const profileData = profileSetupSchema.parse(req.body);
       
-      // Get user info before update to check if profile was already completed
-      const existingUser = await storage.getUser(userId);
+      // 🔧 Firebase UID로 실제 데이터베이스 사용자 조회 (auth/user와 동일한 로직)
+      let existingUser = await storage.getUser(firebaseUserId);
+      
+      if (!existingUser) {
+        // 이메일로 기존 사용자 확인 (Firebase UID 변경 케이스 대응)
+        const existingUserByEmail = await storage.getUserByEmail(req.user.claims.email || '');
+        
+        if (existingUserByEmail) {
+          console.log('🔧 [PROFILE] 기존 이메일 사용자 발견:', {
+            existingUserId: existingUserByEmail.id,
+            firebaseUserId: firebaseUserId,
+            email: req.user.claims.email
+          });
+          existingUser = existingUserByEmail;
+        } else {
+          return res.status(404).json({ messageKey: "server.error.userNotFound", params: {} });
+        }
+      }
+      
+      const actualUserId = existingUser.id;
       const wasAlreadyCompleted = existingUser?.profileCompleted;
       
-      const user = await storage.updateUserProfile(userId, profileData);
+      const user = await storage.updateUserProfile(actualUserId, profileData);
       
-      // Award points for completing profile
-      await gamificationService.awardPoints(userId, "PROFILE_COMPLETED", userId, "profile");
+      // Award points for completing profile (실제 데이터베이스 사용자 ID 사용)
+      await gamificationService.awardPoints(actualUserId, "PROFILE_COMPLETED", actualUserId, "profile");
       
       // Broadcast real-time event for new user joining (only if profile wasn't completed before)
       if (!wasAlreadyCompleted && user.profileCompleted) {
