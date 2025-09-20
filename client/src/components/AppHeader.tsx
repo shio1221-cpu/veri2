@@ -4,6 +4,7 @@ import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import LanguageToggle from "@/components/LanguageToggle";
 import { queryClient } from "@/lib/queryClient";
+import { logOut } from "@/lib/firebase";
 import logoImage from "@assets/11_1757763754936.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
@@ -21,26 +22,45 @@ export function AppHeader() {
 
   const handleLogout = async () => {
     try {
-      // 1. 서버에 로그아웃 요청
-      await fetch("/api/auth/logout", {
-        method: "GET",
-        credentials: "include"
-      });
+      console.log('🚀 [LOGOUT] 로그아웃 시작');
       
-      // 2. React Query 캐시 완전 정리
+      // 1. Firebase 로그아웃
+      await logOut();
+      console.log('✅ [LOGOUT] Firebase 로그아웃 완료');
+      
+      // 2. 서버에 로그아웃 요청 (POST 방식으로 변경)
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json"
+        }
+      });
+      console.log('✅ [LOGOUT] 서버 로그아웃 완료');
+      
+      // 3. React Query 캐시 완전 정리
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       queryClient.removeQueries({ queryKey: ["/api/auth/user"] });
       queryClient.clear(); // 모든 캐시 정리
+      console.log('✅ [LOGOUT] 캐시 정리 완료');
       
-      // 3. React 라우터로 랜딩 페이지 이동
+      // 4. React 라우터로 랜딩 페이지 이동
       setLocation("/");
+      console.log('✅ [LOGOUT] 랜딩 페이지로 이동 완료');
       
-      console.log("✅ 로그아웃 완료 - React가 랜딩 페이지로 이동");
     } catch (error) {
-      console.error("❌ 로그아웃 오류:", error);
+      console.error("❌ [LOGOUT] 로그아웃 오류:", error);
+      
       // 오류 발생 시에도 클라이언트 상태 정리
+      try {
+        await logOut(); // Firebase 로그아웃 재시도
+      } catch (firebaseError) {
+        console.error("❌ [LOGOUT] Firebase 로그아웃 재시도 실패:", firebaseError);
+      }
+      
       queryClient.clear();
       setLocation("/");
+      console.log('⚠️ [LOGOUT] 오류 발생했지만 클라이언트 정리 및 리디렉션 완료');
     }
   };
 

@@ -130,22 +130,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // React-controlled logout endpoint
-  app.get('/api/auth/logout', async (req: any, res) => {
+  // Firebase-based logout endpoint
+  app.post('/api/auth/logout', async (req: any, res) => {
     try {
-      // Clear server session completely
-      req.logout(() => {
-        // Destroy session to ensure complete logout
-        if (req.session) {
-          req.session.destroy((err: any) => {
-            if (err) {
-              console.error("Session destruction error:", err);
-            }
-          });
-        }
-        // Don't redirect - let React handle navigation
-        res.json({ success: true, message: "Logged out successfully" });
-      });
+      // Firebase logout은 클라이언트 측에서 처리됨
+      // 서버 측에서는 단순히 성공 응답만 반환
+      console.log('🚀 [LOGOUT] Firebase 로그아웃 완료');
+      res.json({ success: true, message: "Logged out successfully" });
     } catch (error) {
       console.error("Error during logout:", error);
       res.status(500).json({ messageKey: "server.error.logout", params: {} });
@@ -1247,6 +1238,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Crew member routes
   app.get('/api/crew/campaigns', async (req: any, res) => {
     try {
+      if (!req.user?.claims?.sub) {
+        return res.status(401).json({ 
+          messageKey: "server.error.notAuthenticated", 
+          params: {} 
+        });
+      }
+      
       const userId = req.user.claims.sub;
       const assignments = await storage.getUserCampaignAssignments(userId);
       
@@ -1605,6 +1603,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Gamification routes
   app.get('/api/gamification/status', async (req: any, res) => {
     try {
+      if (!req.user?.claims?.sub) {
+        return res.status(401).json({ 
+          messageKey: "server.error.notAuthenticated", 
+          params: {} 
+        });
+      }
+      
       const userId = req.user.claims.sub;
       
       // Initialize achievements if not done

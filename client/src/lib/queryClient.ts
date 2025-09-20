@@ -1,4 +1,5 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { auth } from "./firebase";
 
 // Enhanced error class to handle server messageKey responses
 export class ServerError extends Error {
@@ -66,9 +67,23 @@ export async function apiRequest(
   data?: unknown | undefined,
   customHeaders?: Record<string, string>
 ): Promise<Response> {
-  // 기본 헤더 구성
+  // Firebase 토큰 가져오기
+  let authToken = null;
+  try {
+    if (auth.currentUser) {
+      authToken = await auth.currentUser.getIdToken();
+      console.log('🔑 [API] Firebase 토큰 획득 성공');
+    } else {
+      console.log('ℹ️ [API] 인증되지 않은 요청 - Firebase 토큰 없음');
+    }
+  } catch (tokenError) {
+    console.error('⚠️ [API] Firebase 토큰 획득 실패:', tokenError);
+  }
+
+  // 기본 헤더 구성 + Firebase Authorization 토큰
   const headers: Record<string, string> = {
     ...(data ? { "Content-Type": "application/json" } : {}),
+    ...(authToken ? { "Authorization": `Bearer ${authToken}` } : {}),
     ...(customHeaders || {})
   };
 
@@ -76,7 +91,8 @@ export async function apiRequest(
     method,
     url,
     hasData: !!data,
-    headers: headers,
+    hasAuthToken: !!authToken,
+    headers: Object.keys(headers),
     timestamp: new Date().toISOString()
   });
 
@@ -119,8 +135,23 @@ export const getQueryFn: <T>(options: {
       if (qs) url += `?${qs}`;
     }
 
+    // Firebase 토큰 가져오기
+    let authToken = null;
+    try {
+      if (auth.currentUser) {
+        authToken = await auth.currentUser.getIdToken();
+      }
+    } catch (tokenError) {
+      console.error('⚠️ [QUERY] Firebase 토큰 획득 실패:', tokenError);
+    }
+
+    const headers: Record<string, string> = {
+      ...(authToken ? { "Authorization": `Bearer ${authToken}` } : {})
+    };
+
     const res = await fetch(url, {
       credentials: "include",
+      headers
     });
 
     if (unauthorizedBehavior === "returnNull" && res.status === 401) {
