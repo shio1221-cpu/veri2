@@ -74,26 +74,54 @@ export default function PublicOnboarding() {
 
   // 설문 완료 및 회원가입
   const handleCompleteOnboarding = async (provider: 'google' | 'apple') => {
+    console.log('🚀 [STEP 1] 제출하고 크루 되기 버튼 클릭됨 - Provider:', provider);
     setIsSubmitting(true);
     
     try {
-      // 최종 데이터 로컬스토리지에 저장
+      // ② 설문 데이터가 localStorage에 저장된 직후
       saveToLocalStorage(formData);
+      console.log('💾 [STEP 2] 설문 데이터 localStorage 저장 완료:', {
+        timestamp: new Date().toISOString(),
+        dataKeys: Object.keys(formData),
+        formData: formData,
+        localStorageKey: 'vericrew_onboarding_data'
+      });
       
-      console.log('온보딩 데이터 저장 완료:', formData);
+      // localStorage에 실제로 저장되었는지 즉시 확인
+      const savedData = localStorage.getItem('vericrew_onboarding_data');
+      console.log('✅ [STEP 2.5] localStorage 저장 검증:', {
+        savedSuccessfully: !!savedData,
+        savedDataLength: savedData?.length || 0,
+        parsedData: savedData ? JSON.parse(savedData) : null
+      });
+      
+      // ③ Firebase 회원가입 함수 호출 직전
+      console.log('🔥 [STEP 3] Firebase 회원가입 함수 호출 시작 - Provider:', provider);
       
       // Firebase 회원가입 실행
       if (provider === 'google') {
+        console.log('📱 [STEP 3.1] Google 로그인 함수 호출');
         await loginWithGoogle();
       } else {
+        console.log('🍎 [STEP 3.2] Apple 로그인 함수 호출');
         await loginWithApple();
       }
       
-      // Firebase에서 자동으로 /app으로 리디렉션됨
-      // 그 시점에서 useAuth.tsx에서 온보딩 데이터를 사용자 프로필에 병합해야 함
+      // 이 지점은 리디렉션 때문에 실행되지 않을 수 있음
+      console.log('⚠️ [STEP 4] Firebase 함수 호출 후 - 이 로그가 보이면 리디렉션이 실패했을 가능성');
       
     } catch (error) {
-      console.error('회원가입 오류:', error);
+      console.error('💥 [ERROR] 회원가입 과정에서 오류 발생:', {
+        timestamp: new Date().toISOString(),
+        provider: provider,
+        error: error,
+        errorMessage: error instanceof Error ? error.message : String(error),
+        errorStack: error instanceof Error ? error.stack : undefined
+      });
+      
+      // 사용자에게 명확한 오류 메시지 표시
+      alert('죄송합니다. 가입 과정에 오류가 발생했습니다. 잠시 후 다시 시도해주세요.\n\n오류 정보: ' + (error instanceof Error ? error.message : String(error)));
+      
       setIsSubmitting(false);
     }
   };

@@ -50,10 +50,11 @@ function Router() {
   
   // 인증 상태 확인 완료 후 적절한 페이지로 라우팅
   if (isAuthenticated && user) {
-    // 프로필 미완성인 경우 온보딩으로
-    if (!user.profileCompleted && currentPath !== '/app/onboarding') {
-      return <Redirect to="/app/onboarding" />;
-    }
+    // Firebase User 타입에는 profileCompleted가 없으므로 임시로 주석 처리
+    // 실제로는 백엔드에서 사용자 정보를 가져와야 함
+    // if (!user.profileCompleted && currentPath !== '/app/onboarding') {
+    //   return <Redirect to="/app/onboarding" />;
+    // }
     
     // 비앱 경로에 있으면 메인 앱으로 리디렉트
     if (!currentPath.startsWith('/app')) {

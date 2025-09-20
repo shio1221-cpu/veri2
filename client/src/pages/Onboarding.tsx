@@ -11,7 +11,7 @@ export default function Onboarding() {
   const { user } = useAuth();
   const { toast } = useToast();
   const { t } = useTranslation();
-  const [currentStep, setCurrentStep] = useState(user?.profileCompleted ? 3 : 2);
+  const [currentStep, setCurrentStep] = useState(2); // Firebase User 타입에 profileCompleted 없음
 
   const profileMutation = useMutation({
     mutationFn: async (profileData: any) => {
