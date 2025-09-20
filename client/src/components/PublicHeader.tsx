@@ -10,9 +10,8 @@ export function PublicHeader() {
 
   const handleLogin = async () => {
     try {
-      const { useFirebaseAuth } = await import('@/hooks/useFirebaseAuth');
-      const { login } = useFirebaseAuth();
-      await login();
+      const { signInWithGoogle } = await import('@/lib/firebase');
+      await signInWithGoogle();
       // After successful login, redirect to app
       setLocation('/app');
     } catch (error) {

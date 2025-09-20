@@ -40,13 +40,15 @@ export default function Landing() {
     }
   }, [language, t]);
 
-  const handleJoinCrew = () => {
-    // Firebase login will be handled by PublicHeader
-    const authHook = import('@/hooks/useFirebaseAuth');
-    authHook.then(({ useFirebaseAuth }) => {
-      const { login } = useFirebaseAuth();
-      login();
-    });
+  const handleJoinCrew = async () => {
+    try {
+      const { signInWithGoogle } = await import('@/lib/firebase');
+      await signInWithGoogle();
+      // After successful login, redirect to app
+      window.location.href = '/app';
+    } catch (error) {
+      console.error('로그인 오류:', error);
+    }
   };
 
   return (
