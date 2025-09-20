@@ -18,6 +18,9 @@ export class ServerError extends Error {
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
+    // Response를 클론해서 여러 번 읽을 수 있도록 함
+    const clonedRes = res.clone();
+    
     try {
       const responseData = await res.json();
       
@@ -35,9 +38,14 @@ async function throwIfResNotOk(res: Response) {
       const message = responseData.message || responseData.error || res.statusText;
       throw new ServerError(res.status, undefined, {}, message);
     } catch (jsonError) {
-      // If response is not JSON, fall back to text
-      const text = await res.text() || res.statusText;
-      throw new ServerError(res.status, undefined, {}, text);
+      // JSON 파싱 실패 시 클론된 Response에서 텍스트 읽기
+      try {
+        const text = await clonedRes.text() || res.statusText;
+        throw new ServerError(res.status, undefined, {}, text);
+      } catch (textError) {
+        // 텍스트 읽기도 실패하면 statusText 사용
+        throw new ServerError(res.status, undefined, {}, res.statusText);
+      }
     }
   }
 }
