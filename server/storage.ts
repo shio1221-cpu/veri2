@@ -61,6 +61,7 @@ import { gamificationService } from "./gamificationService";
 export interface IStorage {
   // User operations (mandatory for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
 
   // Profile operations
@@ -107,13 +108,16 @@ export interface IStorage {
   createCampaignInvitation(invitation: InsertCampaignInvitation): Promise<CampaignInvitation>;
   getCampaignInvitation(invitationId: string): Promise<CampaignInvitation | undefined>;
   getCampaignInvitations(campaignId: string): Promise<CampaignInvitation[]>;
+  getCampaignInvitationWithCampaign(invitationId: string): Promise<(CampaignInvitation & { campaign?: Campaign & { product?: Product } }) | undefined>;
   updateInvitationStatus(invitationId: string, status: string, userId?: string): Promise<CampaignInvitation>;
+  acceptCampaignInvitation(invitationId: string, userId: string): Promise<{ success: boolean; assignmentId?: string; error?: string }>;
   
   // Review operations
   createReview(review: Omit<Review, 'id' | 'createdAt' | 'updatedAt'>): Promise<Review>;
   getReviews(): Promise<Review[]>;
   getReviewsByProduct(productId: string): Promise<Review[]>;
   getReviewById(reviewId: string): Promise<Review | null>;
+  getReviewsWithVotes(limit?: number): Promise<any[]>;
   
   // Review vote operations
   createReviewVote(vote: Omit<ReviewVote, 'id' | 'createdAt'>): Promise<ReviewVote | null>;
@@ -129,6 +133,7 @@ export interface IStorage {
   // Brand-based Recommendation operations
   getBrandBasedRecommendations(userId: string, limit?: number): Promise<Campaign[]>;
   getUserSatisfiedBrands(userId: string): Promise<string[]>;
+  getAIRecommendations(userId: string, limit?: number): Promise<{ recommendations: (Campaign & { aiScore: number; scoreReasons: Array<{ reason: string; points: number; }>; })[]; totalCampaigns: number; }>;
   
   // Helpful vote statistics (for gamification)
   getUserTotalHelpfulVotes(userId: string): Promise<number>;

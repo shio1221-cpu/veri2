@@ -543,11 +543,61 @@ export class FirestoreStorage implements IStorage {
   // These will be implemented progressively
 
   async createProduct(product: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>): Promise<Product> {
-    throw new Error('Method not implemented - Product operations');
+    try {
+      const productRef = db.collection(collections.products).doc();
+      const productData = firestoreHelpers.withTimestamps({
+        name: product.name,
+        brandId: product.brandId,
+        description: product.description,
+        category: product.category,
+        targetSkinTypes: product.targetSkinTypes,
+        targetConcerns: product.targetConcerns,
+        imageUrl: product.imageUrl,
+      });
+
+      await productRef.set(productData);
+      
+      const createdDoc = await productRef.get();
+      const createdData = createdDoc.data();
+      return {
+        id: createdDoc.id,
+        name: createdData?.name,
+        brandId: createdData?.brandId,
+        description: createdData?.description,
+        category: createdData?.category,
+        targetSkinTypes: createdData?.targetSkinTypes,
+        targetConcerns: createdData?.targetConcerns,
+        imageUrl: createdData?.imageUrl,
+        createdAt: firestoreHelpers.timestampToDate(createdData?.createdAt),
+        updatedAt: firestoreHelpers.timestampToDate(createdData?.updatedAt),
+      };
+    } catch (error) {
+      throw new FirestoreError(`Failed to create product`, 'create-product-error', error as Error);
+    }
   }
 
   async getProducts(): Promise<Product[]> {
-    throw new Error('Method not implemented - Product operations');
+    try {
+      const snapshot = await db.collection(collections.products).get();
+      
+      return snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          name: data.name,
+          brandId: data.brandId,
+          description: data.description,
+          category: data.category,
+          targetSkinTypes: data.targetSkinTypes,
+          targetConcerns: data.targetConcerns,
+          imageUrl: data.imageUrl,
+          createdAt: firestoreHelpers.timestampToDate(data.createdAt),
+          updatedAt: firestoreHelpers.timestampToDate(data.updatedAt),
+        };
+      });
+    } catch (error) {
+      throw new FirestoreError(`Failed to get products`, 'get-products-error', error as Error);
+    }
   }
 
   async getProduct(id: string): Promise<Product | undefined> {
@@ -584,7 +634,34 @@ export class FirestoreStorage implements IStorage {
   
   async createCampaignAssignment(assignment: Omit<CampaignAssignment, 'id' | 'createdAt' | 'updatedAt'>): Promise<CampaignAssignment> { throw new Error('Method not implemented'); }
   async getCampaignAssignments(): Promise<CampaignAssignment[]> { throw new Error('Method not implemented'); }
-  async getUserCampaignAssignments(userId: string): Promise<CampaignAssignment[]> { throw new Error('Method not implemented'); }
+  async getUserCampaignAssignments(userId: string): Promise<CampaignAssignment[]> {
+    try {
+      const snapshot = await db.collection(collections.campaignAssignments)
+        .where('userId', '==', userId)
+        .orderBy('createdAt', 'desc')
+        .get();
+      
+      return snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          campaignId: data.campaignId,
+          userId: data.userId,
+          status: data.status,
+          shippingAddress: data.shippingAddress || null,
+          assignedAt: firestoreHelpers.timestampToDate(data.assignedAt),
+          acceptedAt: firestoreHelpers.timestampToDate(data.acceptedAt),
+          shippingConfirmedAt: firestoreHelpers.timestampToDate(data.shippingConfirmedAt),
+          reviewSubmittedAt: firestoreHelpers.timestampToDate(data.reviewSubmittedAt),
+          completedAt: firestoreHelpers.timestampToDate(data.completedAt),
+          createdAt: firestoreHelpers.timestampToDate(data.createdAt),
+          updatedAt: firestoreHelpers.timestampToDate(data.updatedAt),
+        };
+      });
+    } catch (error) {
+      throw new FirestoreError(`Failed to get user campaign assignments: ${userId}`, 'get-user-assignments-error', error as Error);
+    }
+  }
   async getCampaignAssignment(id: string): Promise<CampaignAssignment | undefined> { throw new Error('Method not implemented'); }
   async verifyAssignmentOwnership(assignmentId: string, userId: string): Promise<boolean> { throw new Error('Method not implemented'); }
   async updateCampaignAssignmentStatus(id: string, status: string, additionalData?: any): Promise<CampaignAssignment> { throw new Error('Method not implemented'); }
@@ -593,6 +670,156 @@ export class FirestoreStorage implements IStorage {
   async createCampaignInvitation(invitation: InsertCampaignInvitation): Promise<CampaignInvitation> { throw new Error('Method not implemented'); }
   async getCampaignInvitation(invitationId: string): Promise<CampaignInvitation | undefined> { throw new Error('Method not implemented'); }
   async getCampaignInvitations(campaignId: string): Promise<CampaignInvitation[]> { throw new Error('Method not implemented'); }
+  // Add missing methods from IStorage interface
+  async getCampaignInvitationWithCampaign(invitationId: string): Promise<(CampaignInvitation & { campaign?: Campaign & { product?: Product } }) | undefined> {
+    try {
+      const invitationDoc = await db.collection(collections.campaignInvitations).doc(invitationId).get();
+      if (!invitationDoc.exists) return undefined;
+      
+      const invitationData = invitationDoc.data();
+      const invitation = {
+        id: invitationDoc.id,
+        campaignId: invitationData?.campaignId,
+        userId: invitationData?.userId,
+        status: invitationData?.status || 'pending',
+        createdAt: firestoreHelpers.timestampToDate(invitationData?.createdAt),
+        updatedAt: firestoreHelpers.timestampToDate(invitationData?.updatedAt),
+      };
+      
+      // Get campaign with product
+      const campaignDoc = await db.collection(collections.campaigns).doc(invitation.campaignId).get();
+      if (!campaignDoc.exists) return invitation;
+      
+      const campaignData = campaignDoc.data() as FirestoreCampaign;
+      const campaign = this.convertFirestoreCampaign(campaignData, campaignDoc.id);
+      
+      // Get product
+      const product = await this.getProduct(campaign.productId);
+      
+      return {
+        ...invitation,
+        campaign: {
+          ...campaign,
+          product
+        }
+      };
+    } catch (error) {
+      throw new FirestoreError(`Failed to get campaign invitation with campaign: ${invitationId}`, 'get-invitation-with-campaign-error', error as Error);
+    }
+  }
+
+  async acceptCampaignInvitation(invitationId: string, userId: string): Promise<{ success: boolean; assignmentId?: string; error?: string }> {
+    try {
+      return await runTransaction(async (transaction) => {
+        const invitationRef = db.collection(collections.campaignInvitations).doc(invitationId);
+        const invitationDoc = await transaction.get(invitationRef);
+        
+        if (!invitationDoc.exists) {
+          return { success: false, error: 'Invitation not found' };
+        }
+        
+        const invitationData = invitationDoc.data();
+        if (invitationData?.userId !== userId) {
+          return { success: false, error: 'Unauthorized' };
+        }
+        
+        if (invitationData?.status !== 'pending') {
+          return { success: false, error: 'Invitation already processed' };
+        }
+        
+        // Create assignment
+        const assignmentRef = db.collection(collections.campaignAssignments).doc();
+        const assignmentData = {
+          campaignId: invitationData.campaignId,
+          userId: userId,
+          status: 'accepted',
+          acceptedAt: firestoreHelpers.dateToTimestamp(new Date())!,
+        };
+        
+        transaction.set(assignmentRef, firestoreHelpers.withTimestamps(assignmentData));
+        
+        // Update invitation status
+        transaction.update(invitationRef, {
+          status: 'accepted',
+          updatedAt: firestoreHelpers.dateToTimestamp(new Date())!,
+        });
+        
+        return {
+          success: true,
+          assignmentId: assignmentRef.id
+        };
+      });
+    } catch (error) {
+      throw new FirestoreError(`Failed to accept campaign invitation: ${invitationId}`, 'accept-invitation-error', error as Error);
+    }
+  }
+
+  async getReviewsWithVotes(limit?: number): Promise<any[]> {
+    try {
+      let query = db.collection(collections.reviews).orderBy('createdAt', 'desc');
+      if (limit) {
+        query = query.limit(limit);
+      }
+      
+      const snapshot = await query.get();
+      
+      // Simple implementation - returning reviews without vote counts for now
+      return snapshot.docs.map(doc => {
+        const data = doc.data() as FirestoreReview;
+        return {
+          id: doc.id,
+          userId: data.userId,
+          assignmentId: data.assignmentId,
+          productId: data.productId,
+          overallRating: data.overallRating,
+          recommendation: data.recommendation,
+          satisfactionScore: data.satisfactionScore,
+          reviewData: data.reviewData,
+          overallReview: data.overallReview,
+          photoUrls: data.photoUrls,
+          helpfulCount: data.helpfulCount || 0,
+          createdAt: firestoreHelpers.timestampToDate(data.createdAt),
+          updatedAt: firestoreHelpers.timestampToDate(data.updatedAt),
+        };
+      });
+    } catch (error) {
+      throw new FirestoreError(`Failed to get reviews with votes`, 'get-reviews-with-votes-error', error as Error);
+    }
+  }
+
+  async getAIRecommendations(userId: string, limit?: number): Promise<{ recommendations: (Campaign & { aiScore: number; scoreReasons: Array<{ reason: string; points: number; }>; })[]; totalCampaigns: number; }> {
+    try {
+      // Simple implementation - get available campaigns and return with mock AI scores
+      const snapshot = await db.collection(collections.campaigns)
+        .where('status', '==', 'active')
+        .orderBy('createdAt', 'desc')
+        .limit(limit || 10)
+        .get();
+      
+      const campaigns = snapshot.docs.map(doc => 
+        this.convertFirestoreCampaign(doc.data() as FirestoreCampaign, doc.id)
+      );
+      
+      // Add mock AI scoring for now
+      const recommendations = campaigns.map(campaign => ({
+        ...campaign,
+        aiScore: Math.floor(Math.random() * 100) + 1,
+        scoreReasons: [
+          { reason: 'Matches your skin type', points: 25 },
+          { reason: 'Similar to brands you like', points: 20 },
+          { reason: 'High campaign rating', points: 15 }
+        ]
+      }));
+      
+      return {
+        recommendations,
+        totalCampaigns: campaigns.length
+      };
+    } catch (error) {
+      throw new FirestoreError(`Failed to get AI recommendations for user: ${userId}`, 'get-ai-recommendations-error', error as Error);
+    }
+  }
+
   async updateInvitationStatus(invitationId: string, status: string, userId?: string): Promise<CampaignInvitation> { throw new Error('Method not implemented'); }
   
   async createReview(review: Omit<Review, 'id' | 'createdAt' | 'updatedAt'>): Promise<Review> { throw new Error('Method not implemented'); }
