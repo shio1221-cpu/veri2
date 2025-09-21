@@ -1092,6 +1092,183 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  // 🧠 AI 매칭 엔진: 가중치 기반 스코어링 시스템
+  async getAIRecommendations(userId: string, limit: number = 10): Promise<{
+    recommendations: (Campaign & { 
+      aiScore: number; 
+      scoreReasons: Array<{ reason: string; points: number; }>;
+    })[];
+    totalCampaigns: number;
+  }> {
+    try {
+      // 1. 사용자 프로필 정보 가져오기
+      const [userProfile] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1);
+
+      if (!userProfile) {
+        return { recommendations: [], totalCampaigns: 0 };
+      }
+
+      // 2. 사용자 gamification 상태 가져오기 (크루 등급)
+      const gamificationService = (await import('./gamificationService')).gamificationService;
+      const userGamification = await gamificationService.getUserGamificationStatus(userId);
+
+      // 3. 사용자 만족도 브랜드 가져오기
+      const satisfiedBrandIds = await this.getUserSatisfiedBrands(userId);
+
+      // 4. 모든 활성 캠페인 가져오기 (참여하지 않은 것만)
+      const allCampaigns = await db
+        .select({
+          id: campaigns.id,
+          brandId: campaigns.brandId,
+          productId: campaigns.productId,
+          title: campaigns.title,
+          description: campaigns.description,
+          applicationStart: campaigns.applicationStart,
+          applicationEnd: campaigns.applicationEnd,
+          testingPeriodStart: campaigns.testingPeriodStart,
+          testingPeriodEnd: campaigns.testingPeriodEnd,
+          slotsTotal: campaigns.slotsTotal,
+          slotsRemaining: campaigns.slotsRemaining,
+          isPremium: campaigns.isPremium,
+          requiredTier: campaigns.requiredTier,
+          requiredVerry: campaigns.requiredVerry,
+          targetingConditions: campaigns.targetingConditions,
+          createdAt: campaigns.createdAt,
+          updatedAt: campaigns.updatedAt,
+          brandName: brands.name,
+          productName: products.name,
+          productCategory: products.category,
+          productImageUrl: products.imageUrl,
+          targetSkinTypes: products.targetSkinTypes,
+          targetConcerns: products.targetConcerns,
+        })
+        .from(campaigns)
+        .leftJoin(brands, eq(campaigns.brandId, brands.id))
+        .leftJoin(products, eq(campaigns.productId, products.id))
+        .where(and(
+          gte(campaigns.slotsRemaining, 1),
+          lte(campaigns.applicationStart, new Date()),
+          gte(campaigns.applicationEnd, new Date()),
+          // Exclude campaigns user has already participated in
+          sql`${campaigns.id} NOT IN (
+            SELECT ${participationHistory.campaignId} 
+            FROM ${participationHistory} 
+            WHERE ${participationHistory.userId} = ${userId}
+          )`,
+          // Exclude campaigns user has already applied to
+          sql`${campaigns.id} NOT IN (
+            SELECT ${campaignAssignments.campaignId} 
+            FROM ${campaignAssignments} 
+            WHERE ${campaignAssignments.userId} = ${userId}
+          )`
+        ));
+
+      // 5. 각 캠페인에 대해 AI 스코어 계산
+      const scoredCampaigns = allCampaigns.map(campaign => {
+        let totalScore = 0;
+        const scoreReasons: Array<{ reason: string; points: number; }> = [];
+
+        // 🎯 가중치 1: 기본 프로필 일치도 (가중치 높음: +50점)
+        if (userProfile.skinType && campaign.targetSkinTypes?.includes(userProfile.skinType)) {
+          totalScore += 50;
+          scoreReasons.push({ 
+            reason: `'${userProfile.skinType}' 피부에 최적화`, 
+            points: 50 
+          });
+        }
+
+        // 피부 고민 일치도 체크 (추가 +25점)
+        if (userProfile.skinConcerns && campaign.targetConcerns) {
+          const matchingConcerns = userProfile.skinConcerns.filter(concern => 
+            campaign.targetConcerns?.includes(concern)
+          );
+          if (matchingConcerns.length > 0) {
+            const concernsScore = Math.min(25, matchingConcerns.length * 10);
+            totalScore += concernsScore;
+            scoreReasons.push({ 
+              reason: `${matchingConcerns.join(', ')} 고민 해결에 도움`, 
+              points: concernsScore 
+            });
+          }
+        }
+
+        // 🎯 가중치 2: 과거 브랜드 만족도 (가중치 중간: +30점)
+        if (satisfiedBrandIds.includes(campaign.brandId)) {
+          totalScore += 30;
+          scoreReasons.push({ 
+            reason: `${campaign.brandName} 브랜드를 좋아하시는군요!`, 
+            points: 30 
+          });
+        }
+
+        // 🎯 가중치 3: 크루 등급 (가중치 중간: 등급별 차등)
+        const tierBonus = this.getTierBonus(userGamification.currentTier);
+        if (tierBonus > 0) {
+          totalScore += tierBonus;
+          scoreReasons.push({ 
+            reason: `${userGamification.tierInfo?.name} 등급 혜택`, 
+            points: tierBonus 
+          });
+        }
+
+        // 🎯 추가 가중치: 긴급도 (+10점)
+        const daysLeft = Math.ceil((new Date(campaign.applicationEnd).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
+        if (daysLeft <= 3) {
+          totalScore += 10;
+          scoreReasons.push({ 
+            reason: `마감 임박 (${daysLeft}일 남음)`, 
+            points: 10 
+          });
+        }
+
+        // 🎯 추가 가중치: 프리미엄 캠페인 (+15점)
+        if (campaign.isPremium) {
+          totalScore += 15;
+          scoreReasons.push({ 
+            reason: '프리미엄 캠페인', 
+            points: 15 
+          });
+        }
+
+        return {
+          ...campaign,
+          aiScore: totalScore,
+          scoreReasons
+        };
+      });
+
+      // 6. 스코어 순으로 정렬 후 상위 결과 반환
+      const topRecommendations = scoredCampaigns
+        .sort((a, b) => b.aiScore - a.aiScore)
+        .slice(0, limit);
+
+      return {
+        recommendations: topRecommendations as any,
+        totalCampaigns: allCampaigns.length
+      };
+
+    } catch (error) {
+      console.error('Error getting AI recommendations:', error);
+      return { recommendations: [], totalCampaigns: 0 };
+    }
+  }
+
+  // 크루 등급별 보너스 점수 계산
+  private getTierBonus(tierLevel: string): number {
+    const tierBonuses = {
+      'bronze': 5,
+      'silver': 10,
+      'gold': 20,
+      'platinum': 30,
+      'diamond': 40
+    };
+    return tierBonuses[tierLevel as keyof typeof tierBonuses] || 0;
+  }
+
   async getUserParticipationHistory(userId: string): Promise<ParticipationHistory[]> {
     return await db
       .select()

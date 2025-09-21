@@ -9,23 +9,48 @@ import {
   Heart,
   Sparkles,
   TrendingUp,
-  Loader2
+  Loader2,
+  Brain,
+  Target,
+  Star,
+  Award
 } from "lucide-react";
+
+interface AIRecommendation {
+  id: string;
+  title: string;
+  description: string;
+  brandName: string;
+  productName: string;
+  productImageUrl?: string;
+  slotsRemaining: number;
+  isPremium: boolean;
+  aiScore: number;
+  scoreReasons: Array<{ reason: string; points: number; }>;
+}
+
+interface AIRecommendationsResponse {
+  success: boolean;
+  recommendations: AIRecommendation[];
+  totalScanned: number;
+  message: string;
+}
 
 export default function PersonalizedRecommendations() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Fetch brand-based recommendations
-  const { data: recommendationsData, isLoading: isLoadingRecommendations } = useQuery({
-    queryKey: ['/api/crew/recommendations'],
+  // 🧠 AI 추천 시스템으로 업그레이드
+  const { data: aiRecommendationsData, isLoading: isLoadingAIRecommendations } = useQuery<AIRecommendationsResponse>({
+    queryKey: ['/api/crew/ai-recommendations'],
     retry: false,
   });
 
-  // Fetch satisfied brands for display
-  const { data: satisfiedBrandsData } = useQuery({
-    queryKey: ['/api/crew/satisfied-brands'],
+  // Fallback: 기존 브랜드 기반 추천 (필요시 사용)
+  const { data: fallbackRecommendationsData } = useQuery({
+    queryKey: ['/api/crew/recommendations'],
     retry: false,
+    enabled: !aiRecommendationsData?.recommendations?.length
   });
 
   // Apply to campaign mutation
@@ -42,6 +67,7 @@ export default function PersonalizedRecommendations() {
       });
       // Invalidate relevant queries
       queryClient.invalidateQueries({ queryKey: ['/api/crew/campaigns'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/crew/ai-recommendations'] });
       queryClient.invalidateQueries({ queryKey: ['/api/crew/recommendations'] });
     },
     onError: (error: any) => {
@@ -54,10 +80,12 @@ export default function PersonalizedRecommendations() {
     },
   });
 
-  const recommendations = recommendationsData?.recommendations || [];
-  const satisfiedBrands = satisfiedBrandsData?.brands || [];
+  // AI 추천 데이터 또는 fallback 데이터 사용
+  const recommendations = aiRecommendationsData?.recommendations || fallbackRecommendationsData?.recommendations || [];
+  const isAIRecommendations = !!aiRecommendationsData?.recommendations?.length;
+  const totalScanned = aiRecommendationsData?.totalScanned || 0;
 
-  if (isLoadingRecommendations) {
+  if (isLoadingAIRecommendations) {
     return (
       <Card className="mb-8">
         <CardHeader>
@@ -81,46 +109,65 @@ export default function PersonalizedRecommendations() {
   }
 
   return (
-    <Card className="mb-8" data-testid="card-recommendations">
+    <Card className="mb-8" data-testid="card-ai-recommendations">
       <CardHeader>
-        <CardTitle className="flex items-center space-x-2" data-testid="text-recommendations-title">
-          <Sparkles className="h-5 w-5 text-primary" />
-          <span>나만을 위한 추천</span>
-          <Badge variant="secondary" className="bg-gradient-to-r from-purple-100 to-pink-100 text-purple-800 border-purple-200">
-            <Heart className="h-3 w-3 mr-1" />
-            개인화됨
+        <CardTitle className="flex items-center space-x-2" data-testid="text-ai-recommendations-title">
+          <Brain className="h-5 w-5 text-primary animate-pulse" />
+          <span>{isAIRecommendations ? 'VeriCrew AI 맞춤 추천' : '나만을 위한 추천'}</span>
+          <Badge variant="secondary" className="bg-gradient-to-r from-blue-100 to-purple-100 text-blue-800 border-blue-200">
+            <Target className="h-3 w-3 mr-1" />
+            {isAIRecommendations ? 'AI 분석' : '개인화됨'}
           </Badge>
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          당신이 만족했던 브랜드의 새로운 캠페인을 추천드려요
+          {isAIRecommendations 
+            ? `${totalScanned}개 캠페인을 분석해 당신에게 가장 적합한 캠페인을 찾았어요`
+            : '당신이 만족했던 브랜드의 새로운 캠페인을 추천드려요'
+          }
         </p>
       </CardHeader>
       <CardContent>
-        {satisfiedBrands.length > 0 && (
-          <div className="mb-6 p-4 bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20 rounded-lg border border-purple-200/50 dark:border-purple-800/30">
+        {isAIRecommendations && totalScanned > 0 && (
+          <div className="mb-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20 rounded-lg border border-blue-200/50 dark:border-blue-800/30">
             <div className="flex items-center space-x-2 mb-2">
-              <TrendingUp className="h-4 w-4 text-purple-600" />
-              <span className="text-sm font-medium text-purple-800 dark:text-purple-200">
-                만족도 높은 브랜드: {satisfiedBrands.length}개
+              <Brain className="h-4 w-4 text-blue-600" />
+              <span className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                AI 매칭 엔진 분석 완료
               </span>
             </div>
-            <p className="text-xs text-purple-700 dark:text-purple-300">
-              만족도 4점 이상으로 평가한 브랜드들의 새로운 캠페인을 우선 추천합니다
+            <p className="text-xs text-blue-700 dark:text-blue-300">
+              프로필 일치도, 브랜드 만족도, 크루 등급을 종합적으로 분석하여 가장 적합한 캠페인을 선별했습니다
             </p>
           </div>
         )}
 
         {recommendations.length > 0 ? (
-          <div className="space-y-4">
+          <div className="space-y-6">
             {recommendations.map((campaign: any) => (
               <div
                 key={campaign.id}
-                className="border rounded-lg p-4 hover:bg-muted/50 transition-colors"
-                data-testid={`card-recommendation-${campaign.id}`}
+                className="border rounded-lg p-5 hover:bg-muted/50 transition-all duration-200 hover:shadow-md"
+                data-testid={`card-ai-recommendation-${campaign.id}`}
               >
+                {/* AI 스코어 헤더 */}
+                {isAIRecommendations && campaign.aiScore && (
+                  <div className="flex items-center justify-between mb-4 p-3 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/20 dark:to-teal-950/20 rounded-lg border border-emerald-200/50">
+                    <div className="flex items-center space-x-2">
+                      <Star className="h-4 w-4 text-emerald-600" />
+                      <span className="text-sm font-medium text-emerald-800 dark:text-emerald-200">
+                        AI 매칭 점수: {campaign.aiScore}점
+                      </span>
+                    </div>
+                    <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300">
+                      <Award className="h-3 w-3 mr-1" />
+                      추천
+                    </Badge>
+                  </div>
+                )}
+
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    <div className="flex items-center space-x-2 mb-2">
+                    <div className="flex items-center space-x-2 mb-3">
                       <Badge variant="outline" className="text-xs">
                         {campaign.brandName}
                       </Badge>
@@ -130,38 +177,72 @@ export default function PersonalizedRecommendations() {
                         </Badge>
                       )}
                     </div>
+                    
                     <h3 className="font-semibold text-base mb-2" data-testid={`text-campaign-title-${campaign.id}`}>
                       {campaign.title}
                     </h3>
-                    <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
+                    
+                    <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
                       {campaign.description}
                     </p>
+
+                    {/* 🎯 AI 추천 이유 (핵심 기능!) */}
+                    {isAIRecommendations && campaign.scoreReasons && campaign.scoreReasons.length > 0 && (
+                      <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-950/20 rounded-lg border border-blue-200/50">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <Target className="h-4 w-4 text-blue-600" />
+                          <span className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                            추천 이유
+                          </span>
+                        </div>
+                        <div className="space-y-1">
+                          {campaign.scoreReasons.slice(0, 3).map((reason: any, index: number) => (
+                            <div key={index} className="flex items-center justify-between text-xs">
+                              <span className="text-blue-700 dark:text-blue-300 flex items-center">
+                                <span className="w-1 h-1 bg-blue-500 rounded-full mr-2"></span>
+                                {reason.reason}
+                              </span>
+                              <Badge variant="secondary" className="text-[10px] bg-blue-100 text-blue-800">
+                                +{reason.points}점
+                              </Badge>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    
                     <div className="flex items-center space-x-4 text-xs text-muted-foreground">
                       <span>제품: {campaign.productName}</span>
                       <span>남은 자리: {campaign.slotsRemaining}개</span>
                     </div>
                   </div>
-                  <div className="ml-4 flex flex-col items-end space-y-2">
+                  
+                  <div className="ml-4 flex flex-col items-end space-y-3">
                     {campaign.productImageUrl && (
                       <img 
                         src={campaign.productImageUrl} 
                         alt={campaign.productName}
-                        className="w-16 h-16 rounded-lg object-cover"
+                        className="w-20 h-20 rounded-lg object-cover shadow-sm"
                       />
                     )}
+                    
                     <Button
                       size="sm"
                       onClick={() => applyToCampaignMutation.mutate(campaign.id)}
                       disabled={applyToCampaignMutation.isPending}
-                      className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white"
+                      className={`${
+                        isAIRecommendations && campaign.aiScore > 50
+                          ? "bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600"
+                          : "bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
+                      } text-white font-medium`}
                       data-testid={`button-apply-${campaign.id}`}
                     >
                       {applyToCampaignMutation.isPending ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
                         <>
-                          <Heart className="h-4 w-4 mr-1" />
-                          신청하기
+                          <Heart className="h-4 w-4 mr-2" />
+                          {isAIRecommendations && campaign.aiScore > 70 ? '완벽 매칭!' : '신청하기'}
                         </>
                       )}
                     </Button>

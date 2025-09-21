@@ -1577,6 +1577,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // 🧠 AI 추천 엔드포인트: 가중치 기반 매칭 시스템
+  app.get('/api/crew/ai-recommendations', async (req: any, res) => {
+    try {
+      if (!req.user?.claims?.sub) {
+        return res.status(401).json({ 
+          messageKey: "server.error.notAuthenticated", 
+          params: {} 
+        });
+      }
+
+      const userId = req.user.claims.sub;
+      const limit = parseInt(req.query.limit as string) || 5;
+
+      // AI 매칭 엔진으로 가중치 기반 추천 가져오기
+      const aiResults = await storage.getAIRecommendations(userId, limit);
+      
+      res.json({
+        success: true,
+        recommendations: aiResults.recommendations,
+        totalScanned: aiResults.totalCampaigns,
+        message: aiResults.recommendations.length > 0 
+          ? "VeriCrew AI가 분석한 맞춤 캠페인을 찾았습니다!" 
+          : "현재 추천할 수 있는 캠페인이 없습니다. 프로필을 더 완성해보세요!"
+      });
+    } catch (error) {
+      console.error('Error fetching AI recommendations:', error);
+      res.status(500).json({ 
+        messageKey: "server.error.fetchAIRecommendationsFailed", 
+        params: {} 
+      });
+    }
+  });
+
   // User Satisfied Brands API - Get brands user was satisfied with
   app.get('/api/crew/satisfied-brands', async (req: any, res) => {
     try {
