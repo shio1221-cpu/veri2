@@ -310,20 +310,20 @@ export default function CrewDashboard() {
                     <Leaf className="h-4 w-4 mr-2 text-green-600" />
                     <span className="font-medium text-foreground">피부 정보</span>
                   </div>
-                  <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                     {/* 피부 타입 */}
                     <div className="flex items-center space-x-2">
                       <span className="text-sm text-muted-foreground">피부 타입:</span>
-                      <span className="inline-flex items-center px-2 py-1 rounded-full bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-200 text-sm font-medium" data-testid="text-skin-type">
+                      <span className="inline-flex items-center px-2 py-1 rounded-full bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-200 text-xs font-medium" data-testid="text-skin-type">
                         {user?.skinType && t(`crew.skinType.${user.skinType}`)} 피부
                       </span>
                     </div>
                     
                     {/* 피부 고민 */}
                     {user?.skinConcerns && user?.skinConcerns.length > 0 && (
-                      <div>
+                      <>
                         <span className="text-sm text-muted-foreground">피부 고민:</span>
-                        <div className="flex flex-wrap gap-1 mt-1">
+                        <div className="flex flex-wrap gap-1">
                           {user.skinConcerns.map((concern, index) => (
                             <span 
                               key={concern}
@@ -342,7 +342,7 @@ export default function CrewDashboard() {
                             </span>
                           ))}
                         </div>
-                      </div>
+                      </>
                     )}
                   </div>
                 </div>
