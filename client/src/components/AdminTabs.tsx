@@ -185,11 +185,19 @@ export default function AdminTabs() {
     retry: false,
   });
 
-  const { data: campaigns = [], isLoading: campaignsLoading, refetch: refetchCampaigns } = useQuery<Campaign[]>({
+  const { data: campaignsResponse, isLoading: campaignsLoading, refetch: refetchCampaigns } = useQuery<{
+    campaigns: Campaign[];
+    total: number;
+    limit: number;
+    offset: number;
+  }>({
     queryKey: ["/api/admin/campaigns"],
     retry: false,
     enabled: activeTab === "campaigns",
   });
+
+  // Extract campaigns array from API response
+  const campaigns = campaignsResponse?.campaigns || [];
 
   const { data: submissionResults = [], isLoading: resultsLoading } = useQuery<Review[]>({
     queryKey: ["/api/admin/submission-results"],

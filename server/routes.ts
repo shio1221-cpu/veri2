@@ -1997,7 +1997,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Award gamification points
       await gamificationService.awardPoints(
         user.id,
-        50, // SKIN_QUIZ_COMPLETED points
+        "50", // SKIN_QUIZ_COMPLETED points
         'skin_quiz_completed',
         `Completed skin quiz: ${quizId}`
       );
