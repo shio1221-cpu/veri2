@@ -69,7 +69,7 @@ export function AppHeader() {
             <LanguageToggle />
             
             {/* 관리자용 대시보드 링크 */}
-            {user?.roles?.includes('admin') && (
+            {(user?.isAdmin || user?.roles?.includes('admin')) && (
               <Button
                 variant="ghost"
                 onClick={() => setLocation("/app/admin")}
