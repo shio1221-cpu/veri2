@@ -607,10 +607,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const baseUrl = req.headers.origin || `${req.protocol}://${req.get('host')}`;
         const invitationUrl = `${baseUrl}/invitations/${invitation.uniqueLink}`;
         
-        res.json({
+        console.log("📋 [INVITATION] 초대 링크 생성 완료:", {
+          uniqueLink: invitation.uniqueLink,
+          baseUrl,
+          invitationUrl,
+          timestamp: new Date().toISOString()
+        });
+        
+        const response = {
           ...invitation,
           invitationUrl
-        });
+        };
+        
+        console.log("📤 [INVITATION] 응답 데이터:", JSON.stringify(response, null, 2));
+        
+        res.json(response);
       } else {
         // Handle specific user invitation
         const invitationData = insertCampaignInvitationSchema.parse({
@@ -624,10 +635,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const baseUrl = req.headers.origin || `${req.protocol}://${req.get('host')}`;
         const invitationUrl = `${baseUrl}/invitations/${invitation.uniqueLink}`;
         
-        res.json({
+        console.log("📋 [INVITATION] 초대 링크 생성 완료:", {
+          uniqueLink: invitation.uniqueLink,
+          baseUrl,
+          invitationUrl,
+          timestamp: new Date().toISOString()
+        });
+        
+        const response = {
           ...invitation,
           invitationUrl
-        });
+        };
+        
+        console.log("📤 [INVITATION] 응답 데이터:", JSON.stringify(response, null, 2));
+        
+        res.json(response);
       }
     } catch (error) {
       console.error("Error creating campaign invitation:", error);
