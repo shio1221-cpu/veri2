@@ -73,6 +73,11 @@ export default function AdminTabs() {
   const [userSearchResults, setUserSearchResults] = useState<User[]>([]);
   const [searchingUsers, setSearchingUsers] = useState(false);
 
+  // Campaign invitation state
+  const [showInvitationDialog, setShowInvitationDialog] = useState(false);
+  const [selectedCampaignForInvitation, setSelectedCampaignForInvitation] = useState<Campaign | null>(null);
+  const [generatedInvitationLink, setGeneratedInvitationLink] = useState<string>("");
+
   // User moderation state
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [moderationAction, setModerationAction] = useState<{
@@ -483,6 +488,29 @@ export default function AdminTabs() {
       toast({
         title: t('msg.error.title', {}, 'Error'),
         description: t('msg.unbanUserError.desc', {}, 'Failed to unban user.'),
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Campaign invitation mutation
+  const createInvitationMutation = useMutation({
+    mutationFn: async (data: { campaignId: string; email?: string; note?: string; expiresAt?: string }) => {
+      return await apiRequest("POST", `/api/admin/campaigns/${data.campaignId}/invitations`, data);
+    },
+    onSuccess: (response) => {
+      toast({
+        title: t('msg.success.title', {}, 'Success'),
+        description: t('msg.invitationCreated.desc', {}, 'Invitation link created successfully!'),
+      });
+      setGeneratedInvitationLink(response.invitationUrl);
+      setShowInvitationDialog(true);
+    },
+    onError: (error) => {
+      console.error("Create invitation error:", error);
+      toast({
+        title: t('msg.error.title', {}, 'Error'),
+        description: t('msg.invitationError.desc', {}, 'Failed to create invitation link.'),
         variant: "destructive",
       });
     },
@@ -910,6 +938,32 @@ export default function AdminTabs() {
       updateBrandMutation.mutate({ id: editingBrand.id, brandData });
     } else {
       createBrandMutation.mutate(brandData);
+    }
+  };
+
+  // Campaign invitation handler functions
+  const handleCreateInvitation = (campaign: Campaign) => {
+    setSelectedCampaignForInvitation(campaign);
+    createInvitationMutation.mutate({
+      campaignId: campaign.id,
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days from now
+    });
+  };
+
+  const handleCopyInvitationLink = async () => {
+    try {
+      await navigator.clipboard.writeText(generatedInvitationLink);
+      toast({
+        title: t('msg.success.title', {}, 'Success'),
+        description: t('msg.linkCopied.desc', {}, 'Invitation link copied to clipboard!'),
+      });
+    } catch (error) {
+      console.error('Failed to copy to clipboard:', error);
+      toast({
+        title: t('msg.error.title', {}, 'Error'),
+        description: t('msg.copyError.desc', {}, 'Failed to copy link to clipboard.'),
+        variant: "destructive",
+      });
     }
   };
 
@@ -1962,7 +2016,7 @@ export default function AdminTabs() {
                           )}
                         </div>
                         
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                           <PermissionGuard permission={PERMISSIONS.CAMPAIGN_READ}>
                             <Button
                               size="sm"
@@ -1972,6 +2026,23 @@ export default function AdminTabs() {
                             >
                               <Eye className="h-3 w-3 mr-1" />
                               View
+                            </Button>
+                          </PermissionGuard>
+                          <PermissionGuard permission={PERMISSIONS.ASSIGNMENT_CREATE}>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleCreateInvitation(campaign)}
+                              className="flex-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200"
+                              disabled={createInvitationMutation.isPending}
+                              data-testid={`button-invite-campaign-${campaign.id}`}
+                            >
+                              {createInvitationMutation.isPending ? (
+                                <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                              ) : (
+                                <Send className="h-3 w-3 mr-1" />
+                              )}
+                              Invite
                             </Button>
                           </PermissionGuard>
                           <PermissionGuard permission={PERMISSIONS.CAMPAIGN_UPDATE}>
@@ -3911,6 +3982,53 @@ export default function AdminTabs() {
               {moderationAction?.type === 'ban' && 'Ban User'}
               {moderationAction?.type === 'unban' && 'Unban User'}
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Campaign Invitation Dialog */}
+      <Dialog open={showInvitationDialog} onOpenChange={setShowInvitationDialog}>
+        <DialogContent className="max-w-md" data-testid="dialog-invitation-link">
+          <DialogHeader>
+            <DialogTitle>
+              {t('admin.invitation.title', {}, 'Campaign Invitation Created')}
+            </DialogTitle>
+            <DialogDescription>
+              {t('admin.invitation.description', {}, 'Share this link to invite users to the campaign')}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {selectedCampaignForInvitation && (
+              <div className="p-3 bg-muted rounded-lg">
+                <p className="text-sm font-medium" data-testid="invitation-campaign-name">
+                  {selectedCampaignForInvitation.name}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {t('admin.invitation.expires', {}, 'Expires in 7 days')}
+                </p>
+              </div>
+            )}
+            <div className="space-y-2">
+              <Label htmlFor="invitation-link">
+                {t('admin.invitation.linkLabel', {}, 'Invitation Link')}
+              </Label>
+              <div className="flex gap-2">
+                <Input
+                  id="invitation-link"
+                  value={generatedInvitationLink}
+                  readOnly
+                  className="text-sm"
+                  data-testid="input-invitation-link"
+                />
+                <Button
+                  size="sm"
+                  onClick={handleCopyInvitationLink}
+                  data-testid="button-copy-invitation-link"
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

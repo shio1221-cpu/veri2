@@ -4,6 +4,7 @@ import {
   products,
   campaigns,
   campaignAssignments,
+  campaignInvitations,
   reviews,
   reviewVotes,
   communityPosts,
@@ -25,6 +26,8 @@ import {
   type Product,
   type Campaign,
   type CampaignAssignment,
+  type CampaignInvitation,
+  type InsertCampaignInvitation,
   type Review,
   type ReviewVote,
   type InsertReviewVote,
@@ -96,6 +99,12 @@ export interface IStorage {
   verifyAssignmentOwnership(assignmentId: string, userId: string): Promise<boolean>;
   updateCampaignAssignmentStatus(id: string, status: string, additionalData?: any): Promise<CampaignAssignment>;
   updateShippingAddress(assignmentId: string, address: ShippingAddress): Promise<CampaignAssignment>;
+  
+  // Campaign invitation operations
+  createCampaignInvitation(invitation: InsertCampaignInvitation): Promise<CampaignInvitation>;
+  getCampaignInvitation(invitationId: string): Promise<CampaignInvitation | undefined>;
+  getCampaignInvitations(campaignId: string): Promise<CampaignInvitation[]>;
+  updateInvitationStatus(invitationId: string, status: string, userId?: string): Promise<CampaignInvitation>;
   
   // Review operations
   createReview(review: Omit<Review, 'id' | 'createdAt' | 'updatedAt'>): Promise<Review>;
@@ -684,6 +693,63 @@ export class DatabaseStorage implements IStorage {
       .where(eq(campaignAssignments.id, assignmentId))
       .returning();
     return assignment;
+  }
+
+  // Campaign invitation operations
+  async createCampaignInvitation(invitation: InsertCampaignInvitation): Promise<CampaignInvitation> {
+    // Generate unique invitation link
+    const uniqueLink = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    
+    const [newInvitation] = await db
+      .insert(campaignInvitations)
+      .values({
+        ...invitation,
+        uniqueLink,
+        status: 'pending',
+        sentAt: new Date(),
+      })
+      .returning();
+    
+    return newInvitation;
+  }
+
+  async getCampaignInvitation(invitationId: string): Promise<CampaignInvitation | undefined> {
+    const [invitation] = await db
+      .select()
+      .from(campaignInvitations)
+      .where(eq(campaignInvitations.id, invitationId));
+    
+    return invitation;
+  }
+
+  async getCampaignInvitations(campaignId: string): Promise<CampaignInvitation[]> {
+    return await db
+      .select()
+      .from(campaignInvitations)
+      .where(eq(campaignInvitations.campaignId, campaignId));
+  }
+
+  async updateInvitationStatus(invitationId: string, status: string, userId?: string): Promise<CampaignInvitation> {
+    const updateData: any = { 
+      status, 
+      updatedAt: new Date() 
+    };
+    
+    if (userId) {
+      updateData.userId = userId;
+    }
+    
+    if (status === 'accepted') {
+      updateData.acceptedAt = new Date();
+    }
+    
+    const [invitation] = await db
+      .update(campaignInvitations)
+      .set(updateData)
+      .where(eq(campaignInvitations.id, invitationId))
+      .returning();
+    
+    return invitation;
   }
 
   // Review operations
