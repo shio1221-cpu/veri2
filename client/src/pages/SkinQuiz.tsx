@@ -67,14 +67,14 @@ export default function SkinQuiz() {
 
   // Fetch quiz questions
   const { data: questions, isLoading: questionsLoading } = useQuery<SkinQuizQuestion[]>({
-    queryKey: ['/api/skin-quiz', activeQuiz?.id, 'questions'],
+    queryKey: [`/api/skin-quiz/${activeQuiz?.id}/questions`],
     enabled: !!activeQuiz?.id,
     retry: false,
   });
 
   // Check if user already completed this quiz
   const { data: quizStatus } = useQuery<{ hasCompleted: boolean; lastResponse?: any }>({
-    queryKey: ['/api/skin-quiz', activeQuiz?.id, 'status'],
+    queryKey: [`/api/skin-quiz/${activeQuiz?.id}/status`],
     enabled: !!activeQuiz?.id,
     retry: false,
   });
