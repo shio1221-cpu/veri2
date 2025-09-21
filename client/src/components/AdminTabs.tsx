@@ -955,6 +955,7 @@ export default function AdminTabs() {
     createInvitationMutation.mutate({
       campaignId: campaign.id,
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days from now
+      // No userId - this creates a general invitation link
     });
   };
 

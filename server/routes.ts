@@ -581,21 +581,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/admin/campaigns/:campaignId/invitations', loadUserRBAC, requirePermission(PERMISSIONS.ASSIGNMENT_CREATE), async (req: any, res) => {
     try {
       const { campaignId } = req.params;
-      const invitationData = insertCampaignInvitationSchema.parse({
-        campaignId,
-        ...req.body
-      });
+      
+      // Handle general invitation link creation (without specific user)
+      if (!req.body.userId) {
+        // Generate a unique invitation link
+        const uniqueLink = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        const expiresAt = new Date(req.body.expiresAt || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000));
+        
+        // For general invitations, we'll create a temporary user entry or handle it differently
+        // For now, let's use the admin user as the placeholder
+        const adminUserId = req.adminUser.id;
+        
+        const invitationData = {
+          campaignId,
+          userId: adminUserId, // Using admin as placeholder for general invitations
+          status: 'sent',
+          expiresAt,
+          uniqueLink,
+          invitationData: { type: 'general', createdBy: adminUserId }, // Mark as general invitation
+        };
 
-      const invitation = await storage.createCampaignInvitation(invitationData);
-      
-      // Generate full invitation URL
-      const baseUrl = req.headers.origin || `${req.protocol}://${req.get('host')}`;
-      const invitationUrl = `${baseUrl}/invitations/${invitation.uniqueLink}`;
-      
-      res.json({
-        ...invitation,
-        invitationUrl
-      });
+        const invitation = await storage.createCampaignInvitation(invitationData);
+        
+        // Generate full invitation URL
+        const baseUrl = req.headers.origin || `${req.protocol}://${req.get('host')}`;
+        const invitationUrl = `${baseUrl}/invitations/${invitation.uniqueLink}`;
+        
+        res.json({
+          ...invitation,
+          invitationUrl
+        });
+      } else {
+        // Handle specific user invitation
+        const invitationData = insertCampaignInvitationSchema.parse({
+          campaignId,
+          ...req.body
+        });
+
+        const invitation = await storage.createCampaignInvitation(invitationData);
+        
+        // Generate full invitation URL
+        const baseUrl = req.headers.origin || `${req.protocol}://${req.get('host')}`;
+        const invitationUrl = `${baseUrl}/invitations/${invitation.uniqueLink}`;
+        
+        res.json({
+          ...invitation,
+          invitationUrl
+        });
+      }
     } catch (error) {
       console.error("Error creating campaign invitation:", error);
       res.status(400).json({ messageKey: "server.error.createInvitation", params: {} });
