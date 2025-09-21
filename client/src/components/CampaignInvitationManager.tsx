@@ -32,26 +32,40 @@ export function CampaignInvitationManager({ campaignId, campaignName }: Campaign
   // Get AI recommendations
   const { data: recommendations = [], isLoading: isLoadingRecommendations } = useQuery({
     queryKey: ['/api/admin/campaigns', campaignId, 'recommendations', filters],
-    queryFn: () => apiRequest(`/api/admin/campaigns/${campaignId}/recommendations`, {
-      method: 'POST',
-      body: { ...filters }
-    })
+    queryFn: async () => {
+      try {
+        const response = await apiRequest('POST', `/api/admin/campaigns/${campaignId}/recommendations`, { ...filters });
+        const data = await response.json();
+        return data || [];
+      } catch (error) {
+        console.error('Failed to get recommendations:', error);
+        return [];
+      }
+    }
   });
 
   // Get existing invitations
   const { data: invitations = [], isLoading: isLoadingInvitations } = useQuery({
     queryKey: ['/api/admin/campaigns', campaignId, 'invitations'],
-    queryFn: () => apiRequest(`/api/admin/campaigns/${campaignId}/invitations`)
+    queryFn: async () => {
+      try {
+        const response = await apiRequest('GET', `/api/admin/campaigns/${campaignId}/invitations`);
+        const data = await response.json();
+        return data || [];
+      } catch (error) {
+        console.error('Failed to get invitations:', error);
+        return [];
+      }
+    }
   });
 
   // Send invitations mutation
   const sendInvitationsMutation = useMutation({
-    mutationFn: (data: { userIds: string[], customMessage?: string }) =>
-      apiRequest(`/api/admin/campaigns/${campaignId}/invitations`, {
-        method: 'POST',
-        body: data
-      }),
-    onSuccess: (data) => {
+    mutationFn: async (data: { userIds: string[], customMessage?: string }) => {
+      const response = await apiRequest('POST', `/api/admin/campaigns/${campaignId}/invitations`, data);
+      return await response.json();
+    },
+    onSuccess: (data: any) => {
       toast({
         title: "Invitations Sent",
         description: data.message,
@@ -78,10 +92,11 @@ export function CampaignInvitationManager({ campaignId, campaignName }: Campaign
   };
 
   const handleSelectAll = () => {
-    if (selectedUserIds.length === recommendations.length) {
+    const recommendationsArray = Array.isArray(recommendations) ? recommendations : [];
+    if (selectedUserIds.length === recommendationsArray.length) {
       setSelectedUserIds([]);
     } else {
-      setSelectedUserIds(recommendations.map(r => r.userId));
+      setSelectedUserIds(recommendationsArray.map((r: any) => r.userId));
     }
   };
 
@@ -226,13 +241,13 @@ export function CampaignInvitationManager({ campaignId, campaignName }: Campaign
             <CardContent>
               {isLoadingRecommendations ? (
                 <div className="text-center py-8" data-testid="loading-recommendations">Loading recommendations...</div>
-              ) : recommendations.length === 0 ? (
+              ) : !Array.isArray(recommendations) || recommendations.length === 0 ? (
                 <div className="text-center py-8 text-gray-500" data-testid="text-no-recommendations">
                   No recommended crew members found with current filters
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {recommendations.map((rec: CrewRecommendationScore) => (
+                  {(recommendations as CrewRecommendationScore[]).map((rec: CrewRecommendationScore) => (
                     <div
                       key={rec.userId}
                       className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50"
@@ -326,13 +341,13 @@ export function CampaignInvitationManager({ campaignId, campaignName }: Campaign
             <CardContent>
               {isLoadingInvitations ? (
                 <div className="text-center py-8" data-testid="loading-invitations">Loading invitations...</div>
-              ) : invitations.length === 0 ? (
+              ) : !Array.isArray(invitations) || invitations.length === 0 ? (
                 <div className="text-center py-8 text-gray-500" data-testid="text-no-invitations">
                   No invitations sent yet
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {invitations.map((invitation: CampaignInvitation) => (
+                  {(invitations as CampaignInvitation[]).map((invitation: CampaignInvitation) => (
                     <div
                       key={invitation.id}
                       className="flex items-center justify-between p-4 border rounded-lg"
@@ -353,7 +368,7 @@ export function CampaignInvitationManager({ campaignId, campaignName }: Campaign
                             </Badge>
                           </div>
                           <div className="text-sm text-gray-600" data-testid={`text-invitation-dates-${invitation.id}`}>
-                            Sent: {new Date(invitation.sentAt).toLocaleDateString()}
+                            Sent: {new Date(invitation.sentAt || '').toLocaleDateString()}
                             {invitation.expiresAt && ` • Expires: ${new Date(invitation.expiresAt).toLocaleDateString()}`}
                           </div>
                         </div>

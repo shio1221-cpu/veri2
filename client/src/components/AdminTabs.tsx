@@ -80,8 +80,12 @@ export default function AdminTabs() {
   const crewGrowthQuery = useQuery({
     queryKey: ['admin', 'kpi', 'crew-growth'],
     queryFn: async () => {
-      const response = await apiRequest('/admin/kpi/crew-growth');
-      return response;
+      try {
+        const response = await apiRequest('/admin/kpi/crew-growth');
+        return response;
+      } catch (error) {
+        return { data: [], title: 'Crew Growth', description: 'No data available' };
+      }
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
@@ -89,8 +93,12 @@ export default function AdminTabs() {
   const skinTypeDistributionQuery = useQuery({
     queryKey: ['admin', 'kpi', 'skin-type-distribution'],
     queryFn: async () => {
-      const response = await apiRequest('/admin/kpi/skin-type-distribution');
-      return response;
+      try {
+        const response = await apiRequest('/admin/kpi/skin-type-distribution');
+        return response;
+      } catch (error) {
+        return { data: [], title: 'Skin Type Distribution', description: 'No data available', summary: { totalCrew: 0, completionRate: 0 } };
+      }
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
@@ -4271,19 +4279,19 @@ export default function AdminTabs() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Crew Growth Trend Chart */}
             <CrewTrendChart
-              data={crewGrowthQuery.data?.data}
-              title={crewGrowthQuery.data?.title}
-              description={crewGrowthQuery.data?.description}
+              data={(crewGrowthQuery.data as any)?.data}
+              title={(crewGrowthQuery.data as any)?.title}
+              description={(crewGrowthQuery.data as any)?.description}
               isLoading={crewGrowthQuery.isLoading}
               className="h-fit"
             />
 
             {/* Skin Type Distribution Chart */}
             <SkinTypeDistributionChart
-              data={skinTypeDistributionQuery.data?.data}
-              title={skinTypeDistributionQuery.data?.title}
-              description={skinTypeDistributionQuery.data?.description}
-              summary={skinTypeDistributionQuery.data?.summary}
+              data={(skinTypeDistributionQuery.data as any)?.data}
+              title={(skinTypeDistributionQuery.data as any)?.title}
+              description={(skinTypeDistributionQuery.data as any)?.description}
+              summary={(skinTypeDistributionQuery.data as any)?.summary}
               isLoading={skinTypeDistributionQuery.isLoading}
               className="h-fit"
             />
@@ -4296,7 +4304,7 @@ export default function AdminTabs() {
                 <div>
                   <p className="text-sm text-muted-foreground">총 크루 수</p>
                   <p className="text-2xl font-bold text-primary">
-                    {skinTypeDistributionQuery.data?.summary?.totalCrew || 0}
+                    {(skinTypeDistributionQuery.data as any)?.summary?.totalCrew || 0}
                   </p>
                 </div>
                 <Users className="h-6 w-6 text-primary" />
@@ -4308,7 +4316,7 @@ export default function AdminTabs() {
                 <div>
                   <p className="text-sm text-muted-foreground">피부타입 등록율</p>
                   <p className="text-2xl font-bold text-green-600">
-                    {skinTypeDistributionQuery.data?.summary?.completionRate || 0}%
+                    {(skinTypeDistributionQuery.data as any)?.summary?.completionRate || 0}%
                   </p>
                 </div>
                 <BarChart3 className="h-6 w-6 text-green-600" />
@@ -4320,7 +4328,7 @@ export default function AdminTabs() {
                 <div>
                   <p className="text-sm text-muted-foreground">최근 30일 증가율</p>
                   <p className="text-2xl font-bold text-blue-600">
-                    {crewGrowthQuery.data?.data?.length > 30 ? '+12%' : 'N/A'}
+                    {(crewGrowthQuery.data as any)?.data?.length > 30 ? '+12%' : 'N/A'}
                   </p>
                 </div>
                 <TrendingUp className="h-6 w-6 text-blue-600" />
