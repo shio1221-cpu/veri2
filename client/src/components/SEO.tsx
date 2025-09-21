@@ -21,34 +21,49 @@ export function SEO({
   title = "VeriCrew - K-Beauty 제품 검증 플랫폼",
   description = "VeriCrew는 K-Beauty 브랜드와 글로벌 뷰티 프로슈머를 연결하는 제품 검증 플랫폼입니다. 진정성 있는 리뷰를 통해 브랜드는 글로벌 시장 성공을, 크루는 최신 K-Beauty 제품을 경험할 수 있습니다.",
   imageUrl = ogImage,
-  url = typeof window !== 'undefined' ? window.location.href : '',
+  url = '',
   type = "website",
   siteName = "VeriCrew",
   article
 }: SEOProps) {
-  // 절대 URL로 변환
-  const absoluteImageUrl = imageUrl.startsWith('http') 
-    ? imageUrl 
-    : `${typeof window !== 'undefined' ? window.location.origin : ''}${imageUrl}`;
+  // Client-side에서만 window 객체에 접근
+  const getClientUrl = () => {
+    if (typeof window !== 'undefined') {
+      return url || window.location.href;
+    }
+    return url || '';
+  };
 
-  const absoluteUrl = url.startsWith('http') 
-    ? url 
-    : `${typeof window !== 'undefined' ? window.location.origin : ''}${url}`;
+  const getClientOrigin = () => {
+    if (typeof window !== 'undefined') {
+      return window.location.origin;
+    }
+    return '';
+  };
+
+  // 절대 URL로 변환 (SSR 안전)
+  const absoluteImageUrl = imageUrl && imageUrl.startsWith('http') 
+    ? imageUrl 
+    : `${getClientOrigin()}${imageUrl || ''}`;
+
+  const absoluteUrl = getClientUrl().startsWith('http') 
+    ? getClientUrl() 
+    : `${getClientOrigin()}${getClientUrl()}`;
 
   return (
     <Helmet>
       {/* 기본 Meta 태그 */}
       <title>{title}</title>
       <meta name="description" content={description} />
-      <link rel="canonical" href={absoluteUrl} />
+      {absoluteUrl && <link rel="canonical" href={absoluteUrl} />}
       
       {/* Open Graph (Facebook, LinkedIn, 카카오톡 등) */}
-      <meta property="og:url" content={absoluteUrl} />
+      {absoluteUrl && <meta property="og:url" content={absoluteUrl} />}
       <meta property="og:type" content={type} />
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
-      <meta property="og:image" content={absoluteImageUrl} />
-      <meta property="og:image:secure_url" content={absoluteImageUrl} />
+      {absoluteImageUrl && <meta property="og:image" content={absoluteImageUrl} />}
+      {absoluteImageUrl && <meta property="og:image:secure_url" content={absoluteImageUrl} />}
       <meta property="og:image:type" content="image/jpeg" />
       <meta property="og:image:width" content="1200" />
       <meta property="og:image:height" content="630" />
@@ -77,7 +92,7 @@ export function SEO({
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={description} />
-      <meta name="twitter:image" content={absoluteImageUrl} />
+      {absoluteImageUrl && <meta name="twitter:image" content={absoluteImageUrl} />}
       <meta name="twitter:image:alt" content={`${title} - VeriCrew K-Beauty 플랫폼`} />
       
       {/* 추가 SEO 태그 */}
