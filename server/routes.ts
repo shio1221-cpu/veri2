@@ -109,8 +109,10 @@ function convertToCSV(data: any[], type: string): string {
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
-  // 정적 파일 제공 (OG 이미지용)
-  app.use('/share-assets', express.static('attached_assets'));
+  // OG 이미지만 안전하게 제공
+  app.get('/og-image.png', (req, res) => {
+    res.sendFile('attached_assets/11_1757763754936.png', { root: '.' });
+  });
   
   // 소셜 미디어 공유를 위한 서버사이드 OG 태그 라우트
   app.get('/share/:page', async (req, res) => {
@@ -126,7 +128,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           title: 'VeriCrew - K-Beauty Product Testing Platform',
           description: 'Connect K-beauty brands with global consumers for authentic product validation and market success.',
           url: `${baseUrl}/`,
-          image: `${baseUrl}/share-assets/11_1757763754936.png`
+          image: `${baseUrl}/og-image.png`
         };
         break;
       case 'about':
@@ -134,7 +136,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           title: 'About VeriCrew - K-Beauty Product Testing Platform',
           description: 'Learn how VeriCrew connects K-beauty brands with global consumers for authentic product validation and market success.',
           url: `${baseUrl}/about`,
-          image: `${baseUrl}/share-assets/11_1757763754936.png`
+          image: `${baseUrl}/og-image.png`
         };
         break;
       default:
@@ -142,7 +144,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           title: 'VeriCrew - K-Beauty Product Testing Platform',
           description: 'Connect K-beauty brands with global consumers for authentic product validation and market success.',
           url: `${baseUrl}/`,
-          image: `${baseUrl}/share-assets/11_1757763754936.png`
+          image: `${baseUrl}/og-image.png`
         };
     }
 
