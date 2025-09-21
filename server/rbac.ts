@@ -134,8 +134,9 @@ export const loadUserRBAC: RequestHandler = async (req: RBACRequest, res, next) 
       });
     }
 
-    // Load user roles and permissions
-    const userRoles = await getUserRoles(userId);
+    // Load user roles and permissions using actual user ID from database
+    const actualUserId = user.id;
+    const userRoles = await getUserRoles(actualUserId);
     const userPermissions = getUserPermissions(userRoles);
 
     // Attach to request for later use

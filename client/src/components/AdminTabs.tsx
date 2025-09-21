@@ -175,12 +175,12 @@ export default function AdminTabs() {
   const uniqueCountries = crewMembers ? 
     Array.from(new Set(crewMembers.map((member: User) => member.country).filter(Boolean))).sort() : [];
 
-  const { data: products = [], isLoading: productsLoading } = useQuery<Product[]>({
+  const { data: products = [], isLoading: productsLoading, error: productsError } = useQuery<Product[]>({
     queryKey: ["/api/admin/products"],
     retry: false,
   });
 
-  const { data: brands = [], isLoading: brandsLoading } = useQuery<Brand[]>({
+  const { data: brands = [], isLoading: brandsLoading, error: brandsError } = useQuery<Brand[]>({
     queryKey: ["/api/admin/brands"],
     retry: false,
   });
@@ -969,6 +969,26 @@ export default function AdminTabs() {
 
   // Campaign handler functions
   const handleCreateCampaign = () => {
+    console.log('🚀 [CREATE CAMPAIGN] 버튼 클릭됨', {
+      brandsLength: brands.length,
+      productsLength: products.length,
+      brandsError: brandsError,
+      productsError: productsError,
+      brandsLoading: brandsLoading,
+      productsLoading: productsLoading
+    });
+    
+    // Check for data loading errors and show appropriate message
+    if (productsError || brandsError) {
+      toast({
+        title: "데이터 로딩 오류",
+        description: "브랜드 또는 제품 데이터를 불러오는데 실패했습니다. 페이지를 새로고침해주세요.",
+        variant: "destructive",
+      });
+      console.error('🚫 [CREATE CAMPAIGN] 데이터 로딩 실패:', { productsError, brandsError });
+      return;
+    }
+    
     setEditingCampaign(null);
     campaignForm.reset({
       name: "",
@@ -989,6 +1009,8 @@ export default function AdminTabs() {
       requiredTier: null,
       requiredVerry: 0,
     });
+    
+    console.log('✅ [CREATE CAMPAIGN] 다이얼로그 열기 시도');
     setShowCampaignDialog(true);
   };
 
