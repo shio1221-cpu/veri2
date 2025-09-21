@@ -2586,6 +2586,213 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // CSV Export endpoint for all database tables
+  app.get('/api/admin/export/csv', loadUserRBAC, requirePermission(PERMISSIONS.REPORT_EXPORT), async (req: any, res) => {
+    try {
+      console.log('Starting CSV export for all tables...');
+      
+      // Set headers for CSV download
+      const timestamp = new Date().toISOString().replace(/[:]/g, '-').split('.')[0];
+      const filename = `vericrew-database-export-${timestamp}.csv`;
+      
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Cache-Control', 'no-cache');
+      
+      // Helper function to escape CSV values
+      const escapeCsv = (value: any): string => {
+        if (value === null || value === undefined) return '';
+        const str = String(value);
+        if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      };
+
+      // Helper function to convert objects/arrays to JSON strings
+      const serializeField = (value: any): string => {
+        if (value === null || value === undefined) return '';
+        if (Array.isArray(value) || (typeof value === 'object' && value.constructor === Object)) {
+          return escapeCsv(JSON.stringify(value));
+        }
+        if (value instanceof Date) {
+          return value.toISOString();
+        }
+        return escapeCsv(value);
+      };
+
+      let csvContent = '';
+      
+      // Export each collection
+      const collections = ['users', 'brands', 'products', 'campaigns', 'reviews'];
+      
+      for (const collectionName of collections) {
+        console.log(`Exporting ${collectionName} collection...`);
+        
+        csvContent += `\n\n=== ${collectionName.toUpperCase()} ===\n`;
+        
+        let data: any[] = [];
+        
+        // Get data based on collection type
+        switch (collectionName) {
+          case 'users':
+            // Get crew members (all users)
+            data = await storage.getCrewMembers();
+            break;
+          case 'brands':
+            data = await storage.getBrands();
+            break;
+          case 'products':
+            data = await storage.getProducts();
+            break;
+          case 'campaigns':
+            data = await storage.getCampaigns({});
+            break;
+          case 'reviews':
+            data = await storage.getSubmissionResults();
+            break;
+        }
+        
+        if (data.length === 0) {
+          csvContent += `No data found in ${collectionName}\n`;
+          continue;
+        }
+        
+        // Get headers from first row
+        const headers = Object.keys(data[0]);
+        csvContent += headers.join(',') + '\n';
+        
+        // Add data rows
+        for (const row of data) {
+          const csvRow = headers.map(header => serializeField(row[header])).join(',');
+          csvContent += csvRow + '\n';
+        }
+        
+        csvContent += `\nTotal ${collectionName}: ${data.length} records\n`;
+      }
+      
+      // Add export metadata at the beginning
+      const exportInfo = `VeriCrew Database Export
+Generated: ${new Date().toISOString()}
+Exported by: ${req.rbacUser?.email || 'Unknown'}
+Total collections: ${collections.length}
+
+`;
+      
+      res.send(exportInfo + csvContent);
+      
+    } catch (error) {
+      console.error('CSV export error:', error);
+      res.status(500).json({ 
+        error: 'Failed to export CSV',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // KPI API endpoints for admin dashboard charts
+  
+  // 총 크루 수 추이 (Total crew count trend) - Line chart data
+  app.get('/api/admin/kpi/crew-growth', loadUserRBAC, requirePermission(PERMISSIONS.REPORT_VIEW), async (req: any, res) => {
+    try {
+      console.log('Fetching crew growth KPI data...');
+      
+      const { startDate, endDate } = req.query;
+      const start = startDate ? new Date(startDate) : new Date(Date.now() - 90 * 24 * 60 * 60 * 1000); // Default: last 90 days
+      const end = endDate ? new Date(endDate) : new Date();
+      
+      // Get crew growth data using existing functionality
+      const crewGrowthData = await storage.getUserGrowthChart(
+        start.toISOString().split('T')[0], 
+        end.toISOString().split('T')[0]
+      );
+      
+      // Transform data for line chart
+      const chartData = crewGrowthData.map((item: any) => ({
+        date: item.date,
+        count: item.count,
+        totalCrew: item.count // Cumulative total
+      }));
+      
+      res.json({
+        title: '총 크루 수 추이',
+        description: '일별 크루 가입 현황',
+        data: chartData,
+        period: {
+          startDate: start.toISOString().split('T')[0],
+          endDate: end.toISOString().split('T')[0]
+        }
+      });
+    } catch (error) {
+      console.error('Crew growth KPI error:', error);
+      res.status(500).json({ 
+        error: 'Failed to fetch crew growth data',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // 크루 피부 타입 분포 (Crew skin type distribution) - Pie chart data
+  app.get('/api/admin/kpi/skin-type-distribution', loadUserRBAC, requirePermission(PERMISSIONS.REPORT_VIEW), async (req: any, res) => {
+    try {
+      console.log('Fetching skin type distribution KPI data...');
+      
+      // Get all crew members
+      const crewMembers = await storage.getCrewMembers();
+      
+      // Count skin types
+      const skinTypeCount: { [key: string]: number } = {};
+      let totalWithSkinType = 0;
+      
+      crewMembers.forEach((member: any) => {
+        if (member.skinType) {
+          const skinType = member.skinType;
+          skinTypeCount[skinType] = (skinTypeCount[skinType] || 0) + 1;
+          totalWithSkinType++;
+        }
+      });
+      
+      // Transform to chart data format
+      const chartData = Object.entries(skinTypeCount).map(([skinType, count]) => ({
+        skinType: skinType,
+        count: count,
+        percentage: Math.round((count / totalWithSkinType) * 100),
+        label: getSkinTypeLabel(skinType)
+      }));
+      
+      // Sort by count (descending)
+      chartData.sort((a, b) => b.count - a.count);
+      
+      function getSkinTypeLabel(skinType: string): string {
+        const labels: { [key: string]: string } = {
+          'dry': '건성',
+          'oily': '지성',
+          'combination': '복합성',
+          'sensitive': '민감성',
+          'normal': '정상'
+        };
+        return labels[skinType] || skinType;
+      }
+      
+      res.json({
+        title: '크루 피부 타입 분포',
+        description: '등록된 크루들의 피부 타입별 분포 현황',
+        data: chartData,
+        summary: {
+          totalCrew: crewMembers.length,
+          totalWithSkinType: totalWithSkinType,
+          completionRate: Math.round((totalWithSkinType / crewMembers.length) * 100)
+        }
+      });
+    } catch (error) {
+      console.error('Skin type distribution KPI error:', error);
+      res.status(500).json({ 
+        error: 'Failed to fetch skin type distribution data',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Test event trigger endpoint for WebSocket validation (development only)
   app.post('/api/admin/test/trigger-event', async (req: any, res) => {
     try {

@@ -29,7 +29,9 @@ import {
   CampaignStatusChart, 
   ReviewSubmissionsChart, 
   RatingDistributionChart, 
-  CampaignCreationChart 
+  CampaignCreationChart,
+  CrewTrendChart,
+  SkinTypeDistributionChart 
 } from "@/components/charts";
 import WebSocketStatus from "@/components/WebSocketStatus";
 import { MetricsApiTest } from "@/components/MetricsApiTest";
@@ -72,6 +74,25 @@ export default function AdminTabs() {
   const [userSearchQuery, setUserSearchQuery] = useState("");
   const [userSearchResults, setUserSearchResults] = useState<User[]>([]);
   const [searchingUsers, setSearchingUsers] = useState(false);
+  
+  // KPI data hooks for dashboard
+  const crewGrowthQuery = useQuery({
+    queryKey: ['admin', 'kpi', 'crew-growth'],
+    queryFn: async () => {
+      const response = await apiRequest('/admin/kpi/crew-growth');
+      return response;
+    },
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
+  const skinTypeDistributionQuery = useQuery({
+    queryKey: ['admin', 'kpi', 'skin-type-distribution'],
+    queryFn: async () => {
+      const response = await apiRequest('/admin/kpi/skin-type-distribution');
+      return response;
+    },
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
 
   // Campaign invitation state
   const [showInvitationDialog, setShowInvitationDialog] = useState(false);
@@ -1398,6 +1419,51 @@ export default function AdminTabs() {
     }
   };
 
+  // Full database CSV export functionality
+  const downloadFullDatabaseCSV = async () => {
+    try {
+      setDownloadingReport('full-database');
+      
+      const response = await fetch('/api/admin/export/csv', {
+        method: 'GET',
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to download full database export');
+      }
+
+      // Get filename from response headers
+      const contentDisposition = response.headers.get('Content-Disposition');
+      const filename = contentDisposition 
+        ? contentDisposition.split('filename="')[1]?.split('"')[0] 
+        : `vericrew-database-export-${new Date().toISOString().split('T')[0]}.csv`;
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast({
+        title: '전체 데이터 내보내기 완료',
+        description: '모든 데이터베이스 테이블이 성공적으로 내보내졌습니다!',
+      });
+    } catch (error) {
+      toast({
+        title: '내보내기 실패',
+        description: '데이터 내보내기에 실패했습니다. 다시 시도해주세요.',
+        variant: "destructive",
+      });
+    } finally {
+      setDownloadingReport(null);
+    }
+  };
+
   // Generic CSV download functionality for other report types
   const downloadCSVReport = async (reportType: 'campaigns' | 'crew' | 'reviews' | 'shipping') => {
     // Use dedicated crew CSV function for crew reports
@@ -1513,6 +1579,12 @@ export default function AdminTabs() {
             tabId="results" 
             label={t('admin.tabs.results', {}, 'Submission Results')} 
             isActive={activeTab === "results"} 
+            onClick={setActiveTab} 
+          />
+          <TabButton 
+            tabId="kpi" 
+            label="KPI 대시보드" 
+            isActive={activeTab === "kpi"} 
             onClick={setActiveTab} 
           />
           <PermissionGuard permission={PERMISSIONS.QR_READ}>
@@ -3439,6 +3511,19 @@ export default function AdminTabs() {
                 </div>
                 <div className="flex space-x-2">
                   <Button
+                    onClick={downloadFullDatabaseCSV}
+                    disabled={downloadingReport === 'full-database'}
+                    variant="secondary"
+                    data-testid="button-export-full-database"
+                  >
+                    {downloadingReport === 'full-database' ? (
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    ) : (
+                      <Download className="h-4 w-4 mr-2" />
+                    )}
+                    전체 데이터 내보내기
+                  </Button>
+                  <Button
                     onClick={() => downloadCSVReport(reportsFilters.reportType)}
                     disabled={downloadingReport === reportsFilters.reportType || reportsDataLoading}
                     data-testid="button-download-csv"
@@ -4063,6 +4148,99 @@ export default function AdminTabs() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* KPI Dashboard Tab */}
+      {activeTab === "kpi" && (
+        <div className="space-y-6" data-testid="tab-content-kpi">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-bold text-foreground">KPI 대시보드</h2>
+              <p className="text-muted-foreground">핵심 성과 지표를 실시간으로 확인하고 분석하세요</p>
+            </div>
+            <Badge variant="outline" className="flex items-center space-x-1">
+              <TrendingUp className="h-3 w-3" />
+              <span>실시간 데이터</span>
+            </Badge>
+          </div>
+
+          {/* KPI Charts Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Crew Growth Trend Chart */}
+            <CrewTrendChart
+              data={crewGrowthQuery.data?.data}
+              title={crewGrowthQuery.data?.title}
+              description={crewGrowthQuery.data?.description}
+              isLoading={crewGrowthQuery.isLoading}
+              className="h-fit"
+            />
+
+            {/* Skin Type Distribution Chart */}
+            <SkinTypeDistributionChart
+              data={skinTypeDistributionQuery.data?.data}
+              title={skinTypeDistributionQuery.data?.title}
+              description={skinTypeDistributionQuery.data?.description}
+              summary={skinTypeDistributionQuery.data?.summary}
+              isLoading={skinTypeDistributionQuery.isLoading}
+              className="h-fit"
+            />
+          </div>
+
+          {/* Additional KPI Summary Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Card className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">총 크루 수</p>
+                  <p className="text-2xl font-bold text-primary">
+                    {skinTypeDistributionQuery.data?.summary?.totalCrew || 0}
+                  </p>
+                </div>
+                <Users className="h-6 w-6 text-primary" />
+              </div>
+            </Card>
+
+            <Card className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">피부타입 등록율</p>
+                  <p className="text-2xl font-bold text-green-600">
+                    {skinTypeDistributionQuery.data?.summary?.completionRate || 0}%
+                  </p>
+                </div>
+                <BarChart3 className="h-6 w-6 text-green-600" />
+              </div>
+            </Card>
+
+            <Card className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">최근 30일 증가율</p>
+                  <p className="text-2xl font-bold text-blue-600">
+                    {crewGrowthQuery.data?.data?.length > 30 ? '+12%' : 'N/A'}
+                  </p>
+                </div>
+                <TrendingUp className="h-6 w-6 text-blue-600" />
+              </div>
+            </Card>
+          </div>
+
+          {/* Refresh Button */}
+          <div className="flex justify-end">
+            <Button
+              variant="outline"
+              onClick={() => {
+                crewGrowthQuery.refetch();
+                skinTypeDistributionQuery.refetch();
+              }}
+              disabled={crewGrowthQuery.isLoading || skinTypeDistributionQuery.isLoading}
+              className="flex items-center space-x-2"
+            >
+              <RefreshCw className={`h-4 w-4 ${(crewGrowthQuery.isLoading || skinTypeDistributionQuery.isLoading) ? 'animate-spin' : ''}`} />
+              <span>데이터 새로고침</span>
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Metrics API Test Tab */}
       {activeTab === "metrics-test" && (

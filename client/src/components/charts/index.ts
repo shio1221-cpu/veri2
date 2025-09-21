@@ -4,6 +4,8 @@ export { CampaignStatusChart } from './CampaignStatusChart';
 export { ReviewSubmissionsChart } from './ReviewSubmissionsChart';
 export { RatingDistributionChart } from './RatingDistributionChart';
 export { CampaignCreationChart } from './CampaignCreationChart';
+export { CrewTrendChart } from './CrewTrendChart';
+export { SkinTypeDistributionChart } from './SkinTypeDistributionChart';
 
 // Basic Reusable Chart Components
 export { BasicLineChart } from './BasicLineChart';
@@ -19,6 +21,8 @@ export * from './CampaignStatusChart';
 export * from './ReviewSubmissionsChart';
 export * from './RatingDistributionChart';
 export * from './CampaignCreationChart';
+export * from './CrewTrendChart';
+export * from './SkinTypeDistributionChart';
 export * from './BasicLineChart';
 export * from './BasicPieChart';
 export * from './BasicBarChart';
