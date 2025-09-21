@@ -2962,6 +2962,105 @@ async function initializeSeedData() {
       reviewSubmissionRate: 0
     });
 
+    // Create sample skin quiz
+    const existingQuizzes = await db.select().from(skinQuizzes).limit(1);
+    if (existingQuizzes.length === 0) {
+      // Create November 2024 K-Beauty Skin Analysis Quiz
+      const [skinQuiz] = await db.insert(skinQuizzes).values({
+        title: "11월 K-뷰티 스킨 분석",
+        description: "당신의 피부 타입과 고민을 정확히 파악하여 맞춤형 K-뷰티 제품을 추천받아보세요",
+        type: "monthly",
+        maxRewardPoints: 50,
+        validFrom: new Date("2024-11-01"),
+        validUntil: new Date("2024-11-30"),
+        isActive: true,
+      }).returning();
+
+      // Create quiz questions
+      const questions = [
+        {
+          quizId: skinQuiz.id,
+          questionText: "아침에 세안 후 아무것도 바르지 않고 1시간 후 피부 상태는 어떤가요?",
+          questionType: "single_choice" as const,
+          options: [
+            "전체적으로 당기고 건조함",
+            "T존은 기름지고 볼은 당김", 
+            "전체적으로 기름지고 번들거림",
+            "별다른 느낌이 없음"
+          ],
+          displayOrder: 1,
+          category: "skin_type",
+          isRequired: true,
+        },
+        {
+          quizId: skinQuiz.id,
+          questionText: "화장품 사용 후 트러블이나 자극을 경험한 적이 있나요?",
+          questionType: "single_choice" as const,
+          options: [
+            "자주 있음 (민감함)",
+            "가끔 있음",
+            "거의 없음",
+            "전혀 없음"
+          ],
+          displayOrder: 2,
+          category: "sensitivity",
+          isRequired: true,
+        },
+        {
+          quizId: skinQuiz.id,
+          questionText: "현재 가장 고민인 피부 문제는 무엇인가요? (복수 선택 가능)",
+          questionType: "multiple_choice" as const,
+          options: [
+            "여드름/뾰루지",
+            "모공",
+            "잡티/색소침착",
+            "주름/탄력",
+            "건조함",
+            "과도한 유분",
+            "민감함/홍조",
+            "칙칙함/톤업"
+          ],
+          displayOrder: 3,
+          category: "concerns",
+          isRequired: true,
+        },
+        {
+          quizId: skinQuiz.id,
+          questionText: "선호하는 제품 텍스처는?",
+          questionType: "single_choice" as const,
+          options: [
+            "가벼운 젤/에센스",
+            "촉촉한 로션/크림",
+            "진한 크림",
+            "오일 베이스"
+          ],
+          displayOrder: 4,
+          category: "preference",
+          isRequired: false,
+        },
+        {
+          quizId: skinQuiz.id,
+          questionText: "하루 중 스킨케어에 투자할 수 있는 시간은?",
+          questionType: "single_choice" as const,
+          options: [
+            "5분 이내 (간단한 루틴)",
+            "5-10분 (기본 루틴)",
+            "10-15분 (풀 루틴)",
+            "15분 이상 (디테일한 케어)"
+          ],
+          displayOrder: 5,
+          category: "lifestyle",
+          isRequired: false,
+        },
+      ];
+
+      for (const question of questions) {
+        await db.insert(skinQuizQuestions).values(question);
+      }
+
+      console.log("Skin quiz seed data created successfully");
+    }
+
     console.log("Seed data initialized successfully");
   } catch (error) {
     console.error("Failed to initialize seed data:", error);
