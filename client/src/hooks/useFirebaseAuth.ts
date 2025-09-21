@@ -81,28 +81,14 @@ export function useFirebaseAuth() {
         
         // ⑤ localStorage에서 설문 데이터를 다시 읽어온 직후
         const onboardingDataStr = localStorage.getItem('vericrew_onboarding_data');
-          timestamp: new Date().toISOString(),
-          hasData: !!onboardingDataStr,
-          dataLength: onboardingDataStr?.length || 0,
-          rawData: onboardingDataStr
-        });
         
         if (onboardingDataStr) {
           try {
             const onboardingData: OnboardingData = JSON.parse(onboardingDataStr);
             
             const profileData = convertOnboardingToProfile(onboardingData);
-              timestamp: new Date().toISOString(),
-              originalData: onboardingData,
-              convertedData: profileData
-            });
             
             // ⑥ 프로필 설정 API 호출 직전
-              timestamp: new Date().toISOString(),
-              userId: result.user.uid,
-              endpoint: '/api/profile/setup',
-              dataToSend: profileData
-            });
             
             // Firebase 토큰을 가져와서 API 호출에 포함
             const idToken = await result.user.getIdToken();
@@ -113,28 +99,14 @@ export function useFirebaseAuth() {
             });
             
             // ⑦ 프로필 설정 API 호출 성공 후
-              timestamp: new Date().toISOString(),
-              userId: result.user.uid,
-              apiResponse: apiResponse
-            });
             
             // 온보딩 데이터 삭제
             localStorage.removeItem('vericrew_onboarding_data');
             
             // 삭제 확인
             const deletedCheck = localStorage.getItem('vericrew_onboarding_data');
-              timestamp: new Date().toISOString(),
-              deletedSuccessfully: !deletedCheck,
-              remainingData: deletedCheck
-            });
             
           } catch (profileError) {
-              timestamp: new Date().toISOString(),
-              userId: result.user.uid,
-              error: profileError,
-              errorMessage: profileError instanceof Error ? profileError.message : String(profileError),
-              errorStack: profileError instanceof Error ? profileError.stack : undefined
-            });
             
             // 특정 에러 타입에 따른 처리
             if (profileError instanceof Error) {
@@ -157,17 +129,8 @@ export function useFirebaseAuth() {
         }
         
         // ⑧ 성공적으로 로그인 완료 - 리디렉션은 App.tsx Router에서 자동 처리됨
-          timestamp: new Date().toISOString(),
-          userId: result.user.uid,
-          message: 'App.tsx Router가 자동으로 /app으로 리디렉션할 예정'
-        });
       }
     } catch (error) {
-        timestamp: new Date().toISOString(),
-        error: error,
-        errorMessage: error instanceof Error ? error.message : String(error),
-        errorStack: error instanceof Error ? error.stack : undefined
-      });
       
       // 특정 에러 타입에 따른 처리
       if (error instanceof Error) {
@@ -188,16 +151,9 @@ export function useFirebaseAuth() {
   };
 
   useEffect(() => {
-      timestamp: new Date().toISOString(),
-      currentURL: window.location.href,
-      authCurrentUser: auth.currentUser?.uid || 'null'
-    });
 
     // 🎯 1단계: Firebase 초기 인증 상태 체크 (페이지 새로고침 대응)
     const checkInitialAuthState = () => {
-        currentUser: auth.currentUser?.uid || 'null',
-        timestamp: new Date().toISOString()
-      });
       
       if (auth.currentUser) {
         setFirebaseUser(auth.currentUser);
@@ -226,39 +182,17 @@ export function useFirebaseAuth() {
     const processAuthResult = async (result: any) => {
       try {
         if (result?.user) {
-            timestamp: new Date().toISOString(),
-            userId: result.user.uid,
-            userEmail: result.user.email,
-            displayName: result.user.displayName,
-            photoURL: result.user.photoURL,
-            provider: result.providerId,
-            userObject: result.user
-          });
           
           // ⑤ localStorage에서 설문 데이터를 다시 읽어온 직후
           const onboardingDataStr = localStorage.getItem('vericrew_onboarding_data');
-            timestamp: new Date().toISOString(),
-            hasData: !!onboardingDataStr,
-            dataLength: onboardingDataStr?.length || 0,
-            rawData: onboardingDataStr
-          });
           
           if (onboardingDataStr) {
             try {
               const onboardingData: OnboardingData = JSON.parse(onboardingDataStr);
               
               const profileData = convertOnboardingToProfile(onboardingData);
-                timestamp: new Date().toISOString(),
-                originalData: onboardingData,
-                convertedData: profileData
-              });
               
               // ⑥ 프로필 설정 API 호출 직전
-                timestamp: new Date().toISOString(),
-                userId: result.user.uid,
-                endpoint: '/api/profile/setup',
-                dataToSend: profileData
-              });
               
               // Firebase 토큰을 가져와서 API 호출에 포함
               const idToken = await result.user.getIdToken();
@@ -269,27 +203,14 @@ export function useFirebaseAuth() {
               });
               
               // ⑦ 프로필 설정 API 호출 성공 후
-                timestamp: new Date().toISOString(),
-                userId: result.user.uid,
-                apiResponse: apiResponse
-              });
               
               // 온보딩 데이터 삭제
               localStorage.removeItem('vericrew_onboarding_data');
               
               // 삭제 검증
               const deletedCheck = localStorage.getItem('vericrew_onboarding_data');
-                deletedSuccessfully: !deletedCheck,
-                remainingData: deletedCheck
-              });
               
             } catch (profileError) {
-                timestamp: new Date().toISOString(),
-                userId: result.user.uid,
-                error: profileError,
-                errorMessage: profileError instanceof Error ? profileError.message : String(profileError),
-                errorStack: profileError instanceof Error ? profileError.stack : undefined
-              });
               
               // 특정 에러 타입에 따른 처리
               if (profileError instanceof Error) {
@@ -311,17 +232,8 @@ export function useFirebaseAuth() {
           }
           
           // ⑧ 로그인 완료 - App.tsx Router가 자동으로 상태 변화를 감지하여 리디렉션 처리
-            timestamp: new Date().toISOString(),
-            userId: result.user.uid,
-            message: 'React Router가 자동으로 /app으로 리디렉션 처리'
-          });
         }
       } catch (error) {
-          timestamp: new Date().toISOString(),
-          error: error,
-          errorMessage: error instanceof Error ? error.message : String(error),
-          errorStack: error instanceof Error ? error.stack : undefined
-        });
         
         // Firebase 인증 관련 특정 에러 처리
         if (error instanceof Error) {
@@ -341,22 +253,6 @@ export function useFirebaseAuth() {
 
     // 🎯 3단계: Firebase 인증 상태 변화 감지 (핵심!)
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
-        timestamp: new Date().toISOString(),
-        hasUser: !!user,
-        userId: user?.uid,
-        userEmail: user?.email,
-        displayName: user?.displayName,
-        isAnonymous: user?.isAnonymous,
-        currentURL: window.location.href,
-        previousFirebaseUser: firebaseUser?.uid,
-        authInitialized,
-        stateChange: 'onAuthStateChanged 트리거됨'
-      });
-      
-        currentAuthInitialized: authInitialized,
-        currentLoading: loading,
-        willSetAuthInitializedToTrue: true
-      });
       
       // 🎯 Firebase 사용자 상태 업데이트
       setFirebaseUser(user);
@@ -389,11 +285,6 @@ export function useFirebaseAuth() {
       
       return result;
     } catch (error) {
-        timestamp: new Date().toISOString(),
-        error: error,
-        errorMessage: error instanceof Error ? error.message : String(error),
-        errorStack: error instanceof Error ? error.stack : undefined
-      });
       throw error;
     }
   };
@@ -409,11 +300,6 @@ export function useFirebaseAuth() {
       
       return result;
     } catch (error) {
-        timestamp: new Date().toISOString(),
-        error: error,
-        errorMessage: error instanceof Error ? error.message : String(error),
-        errorStack: error instanceof Error ? error.stack : undefined
-      });
       throw error;
     }
   };
