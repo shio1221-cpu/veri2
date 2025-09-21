@@ -629,8 +629,38 @@ export class FirestoreStorage implements IStorage {
   async deleteProduct(id: string): Promise<void> { throw new Error('Method not implemented'); }
   async checkProductDependencies(id: string): Promise<{ canDelete: boolean; dependencies: string[] }> { throw new Error('Method not implemented'); }
   
-  async listCampaigns(filters?: CampaignFilters): Promise<any[]> { throw new Error('Method not implemented'); }
-  async listBrands(): Promise<string[]> { throw new Error('Method not implemented'); }
+  async listCampaigns(filters?: CampaignFilters): Promise<any[]> {
+    try {
+      let query = db.collection(collections.campaigns)
+        .where('status', '==', 'active');
+      
+      if (filters?.region) {
+        query = query.where('region', '==', filters.region);
+      }
+      
+      const snapshot = await query
+        .orderBy('createdAt', 'desc')
+        .get();
+      
+      return snapshot.docs.map(doc => {
+        const data = doc.data() as FirestoreCampaign;
+        return this.convertFirestoreCampaign(data, doc.id);
+      });
+    } catch (error) {
+      throw new FirestoreError(`Failed to list campaigns`, 'list-campaigns-error', error as Error);
+    }
+  }
+  async listBrands(): Promise<string[]> {
+    try {
+      const snapshot = await db.collection(collections.brands)
+        .where('isActive', '==', true)
+        .get();
+      
+      return snapshot.docs.map(doc => doc.data().name).filter(name => name);
+    } catch (error) {
+      throw new FirestoreError(`Failed to list brands`, 'list-brands-error', error as Error);
+    }
+  }
   
   async createCampaignAssignment(assignment: Omit<CampaignAssignment, 'id' | 'createdAt' | 'updatedAt'>): Promise<CampaignAssignment> { throw new Error('Method not implemented'); }
   async getCampaignAssignments(): Promise<CampaignAssignment[]> { throw new Error('Method not implemented'); }
