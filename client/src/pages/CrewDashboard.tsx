@@ -214,6 +214,14 @@ export default function CrewDashboard() {
     setLocation(`/review/${assignmentId}`);
   };
 
+  const handleStartSkinQuiz = () => {
+    toast({
+      title: "스킨 퀴즈 준비 중",
+      description: "스킨 퀴즈 기능이 곧 출시됩니다! 더 정확한 피부 분석과 맞춤 제품 추천을 위해 준비 중이에요.",
+      duration: 4000,
+    });
+  };
+
   // Helper functions for gamification
   const getTierColor = (tier: string) => {
     const colors: { [key: string]: string } = {
@@ -770,6 +778,7 @@ export default function CrewDashboard() {
                 <div className="ml-6 flex flex-col items-center space-y-3">
                   <div className="text-6xl opacity-70">🌟</div>
                   <Button 
+                    onClick={handleStartSkinQuiz}
                     className="bg-gradient-to-r from-pink-500 to-violet-500 hover:from-pink-600 hover:to-violet-600 text-white font-medium"
                     data-testid="button-start-quiz"
                   >
