@@ -23,12 +23,28 @@ export default function Login() {
   }, []);
 
   const handleGoogleLogin = async () => {
+    console.log('🔵 Google 로그인 시작');
     
     try {
       const result = await loginWithGoogle();
+      console.log('🟢 Google 로그인 성공:', result);
       // Firebase onAuthStateChanged에서 자동으로 /app으로 리디렉션됨
     } catch (error) {
-      // Handle Google login error
+      console.error('🔴 Google 로그인 에러:', error);
+      
+      // 구글 로그인 에러 처리
+      if (error instanceof Error) {
+        if (error.message.includes('팝업이 차단')) {
+          alert('팝업이 차단되었습니다.\n브라우저 설정에서 팝업 차단을 해제해주세요.');
+        } else if (error.message.includes('취소')) {
+          // 사용자가 취소한 경우 조용히 처리
+          console.log('🟡 사용자가 로그인을 취소함');
+        } else {
+          alert('로그인 중 문제가 발생했습니다.\n' + error.message);
+        }
+      } else {
+        alert('로그인 중 알 수 없는 문제가 발생했습니다.\n잠시 후 다시 시도해주세요.');
+      }
     }
   };
 
@@ -38,6 +54,18 @@ export default function Login() {
       await loginWithApple();
       // Firebase onAuthStateChanged에서 자동으로 /app으로 리디렉션됨
     } catch (error) {
+      // Apple 로그인 에러 처리
+      if (error instanceof Error) {
+        if (error.message.includes('팝업이 차단')) {
+          alert('팝업이 차단되었습니다.\n브라우저 설정에서 팝업 차단을 해제해주세요.');
+        } else if (error.message.includes('취소')) {
+          // 사용자가 취소한 경우 조용히 처리
+        } else {
+          alert('로그인 중 문제가 발생했습니다.\n' + error.message);
+        }
+      } else {
+        alert('로그인 중 알 수 없는 문제가 발생했습니다.\n잠시 후 다시 시도해주세요.');
+      }
     }
   };
 
