@@ -252,7 +252,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
-      res.json(user);
+      // Add isAdmin property based on roles
+      const userWithAdmin = {
+        ...user,
+        isAdmin: user.roles && Array.isArray(user.roles) && user.roles.includes('admin')
+      };
+      
+      res.json(userWithAdmin);
     } catch (error) {
       res.status(500).json({ messageKey: "server.error.fetchUser", params: {} });
     }
@@ -1710,6 +1716,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId,
         productId,
         ...review,
+        satisfactionScore: review.overallRating, // Use overallRating as satisfactionScore
         photoUrls: review.photoUrls || null,
         helpfulCount: 0,
       });
