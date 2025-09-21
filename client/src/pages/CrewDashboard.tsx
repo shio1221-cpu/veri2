@@ -4,6 +4,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "@/lib/i18n";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { useEffect } from "react";
+import { SEO } from "@/components/SEO";
 import LanguageToggle from "@/components/LanguageToggle";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -108,60 +109,6 @@ export default function CrewDashboard() {
     errors: Record<string, string>;
     score: number;
   }>({ isValid: false, errors: {}, score: 0 });
-  
-  
-  // Set SEO meta tags
-  useEffect(() => {
-    // Set localized page title and meta description
-    document.title = (t as any)('seo.crew.title', 'Crew Dashboard | VeriCrew');
-    
-    // Set HTML lang attribute
-    document.documentElement.lang = language === 'ko' ? 'ko' : 'en';
-    
-    // Set meta description
-    const pageDesc = (t as any)('seo.crew.description', 'Track your testing campaigns, submit reviews, and manage your VeriCrew activities from your personal dashboard.');
-    const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) {
-      metaDescription.setAttribute('content', pageDesc);
-    } else {
-      const meta = document.createElement('meta');
-      meta.name = 'description';
-      meta.content = pageDesc;
-      document.head.appendChild(meta);
-    }
-
-    // Set Open Graph tags
-    const setOgTag = (property: string, content: string) => {
-      let tag = document.querySelector(`meta[property="${property}"]`) as HTMLMetaElement;
-      if (!tag) {
-        tag = document.createElement('meta');
-        tag.setAttribute('property', property);
-        document.head.appendChild(tag);
-      }
-      tag.setAttribute('content', content);
-    };
-
-    setOgTag('og:title', (t as any)('seo.crew.title', 'Crew Dashboard | VeriCrew'));
-    setOgTag('og:description', pageDesc);
-    setOgTag('og:url', window.location.href);
-    setOgTag('og:type', 'website');
-    
-    // Twitter Card tags
-    const setTwitterTag = (name: string, content: string) => {
-      let tag = document.querySelector(`meta[name="${name}"]`) as HTMLMetaElement;
-      if (!tag) {
-        tag = document.createElement('meta');
-        tag.name = name;
-        document.head.appendChild(tag);
-      }
-      tag.content = content;
-    };
-    
-    setTwitterTag('twitter:card', 'summary_large_image');
-    setTwitterTag('twitter:title', (t as any)('seo.crew.title', 'Crew Dashboard | VeriCrew'));
-    setTwitterTag('twitter:description', pageDesc);
-    setTwitterTag('twitter:image', logoImage);
-  }, [language, t]);
   
   const form = useForm<ProfileSetup>({
     resolver: zodResolver(profileSetupSchema),
@@ -268,6 +215,13 @@ export default function CrewDashboard() {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEO 
+        title={(t as any)('seo.crew.title', 'Crew Dashboard | VeriCrew')}
+        description={(t as any)('seo.crew.description', 'Track your testing campaigns, submit reviews, and manage your VeriCrew activities from your personal dashboard.')}
+        url="/app"
+        type="website"
+      />
+      
       {/* 🚨 사용자 제안: 중복 헤더 제거 - AppShell에서 통합 헤더 제공 */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">

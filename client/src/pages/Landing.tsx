@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { useTranslation } from "@/lib/i18n";
 import { useLocation } from "wouter";
+import { SEO } from "@/components/SEO";
 import {
   Sparkles,
   ArrowRight,
@@ -25,28 +26,14 @@ export default function Landing() {
   const { t, language } = useTranslation();
   const [, setLocation] = useLocation();
 
-  // Set page title and meta tags
-  useEffect(() => {
-    document.title = t('landing.hero.headline', 'Your Reviews Become the Future of Brands') + ' | VeriCrew';
-    document.documentElement.lang = language === 'ko' ? 'ko' : 'en';
-    
-    // Set meta description
-    const metaDescription = document.querySelector('meta[name="description"]');
-    const description = t('landing.hero.subheadline', 'AI agents arrange perfect first encounters between you and brands, proving your sincere contributions as trust.');
-    if (metaDescription) {
-      metaDescription.setAttribute('content', description);
-    } else {
-      const meta = document.createElement('meta');
-      meta.name = 'description';
-      meta.content = description;
-      document.head.appendChild(meta);
-    }
-  }, [language, t]);
-
-  // 드롭다운 관련 코드 제거됨 - 이제 직접 페이지 이동
-
   return (
     <PublicShell>
+      <SEO 
+        title={t('landing.hero.headline', 'Your Reviews Become the Future of Brands') + ' | VeriCrew'}
+        description={t('landing.hero.subheadline', 'AI agents arrange perfect first encounters between you and brands, proving your sincere contributions as trust.')}
+        url="/"
+        type="website"
+      />
       {/* [섹션 1] Hero Section - 첫 3초가 모든 것을 결정한다 */}
       <section className="relative min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 via-pink-50 to-rose-50 dark:from-purple-950/30 dark:via-pink-950/30 dark:to-rose-950/30 overflow-hidden">
         {/* Background decorations */}
