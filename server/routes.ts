@@ -28,6 +28,7 @@ import {
   qrCodeGenerationSchema,
   qrCodeValidationSchema,
   qrCodeConsumeSchema,
+  campaignRecommendationRequestSchema,
   type CampaignListResponse,
   type CampaignDTO,
   type CampaignAssignmentDTO,
@@ -35,10 +36,12 @@ import {
   type QRCodeGeneration,
   type QRCodeValidation,
   type QRCodeConsume,
+  type CampaignRecommendationRequest,
   QR_CODE_ERROR_CODES,
 } from "@shared/schema";
 import QRCode from 'qrcode';
 import { gamificationService } from "./gamificationService";
+import { aiRecommendationService } from "./aiRecommendationService";
 import { broadcastMetricsUpdate, broadcastEvent, broadcastDashboardSummaryUpdate } from "./websocket";
 import type { RealtimeMetricEvent } from "@shared/types/realtime";
 import { z } from "zod";
@@ -1143,6 +1146,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(updatedUser);
     } catch (error) {
       res.status(500).json({ messageKey: "server.error.updateAccountStatus", params: {} });
+    }
+  });
+
+  // AI Crew Recommendation Endpoints
+  app.post('/api/admin/campaigns/:campaignId/recommendations', loadUserRBAC, requirePermission(PERMISSIONS.CAMPAIGN_READ), async (req: any, res) => {
+    try {
+      const { campaignId } = req.params;
+      const requestData = campaignRecommendationRequestSchema.parse({
+        campaignId,
+        ...req.body
+      });
+
+      const recommendations = await aiRecommendationService.getCampaignRecommendations(requestData);
+      res.json(recommendations);
+    } catch (error) {
+      res.status(500).json({ messageKey: "server.error.generateRecommendations", params: {} });
+    }
+  });
+
+  // Campaign Invitation Management
+  app.post('/api/admin/campaigns/:campaignId/invitations', loadUserRBAC, requirePermission(PERMISSIONS.CAMPAIGN_MANAGE), async (req: any, res) => {
+    try {
+      const { campaignId } = req.params;
+      const { userIds, customMessage } = req.body;
+
+      if (!Array.isArray(userIds) || userIds.length === 0) {
+        return res.status(400).json({ messageKey: "server.validation.userIdsRequired", params: {} });
+      }
+
+      const invitations = [];
+      for (const userId of userIds) {
+        // Generate unique invitation link
+        const uniqueLink = crypto.randomBytes(16).toString('hex');
+        const expiresAt = new Date();
+        expiresAt.setDate(expiresAt.getDate() + 7); // 7 days expiration
+
+        const invitationData = {
+          campaignId,
+          userId,
+          uniqueLink,
+          expiresAt,
+          invitationData: customMessage ? { customMessage } : null,
+        };
+
+        const invitation = await storage.createCampaignInvitation(invitationData);
+        invitations.push(invitation);
+      }
+
+      res.json({ 
+        success: true, 
+        invitations,
+        message: `${invitations.length} invitations created successfully`
+      });
+    } catch (error) {
+      res.status(500).json({ messageKey: "server.error.createInvitations", params: {} });
+    }
+  });
+
+  // Get campaign invitations
+  app.get('/api/admin/campaigns/:campaignId/invitations', loadUserRBAC, requirePermission(PERMISSIONS.CAMPAIGN_READ), async (req: any, res) => {
+    try {
+      const { campaignId } = req.params;
+      const invitations = await storage.getCampaignInvitations(campaignId);
+      res.json(invitations);
+    } catch (error) {
+      res.status(500).json({ messageKey: "server.error.fetchInvitations", params: {} });
     }
   });
 

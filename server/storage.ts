@@ -167,6 +167,12 @@ export interface IStorage {
   banUser(userId: string, reason?: string): Promise<User>;
   unbanUser(userId: string): Promise<User>;
 
+  // Campaign invitation operations
+  createCampaignInvitation(invitation: InsertCampaignInvitation): Promise<CampaignInvitation>;
+  getCampaignInvitations(campaignId: string): Promise<CampaignInvitation[]>;
+  getCampaignInvitationByLink(uniqueLink: string): Promise<CampaignInvitation | undefined>;
+  updateCampaignInvitationStatus(invitationId: string, status: string, statusData?: any): Promise<CampaignInvitation>;
+
   // Community operations
   getCommunityPosts(filters?: { category?: string }, userId?: string): Promise<any[]>;
   createCommunityPost(post: InsertCommunityPost): Promise<CommunityPost>;

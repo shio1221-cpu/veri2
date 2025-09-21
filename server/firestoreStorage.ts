@@ -880,12 +880,144 @@ export class FirestoreStorage implements IStorage {
     }
   }
 
+  // Campaign invitation operations
+  async createCampaignInvitation(invitation: InsertCampaignInvitation): Promise<CampaignInvitation> {
+    try {
+      const docRef = db.collection(collections.campaignInvitations).doc();
+      const now = new Date();
+      
+      const invitationData = {
+        ...invitation,
+        id: docRef.id,
+        status: invitation.status || 'sent',
+        sentAt: now,
+        createdAt: now,
+        updatedAt: now
+      };
+
+      await docRef.set(invitationData);
+      return invitationData as CampaignInvitation;
+    } catch (error) {
+      throw new FirestoreError('Failed to create campaign invitation', 'create-invitation-error', error as Error);
+    }
+  }
+
+  async getCampaignInvitations(campaignId: string): Promise<CampaignInvitation[]> {
+    try {
+      const snapshot = await db.collection(collections.campaignInvitations)
+        .where('campaignId', '==', campaignId)
+        .orderBy('createdAt', 'desc')
+        .get();
+      
+      return snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })) as CampaignInvitation[];
+    } catch (error) {
+      throw new FirestoreError('Failed to get campaign invitations', 'get-invitations-error', error as Error);
+    }
+  }
+
+  async getCampaignInvitationByLink(uniqueLink: string): Promise<CampaignInvitation | undefined> {
+    try {
+      const snapshot = await db.collection(collections.campaignInvitations)
+        .where('uniqueLink', '==', uniqueLink)
+        .limit(1)
+        .get();
+      
+      if (snapshot.empty) return undefined;
+      
+      const doc = snapshot.docs[0];
+      return {
+        id: doc.id,
+        ...doc.data()
+      } as CampaignInvitation;
+    } catch (error) {
+      throw new FirestoreError('Failed to get campaign invitation by link', 'get-invitation-by-link-error', error as Error);
+    }
+  }
+
+  async updateCampaignInvitationStatus(invitationId: string, status: string, statusData?: any): Promise<CampaignInvitation> {
+    try {
+      const docRef = db.collection(collections.campaignInvitations).doc(invitationId);
+      const now = new Date();
+      
+      const updateData: any = {
+        status,
+        updatedAt: now
+      };
+
+      // Add status-specific timestamps and data
+      if (status === 'accepted') {
+        updateData.acceptedAt = now;
+      } else if (status === 'completed') {
+        updateData.completedAt = now;
+      }
+
+      if (statusData) {
+        updateData.invitationData = statusData;
+      }
+
+      await docRef.update(updateData);
+      
+      const doc = await docRef.get();
+      return {
+        id: doc.id,
+        ...doc.data()
+      } as CampaignInvitation;
+    } catch (error) {
+      throw new FirestoreError('Failed to update campaign invitation status', 'update-invitation-status-error', error as Error);
+    }
+  }
+
   async getBrandBasedRecommendations(userId: string, limit?: number): Promise<Campaign[]> { throw new Error('Method not implemented'); }
   async getUserSatisfiedBrands(userId: string): Promise<string[]> { throw new Error('Method not implemented'); }
-  async getUserTotalHelpfulVotes(userId: string): Promise<number> { throw new Error('Method not implemented'); }
+  async getUserTotalHelpfulVotes(userId: string): Promise<number> {
+    try {
+      // Count all review votes for this user's reviews
+      const userReviewsSnapshot = await db.collection(collections.reviews)
+        .where('userId', '==', userId)
+        .get();
+      
+      let totalVotes = 0;
+      for (const reviewDoc of userReviewsSnapshot.docs) {
+        const reviewData = reviewDoc.data();
+        if (reviewData.helpfulCount) {
+          totalVotes += reviewData.helpfulCount;
+        }
+      }
+      
+      return totalVotes;
+    } catch (error) {
+      throw new FirestoreError('Failed to get user helpful votes', 'get-helpful-votes-error', error as Error);
+    }
+  }
   async getReviewAuthor(reviewId: string): Promise<string> { throw new Error('Method not implemented'); }
   
-  async getCrewMembers(filters?: { country?: string; skinType?: string }): Promise<User[]> { throw new Error('Method not implemented'); }
+  async getCrewMembers(filters?: { country?: string; skinType?: string }): Promise<User[]> {
+    try {
+      let query: any = db.collection(collections.users);
+      
+      // Apply filters
+      if (filters?.country) {
+        query = query.where('country', '==', filters.country);
+      }
+      if (filters?.skinType) {
+        query = query.where('skinType', '==', filters.skinType);
+      }
+      
+      const snapshot = await query.get();
+      
+      const users = snapshot.docs.map(doc => {
+        const data = doc.data() as FirestoreUser;
+        return this.convertFirestoreUser(data, doc.id);
+      });
+      
+      return users;
+    } catch (error) {
+      throw new FirestoreError('Failed to get crew members', 'get-crew-members-error', error as Error);
+    }
+  }
   async getSubmissionResults(): Promise<Review[]> { throw new Error('Method not implemented'); }
   async getCampaignMetrics(): Promise<any> { throw new Error('Method not implemented'); }
   async getAdminCampaigns(filters?: any): Promise<any> { throw new Error('Method not implemented'); }
