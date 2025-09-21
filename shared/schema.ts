@@ -206,6 +206,9 @@ export const reviews = pgTable("reviews", {
   overallRating: integer("overall_rating").notNull(),
   recommendation: varchar("recommendation").notNull(), // definitely, probably, maybe, no
   
+  // Satisfaction score for brand recommendation system (1-5 scale)
+  satisfactionScore: integer("satisfaction_score").notNull(), // 1-5, derived from overallRating and recommendation
+  
   // Detailed review data (stored as JSONB for flexibility)
   reviewData: jsonb("review_data").notNull(),
   
@@ -233,6 +236,34 @@ export const reviewVotes = pgTable("review_votes", {
   uniqueIndex("unique_review_user_vote").on(table.reviewId, table.userId),
 ]);
 
+// Participation History table for tracking completed campaigns and preventing repeat participation
+export const participationHistory = pgTable("participation_history", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  campaignId: varchar("campaign_id").notNull().references(() => campaigns.id),
+  brandId: varchar("brand_id").notNull().references(() => brands.id),
+  assignmentId: varchar("assignment_id").notNull().references(() => campaignAssignments.id),
+  reviewId: varchar("review_id").references(() => reviews.id), // nullable if completed without review
+  
+  // Completion details
+  completedAt: timestamp("completed_at").notNull(),
+  satisfactionScore: integer("satisfaction_score"), // copied from review if available
+  
+  // Campaign context for recommendations
+  productCategory: varchar("product_category"), // skincare, makeup
+  productType: varchar("product_type"), // serum, cream, cleanser, etc.
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  // Ensure unique participation record per user per campaign
+  uniqueIndex("unique_user_campaign_participation").on(table.userId, table.campaignId),
+  // Index for brand-based recommendations
+  index("idx_participation_user_brand").on(table.userId, table.brandId),
+  // Index for satisfaction-based queries
+  index("idx_participation_satisfaction").on(table.userId, table.satisfactionScore),
+]);
+
 // Relations
 export const usersRelations = relations(users, ({ one, many }) => ({
   campaignApplications: many(campaignApplications),
@@ -240,6 +271,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   campaignInvitations: many(campaignInvitations),
   reviews: many(reviews),
   reviewVotes: many(reviewVotes),
+  participationHistory: many(participationHistory),
   communityPosts: many(communityPosts),
   communityComments: many(communityComments),
   userPoints: one(userPoints, {
@@ -340,6 +372,30 @@ export const reviewVotesRelations = relations(reviewVotes, ({ one }) => ({
   user: one(users, {
     fields: [reviewVotes.userId],
     references: [users.id],
+  }),
+}));
+
+// Participation History relations
+export const participationHistoryRelations = relations(participationHistory, ({ one }) => ({
+  user: one(users, {
+    fields: [participationHistory.userId],
+    references: [users.id],
+  }),
+  campaign: one(campaigns, {
+    fields: [participationHistory.campaignId],
+    references: [campaigns.id],
+  }),
+  brand: one(brands, {
+    fields: [participationHistory.brandId],
+    references: [brands.id],
+  }),
+  assignment: one(campaignAssignments, {
+    fields: [participationHistory.assignmentId],
+    references: [campaignAssignments.id],
+  }),
+  review: one(reviews, {
+    fields: [participationHistory.reviewId],
+    references: [reviews.id],
   }),
 }));
 
@@ -586,6 +642,12 @@ export const insertSurveyFormSchema = createInsertSchema(surveyForms).omit({
   updatedAt: true,
 });
 
+export const insertParticipationHistorySchema = createInsertSchema(participationHistory).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertCampaignSchema = createInsertSchema(campaigns).extend({
   // Date field coercion to handle string -> Date conversion
   applicationStart: z.coerce.date(),
@@ -718,6 +780,8 @@ export type Campaign = typeof campaigns.$inferSelect;
 export type CampaignAssignment = typeof campaignAssignments.$inferSelect;
 export type Review = typeof reviews.$inferSelect;
 export type ReviewVote = typeof reviewVotes.$inferSelect;
+export type ParticipationHistory = typeof participationHistory.$inferSelect;
+export type InsertParticipationHistory = z.infer<typeof insertParticipationHistorySchema>;
 export type InsertReviewVote = z.infer<typeof insertReviewVoteSchema>;
 export type ProfileSetup = z.infer<typeof profileSetupSchema>;
 export type ShippingAddress = z.infer<typeof shippingAddressSchema>;
