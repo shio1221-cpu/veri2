@@ -1,7 +1,10 @@
 import type { Express } from "express";
 import express from "express";
 import { createServer, type Server } from "http";
-import { storage } from "./storage";
+import { getStorage } from "./storageFactory";
+
+// Get storage instance (PostgreSQL or Firestore based on STORAGE_TYPE env var)
+const storage = getStorage();
 import { verifyFirebaseToken } from "./firebaseAuth";
 import { loadUserRBAC, requirePermission, requireAnyPermission } from "./rbac";
 import { PERMISSIONS } from "@shared/rbac";

@@ -1,0 +1,673 @@
+import {
+  type User,
+  type UpsertUser,
+  type Brand,
+  type InsertBrand,
+  type Product,
+  type Campaign,
+  type CampaignAssignment,
+  type CampaignInvitation,
+  type InsertCampaignInvitation,
+  type Review,
+  type ReviewVote,
+  type InsertReviewVote,
+  type ParticipationHistory,
+  type InsertParticipationHistory,
+  type ProfileSetup,
+  type ShippingAddress,
+  type ReviewSubmission,
+  type CommunityPost,
+  type CommunityComment,
+  type InsertCommunityPost,
+  type InsertCommunityComment,
+  type CampaignFilters,
+  type QRCode,
+  type QRCodeUsage,
+  type InsertQRCode,
+  type InsertQRCodeUsage,
+  type QRCodeConsumeResponse,
+  type SkinQuiz,
+  type SkinQuizQuestion,
+  type SkinQuizResponse,
+  type SkinQuizResult,
+  QR_CODE_ERROR_CODES,
+  checkCampaignEligibility,
+} from "@shared/schema";
+import { IStorage } from "./storage";
+import { 
+  db, 
+  collections, 
+  firestoreHelpers, 
+  runTransaction,
+  queryHelpers,
+  FirestoreError,
+  type FirestoreUser,
+  type FirestoreCampaign,
+  type FirestoreReview
+} from "./firestore";
+import { gamificationService } from "./gamificationService";
+
+export class FirestoreStorage implements IStorage {
+  // User operations
+  async getUser(id: string): Promise<User | undefined> {
+    try {
+      const doc = await db.collection(collections.users).doc(id).get();
+      if (!doc.exists) return undefined;
+      
+      const data = doc.data() as FirestoreUser;
+      return this.convertFirestoreUser(data, doc.id);
+    } catch (error) {
+      throw new FirestoreError(`Failed to get user: ${id}`, 'get-user-error', error as Error);
+    }
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    try {
+      const userRef = db.collection(collections.users).doc(userData.id);
+      const userDoc = await userRef.get();
+      
+      const firestoreData: Partial<FirestoreUser> = {
+        email: userData.email,
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        profileImageUrl: userData.profileImageUrl,
+        skinType: userData.skinType,
+        skinConcerns: userData.skinConcerns,
+        birthYear: userData.birthYear,
+        birthMonth: userData.birthMonth,
+        country: userData.country,
+        state: userData.state,
+        city: userData.city,
+        streetAddress: userData.streetAddress,
+        postalCode: userData.postalCode,
+        addressVerified: userData.addressVerified,
+        addressVerifiedAt: userData.addressVerifiedAt ? firestoreHelpers.dateToTimestamp(userData.addressVerifiedAt) : undefined,
+        profileCompleted: userData.profileCompleted,
+        isAdmin: userData.isAdmin,
+        isBanned: userData.isBanned,
+        bannedAt: userData.bannedAt ? firestoreHelpers.dateToTimestamp(userData.bannedAt) : undefined,
+        roles: userData.roles,
+      };
+
+      if (userDoc.exists) {
+        // Update existing user
+        await userRef.update(firestoreHelpers.withTimestamps(firestoreData, true));
+      } else {
+        // Create new user
+        await userRef.set(firestoreHelpers.withTimestamps(firestoreData, false));
+      }
+
+      const updatedDoc = await userRef.get();
+      const updatedData = updatedDoc.data() as FirestoreUser;
+      return this.convertFirestoreUser(updatedData, updatedDoc.id);
+    } catch (error) {
+      throw new FirestoreError(`Failed to upsert user: ${userData.id}`, 'upsert-user-error', error as Error);
+    }
+  }
+
+  async updateUserProfile(userId: string, profile: ProfileSetup): Promise<User> {
+    try {
+      const userRef = db.collection(collections.users).doc(userId);
+      const updateData: Partial<FirestoreUser> = {
+        ...profile,
+        profileCompleted: true,
+      };
+
+      await userRef.update(firestoreHelpers.withTimestamps(updateData, true));
+      
+      const updatedDoc = await userRef.get();
+      if (!updatedDoc.exists) {
+        throw new FirestoreError(`User not found: ${userId}`, 'user-not-found');
+      }
+
+      const updatedData = updatedDoc.data() as FirestoreUser;
+      return this.convertFirestoreUser(updatedData, updatedDoc.id);
+    } catch (error) {
+      throw new FirestoreError(`Failed to update user profile: ${userId}`, 'update-profile-error', error as Error);
+    }
+  }
+
+  // Brand operations
+  async createBrand(brand: Omit<Brand, 'id' | 'createdAt' | 'updatedAt'>): Promise<Brand> {
+    try {
+      const brandRef = db.collection(collections.brands).doc();
+      const brandData = firestoreHelpers.withTimestamps({
+        name: brand.name,
+        description: brand.description,
+        logoUrl: brand.logoUrl,
+        website: brand.website,
+        country: brand.country || 'South Korea',
+        isActive: brand.isActive ?? true,
+      });
+
+      await brandRef.set(brandData);
+      
+      const createdDoc = await brandRef.get();
+      const createdData = createdDoc.data();
+      return this.convertFirestoreBrand(createdData, createdDoc.id);
+    } catch (error) {
+      throw new FirestoreError(`Failed to create brand`, 'create-brand-error', error as Error);
+    }
+  }
+
+  async getBrands(): Promise<Brand[]> {
+    try {
+      const snapshot = await db.collection(collections.brands)
+        .where('isActive', '==', true)
+        .get();
+      
+      return snapshot.docs.map(doc => 
+        this.convertFirestoreBrand(doc.data(), doc.id)
+      );
+    } catch (error) {
+      throw new FirestoreError(`Failed to get brands`, 'get-brands-error', error as Error);
+    }
+  }
+
+  async getBrand(id: string): Promise<Brand | undefined> {
+    try {
+      const doc = await db.collection(collections.brands).doc(id).get();
+      if (!doc.exists) return undefined;
+      
+      return this.convertFirestoreBrand(doc.data(), doc.id);
+    } catch (error) {
+      throw new FirestoreError(`Failed to get brand: ${id}`, 'get-brand-error', error as Error);
+    }
+  }
+
+  async updateBrand(id: string, brand: Partial<Brand>): Promise<Brand> {
+    try {
+      const brandRef = db.collection(collections.brands).doc(id);
+      await brandRef.update(firestoreHelpers.withTimestamps(brand, true));
+      
+      const updatedDoc = await brandRef.get();
+      if (!updatedDoc.exists) {
+        throw new FirestoreError(`Brand not found: ${id}`, 'brand-not-found');
+      }
+
+      return this.convertFirestoreBrand(updatedDoc.data(), updatedDoc.id);
+    } catch (error) {
+      throw new FirestoreError(`Failed to update brand: ${id}`, 'update-brand-error', error as Error);
+    }
+  }
+
+  async deleteBrand(id: string): Promise<void> {
+    try {
+      const brandRef = db.collection(collections.brands).doc(id);
+      await brandRef.update(firestoreHelpers.withTimestamps({
+        isActive: false
+      }, true));
+    } catch (error) {
+      throw new FirestoreError(`Failed to delete brand: ${id}`, 'delete-brand-error', error as Error);
+    }
+  }
+
+  // Campaign operations
+  async createCampaign(campaign: Omit<Campaign, 'id' | 'createdAt' | 'updatedAt'>): Promise<Campaign> {
+    try {
+      // Get brand and product info for denormalization
+      const [brand, product] = await Promise.all([
+        this.getBrand(campaign.brandId),
+        this.getProduct(campaign.productId)
+      ]);
+
+      const campaignRef = db.collection(collections.campaigns).doc();
+      const campaignData: Partial<FirestoreCampaign> = {
+        name: campaign.name,
+        brandId: campaign.brandId,
+        brandName: brand?.name, // Denormalized
+        productId: campaign.productId,
+        productName: product?.name, // Denormalized
+        description: campaign.description,
+        internalNotes: campaign.internalNotes,
+        status: campaign.status || 'draft',
+        region: campaign.region,
+        perks: campaign.perks,
+        slotsTotal: campaign.slotsTotal,
+        slotsRemaining: campaign.slotsRemaining || campaign.slotsTotal,
+        applicationStart: firestoreHelpers.dateToTimestamp(campaign.applicationStart)!,
+        applicationEnd: firestoreHelpers.dateToTimestamp(campaign.applicationEnd)!,
+        bannerImageUrl: campaign.bannerImageUrl,
+        testingPeriodDays: campaign.testingPeriodDays,
+        targetingConditions: campaign.targetingConditions,
+        totalApplicants: 0,
+        totalInvited: 0,
+        totalAccepted: 0,
+        totalCompleted: 0,
+        reviewSubmissionRate: 0,
+        isPremium: campaign.isPremium,
+        requiredTier: campaign.requiredTier,
+        requiredVerry: campaign.requiredVerry,
+      };
+
+      await campaignRef.set(firestoreHelpers.withTimestamps(campaignData));
+      
+      const createdDoc = await campaignRef.get();
+      return this.convertFirestoreCampaign(createdDoc.data() as FirestoreCampaign, createdDoc.id);
+    } catch (error) {
+      throw new FirestoreError(`Failed to create campaign`, 'create-campaign-error', error as Error);
+    }
+  }
+
+  async getCampaigns(): Promise<Campaign[]> {
+    try {
+      const snapshot = await db.collection(collections.campaigns)
+        .orderBy('createdAt', 'desc')
+        .get();
+      
+      return snapshot.docs.map(doc => 
+        this.convertFirestoreCampaign(doc.data() as FirestoreCampaign, doc.id)
+      );
+    } catch (error) {
+      throw new FirestoreError(`Failed to get campaigns`, 'get-campaigns-error', error as Error);
+    }
+  }
+
+  async getCampaign(id: string): Promise<Campaign | undefined> {
+    try {
+      const doc = await db.collection(collections.campaigns).doc(id).get();
+      if (!doc.exists) return undefined;
+      
+      const data = doc.data() as FirestoreCampaign;
+      return this.convertFirestoreCampaign(data, doc.id);
+    } catch (error) {
+      throw new FirestoreError(`Failed to get campaign: ${id}`, 'get-campaign-error', error as Error);
+    }
+  }
+
+  async updateCampaign(id: string, campaign: Partial<Campaign>): Promise<Campaign> {
+    try {
+      const campaignRef = db.collection(collections.campaigns).doc(id);
+      
+      // If updating brandId or productId, get updated denormalized data
+      const updates: any = { ...campaign };
+      if (campaign.brandId || campaign.productId) {
+        const [brand, product] = await Promise.all([
+          campaign.brandId ? this.getBrand(campaign.brandId) : undefined,
+          campaign.productId ? this.getProduct(campaign.productId) : undefined,
+        ]);
+        
+        if (brand) updates.brandName = brand.name;
+        if (product) updates.productName = product.name;
+      }
+
+      // Convert date fields to timestamps
+      if (campaign.applicationStart) {
+        updates.applicationStart = firestoreHelpers.dateToTimestamp(campaign.applicationStart);
+      }
+      if (campaign.applicationEnd) {
+        updates.applicationEnd = firestoreHelpers.dateToTimestamp(campaign.applicationEnd);
+      }
+
+      await campaignRef.update(firestoreHelpers.withTimestamps(updates, true));
+      
+      const updatedDoc = await campaignRef.get();
+      if (!updatedDoc.exists) {
+        throw new FirestoreError(`Campaign not found: ${id}`, 'campaign-not-found');
+      }
+
+      return this.convertFirestoreCampaign(updatedDoc.data() as FirestoreCampaign, updatedDoc.id);
+    } catch (error) {
+      throw new FirestoreError(`Failed to update campaign: ${id}`, 'update-campaign-error', error as Error);
+    }
+  }
+
+  async deleteCampaign(id: string): Promise<void> {
+    try {
+      // Check for dependencies first
+      const { canDelete } = await this.checkCampaignDependencies(id);
+      if (!canDelete) {
+        throw new FirestoreError(`Cannot delete campaign with dependencies: ${id}`, 'campaign-has-dependencies');
+      }
+
+      await db.collection(collections.campaigns).doc(id).delete();
+    } catch (error) {
+      throw new FirestoreError(`Failed to delete campaign: ${id}`, 'delete-campaign-error', error as Error);
+    }
+  }
+
+  async checkCampaignDependencies(id: string): Promise<{ canDelete: boolean; dependencies: string[] }> {
+    try {
+      const assignmentsSnapshot = await db.collection(collections.campaignAssignments)
+        .where('campaignId', '==', id)
+        .limit(10)
+        .get();
+
+      const dependencies = assignmentsSnapshot.docs.map(doc => 
+        `Assignment (${doc.data().status}): ${doc.id}`
+      );
+
+      return {
+        canDelete: dependencies.length === 0,
+        dependencies
+      };
+    } catch (error) {
+      throw new FirestoreError(`Failed to check campaign dependencies: ${id}`, 'check-dependencies-error', error as Error);
+    }
+  }
+
+  // Apply to campaign with atomic transaction
+  async applyToCampaign(campaignId: string, userId: string): Promise<CampaignAssignment> {
+    try {
+      return await runTransaction(async (transaction) => {
+        const campaignRef = db.collection(collections.campaigns).doc(campaignId);
+        const campaignDoc = await transaction.get(campaignRef);
+        
+        if (!campaignDoc.exists) {
+          throw new Error("Campaign not found");
+        }
+
+        const campaign = campaignDoc.data() as FirestoreCampaign;
+        
+        // Check if user has already applied
+        const existingAssignmentSnapshot = await db.collection(collections.campaignAssignments)
+          .where('campaignId', '==', campaignId)
+          .where('userId', '==', userId)
+          .get();
+
+        if (!existingAssignmentSnapshot.empty) {
+          throw new Error("이미 신청하신 캠페인입니다."); // "You have already applied to this campaign."
+        }
+
+        // Check participation history
+        const participationSnapshot = await db.collection(collections.participationHistory)
+          .where('userId', '==', userId)
+          .where('campaignId', '==', campaignId)
+          .get();
+
+        if (!participationSnapshot.empty) {
+          throw new Error("이미 참여하신 캠페인입니다."); // "You have already participated in this campaign."
+        }
+
+        // Check remaining slots
+        if ((campaign.slotsRemaining || 0) <= 0) {
+          throw new Error("No remaining slots for this campaign");
+        }
+
+        // Check application window
+        const now = new Date();
+        const appStart = campaign.applicationStart.toDate();
+        const appEnd = campaign.applicationEnd.toDate();
+        
+        if (now < appStart || now > appEnd) {
+          throw new Error("Application window is not open");
+        }
+
+        // Check premium campaign eligibility
+        if (campaign.isPremium || campaign.requiredTier || (campaign.requiredVerry && campaign.requiredVerry > 0)) {
+          const userStatus = await gamificationService.getUserGamificationStatus(userId);
+          const isEligible = checkCampaignEligibility(
+            userStatus.currentTier,
+            userStatus.totalPoints,
+            campaign.requiredTier || null,
+            campaign.requiredVerry || 0
+          );
+          
+          if (!isEligible) {
+            const errorDetails = {
+              isPremium: Boolean(campaign.isPremium),
+              requiredTier: campaign.requiredTier,
+              requiredVerry: campaign.requiredVerry || 0,
+              userTier: userStatus.currentTier,
+              userPoints: userStatus.totalPoints,
+            };
+            throw new Error(`Premium campaign eligibility not met: ${JSON.stringify(errorDetails)}`);
+          }
+        }
+
+        // Create assignment
+        const assignmentRef = db.collection(collections.campaignAssignments).doc();
+        const assignmentData = {
+          campaignId,
+          userId,
+          status: 'invited',
+          assignedAt: firestoreHelpers.dateToTimestamp(new Date())!,
+        };
+
+        transaction.set(assignmentRef, firestoreHelpers.withTimestamps(assignmentData));
+
+        // Update campaign counters
+        transaction.update(campaignRef, {
+          slotsRemaining: firestoreHelpers.increment(-1),
+          totalApplicants: firestoreHelpers.increment(1),
+          updatedAt: firestoreHelpers.dateToTimestamp(new Date())!,
+        });
+
+        return {
+          id: assignmentRef.id,
+          ...assignmentData,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        } as CampaignAssignment;
+      });
+    } catch (error) {
+      if (error instanceof Error) {
+        throw new FirestoreError(`Failed to apply to campaign: ${error.message}`, 'apply-campaign-error', error);
+      }
+      throw new FirestoreError(`Failed to apply to campaign`, 'apply-campaign-error', error as Error);
+    }
+  }
+
+  // Helper methods for data conversion
+  private convertFirestoreUser(data: any, id: string): User {
+    return {
+      id,
+      email: data.email,
+      firstName: data.firstName,
+      lastName: data.lastName,
+      profileImageUrl: data.profileImageUrl,
+      skinType: data.skinType,
+      skinConcerns: data.skinConcerns,
+      birthYear: data.birthYear,
+      birthMonth: data.birthMonth,
+      country: data.country,
+      state: data.state,
+      city: data.city,
+      streetAddress: data.streetAddress,
+      postalCode: data.postalCode,
+      addressVerified: data.addressVerified,
+      addressVerifiedAt: firestoreHelpers.timestampToDate(data.addressVerifiedAt),
+      profileCompleted: data.profileCompleted,
+      isAdmin: data.isAdmin,
+      isBanned: data.isBanned,
+      bannedAt: firestoreHelpers.timestampToDate(data.bannedAt),
+      roles: data.roles,
+      createdAt: firestoreHelpers.timestampToDate(data.createdAt),
+      updatedAt: firestoreHelpers.timestampToDate(data.updatedAt),
+    };
+  }
+
+  private convertFirestoreBrand(data: any, id: string): Brand {
+    return {
+      id,
+      name: data.name,
+      description: data.description,
+      logoUrl: data.logoUrl,
+      website: data.website,
+      country: data.country,
+      isActive: data.isActive,
+      createdAt: firestoreHelpers.timestampToDate(data.createdAt),
+      updatedAt: firestoreHelpers.timestampToDate(data.updatedAt),
+    };
+  }
+
+  private convertFirestoreCampaign(data: FirestoreCampaign, id: string): Campaign {
+    return {
+      id,
+      name: data.name,
+      brandId: data.brandId,
+      productId: data.productId,
+      description: data.description,
+      internalNotes: data.internalNotes,
+      status: data.status,
+      region: data.region,
+      perks: data.perks,
+      slotsTotal: data.slotsTotal,
+      slotsRemaining: data.slotsRemaining,
+      applicationStart: firestoreHelpers.timestampToDate(data.applicationStart)!,
+      applicationEnd: firestoreHelpers.timestampToDate(data.applicationEnd)!,
+      bannerImageUrl: data.bannerImageUrl,
+      testingPeriodDays: data.testingPeriodDays,
+      targetingConditions: data.targetingConditions,
+      totalApplicants: data.totalApplicants,
+      totalInvited: data.totalInvited,
+      totalAccepted: data.totalAccepted,
+      totalCompleted: data.totalCompleted,
+      reviewSubmissionRate: data.reviewSubmissionRate,
+      isPremium: data.isPremium,
+      requiredTier: data.requiredTier,
+      requiredVerry: data.requiredVerry,
+      createdAt: firestoreHelpers.timestampToDate(data.createdAt),
+      updatedAt: firestoreHelpers.timestampToDate(data.updatedAt),
+    };
+  }
+
+  // Placeholder implementations for remaining methods
+  // These will be implemented progressively
+
+  async createProduct(product: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>): Promise<Product> {
+    throw new Error('Method not implemented - Product operations');
+  }
+
+  async getProducts(): Promise<Product[]> {
+    throw new Error('Method not implemented - Product operations');
+  }
+
+  async getProduct(id: string): Promise<Product | undefined> {
+    // Quick implementation needed for campaign creation
+    try {
+      const doc = await db.collection(collections.products).doc(id).get();
+      if (!doc.exists) return undefined;
+      
+      const data = doc.data();
+      return {
+        id: doc.id,
+        name: data?.name,
+        brandId: data?.brandId,
+        description: data?.description,
+        category: data?.category,
+        targetSkinTypes: data?.targetSkinTypes,
+        targetConcerns: data?.targetConcerns,
+        imageUrl: data?.imageUrl,
+        createdAt: firestoreHelpers.timestampToDate(data?.createdAt),
+        updatedAt: firestoreHelpers.timestampToDate(data?.updatedAt),
+      };
+    } catch (error) {
+      throw new FirestoreError(`Failed to get product: ${id}`, 'get-product-error', error as Error);
+    }
+  }
+
+  // Additional placeholder methods that need to be implemented
+  async updateProduct(id: string, product: Partial<Product>): Promise<Product> { throw new Error('Method not implemented'); }
+  async deleteProduct(id: string): Promise<void> { throw new Error('Method not implemented'); }
+  async checkProductDependencies(id: string): Promise<{ canDelete: boolean; dependencies: string[] }> { throw new Error('Method not implemented'); }
+  
+  async listCampaigns(filters?: CampaignFilters): Promise<any[]> { throw new Error('Method not implemented'); }
+  async listBrands(): Promise<string[]> { throw new Error('Method not implemented'); }
+  
+  async createCampaignAssignment(assignment: Omit<CampaignAssignment, 'id' | 'createdAt' | 'updatedAt'>): Promise<CampaignAssignment> { throw new Error('Method not implemented'); }
+  async getCampaignAssignments(): Promise<CampaignAssignment[]> { throw new Error('Method not implemented'); }
+  async getUserCampaignAssignments(userId: string): Promise<CampaignAssignment[]> { throw new Error('Method not implemented'); }
+  async getCampaignAssignment(id: string): Promise<CampaignAssignment | undefined> { throw new Error('Method not implemented'); }
+  async verifyAssignmentOwnership(assignmentId: string, userId: string): Promise<boolean> { throw new Error('Method not implemented'); }
+  async updateCampaignAssignmentStatus(id: string, status: string, additionalData?: any): Promise<CampaignAssignment> { throw new Error('Method not implemented'); }
+  async updateShippingAddress(assignmentId: string, address: ShippingAddress): Promise<CampaignAssignment> { throw new Error('Method not implemented'); }
+  
+  async createCampaignInvitation(invitation: InsertCampaignInvitation): Promise<CampaignInvitation> { throw new Error('Method not implemented'); }
+  async getCampaignInvitation(invitationId: string): Promise<CampaignInvitation | undefined> { throw new Error('Method not implemented'); }
+  async getCampaignInvitations(campaignId: string): Promise<CampaignInvitation[]> { throw new Error('Method not implemented'); }
+  async updateInvitationStatus(invitationId: string, status: string, userId?: string): Promise<CampaignInvitation> { throw new Error('Method not implemented'); }
+  
+  async createReview(review: Omit<Review, 'id' | 'createdAt' | 'updatedAt'>): Promise<Review> { throw new Error('Method not implemented'); }
+  async getReviews(): Promise<Review[]> { throw new Error('Method not implemented'); }
+  async getReviewsByProduct(productId: string): Promise<Review[]> { throw new Error('Method not implemented'); }
+  async getReviewById(reviewId: string): Promise<Review | null> { throw new Error('Method not implemented'); }
+  
+  async createReviewVote(vote: Omit<ReviewVote, 'id' | 'createdAt'>): Promise<ReviewVote | null> { throw new Error('Method not implemented'); }
+  async deleteReviewVote(reviewId: string, userId: string): Promise<void> { throw new Error('Method not implemented'); }
+  async getReviewVote(reviewId: string, userId: string): Promise<ReviewVote | null> { throw new Error('Method not implemented'); }
+  async updateReviewHelpfulCount(reviewId: string, increment: number): Promise<void> { throw new Error('Method not implemented'); }
+  
+  async createParticipationHistoryRecord(assignmentId: string, reviewId?: string): Promise<void> { throw new Error('Method not implemented'); }
+  async getUserParticipationHistory(userId: string): Promise<ParticipationHistory[]> { throw new Error('Method not implemented'); }
+  async checkUserCampaignParticipation(userId: string, campaignId: string): Promise<boolean> { 
+    try {
+      const snapshot = await db.collection(collections.participationHistory)
+        .where('userId', '==', userId)
+        .where('campaignId', '==', campaignId)
+        .limit(1)
+        .get();
+      
+      return !snapshot.empty;
+    } catch (error) {
+      throw new FirestoreError(`Failed to check participation: ${userId}, ${campaignId}`, 'check-participation-error', error as Error);
+    }
+  }
+
+  async getBrandBasedRecommendations(userId: string, limit?: number): Promise<Campaign[]> { throw new Error('Method not implemented'); }
+  async getUserSatisfiedBrands(userId: string): Promise<string[]> { throw new Error('Method not implemented'); }
+  async getUserTotalHelpfulVotes(userId: string): Promise<number> { throw new Error('Method not implemented'); }
+  async getReviewAuthor(reviewId: string): Promise<string> { throw new Error('Method not implemented'); }
+  
+  async getCrewMembers(filters?: { country?: string; skinType?: string }): Promise<User[]> { throw new Error('Method not implemented'); }
+  async getSubmissionResults(): Promise<Review[]> { throw new Error('Method not implemented'); }
+  async getCampaignMetrics(): Promise<any> { throw new Error('Method not implemented'); }
+  async getAdminCampaigns(filters?: any): Promise<any> { throw new Error('Method not implemented'); }
+  async getAdminCampaignAssignments(filters?: { status?: string; campaignId?: string; userId?: string; search?: string; limit?: number; offset?: number; }): Promise<any> { throw new Error('Method not implemented'); }
+  async markAssignmentAsShipped(assignmentId: string, adminUserId: string): Promise<CampaignAssignment> { throw new Error('Method not implemented'); }
+  
+  async getAdminUsers(): Promise<User[]> { throw new Error('Method not implemented'); }
+  async grantAdminPermission(userId: string): Promise<User> { throw new Error('Method not implemented'); }
+  async revokeAdminPermission(userId: string): Promise<User> { throw new Error('Method not implemented'); }
+  async searchUsers(query: string): Promise<User[]> { throw new Error('Method not implemented'); }
+  async updateUserRole(userId: string, isAdmin: boolean): Promise<User> { throw new Error('Method not implemented'); }
+  async banUser(userId: string, reason?: string): Promise<User> { throw new Error('Method not implemented'); }
+  async unbanUser(userId: string): Promise<User> { throw new Error('Method not implemented'); }
+  
+  async getCommunityPosts(filters?: { category?: string }, userId?: string): Promise<any[]> { throw new Error('Method not implemented'); }
+  async createCommunityPost(post: InsertCommunityPost): Promise<CommunityPost> { throw new Error('Method not implemented'); }
+  async getCommunityComments(postId: string, userId?: string): Promise<any[]> { throw new Error('Method not implemented'); }
+  async createCommunityComment(comment: InsertCommunityComment): Promise<CommunityComment> { throw new Error('Method not implemented'); }
+  async toggleCommunityPostLike(postId: string, userId: string): Promise<{ liked: boolean; likesCount: number }> { throw new Error('Method not implemented'); }
+  async toggleCommunityCommentLike(commentId: string, userId: string): Promise<{ liked: boolean; likesCount: number }> { throw new Error('Method not implemented'); }
+  async getCommunityPostOwner(postId: string): Promise<string | undefined> { throw new Error('Method not implemented'); }
+  async getCommunityCommentOwner(commentId: string): Promise<string | undefined> { throw new Error('Method not implemented'); }
+  
+  async createQRCode(qrCode: InsertQRCode): Promise<QRCode> { throw new Error('Method not implemented'); }
+  async getQRCodes(): Promise<QRCode[]> { throw new Error('Method not implemented'); }
+  async getQRCodeByCode(code: string): Promise<QRCode | undefined> { throw new Error('Method not implemented'); }
+  async getQRCode(id: string): Promise<QRCode | undefined> { throw new Error('Method not implemented'); }
+  async updateQRCodeUsage(qrCodeId: string, increment?: number): Promise<QRCode> { throw new Error('Method not implemented'); }
+  async deactivateQRCode(id: string): Promise<QRCode> { throw new Error('Method not implemented'); }
+  async createQRCodeUsage(usage: InsertQRCodeUsage): Promise<QRCodeUsage> { throw new Error('Method not implemented'); }
+  async getQRCodeUsage(qrCodeId: string): Promise<QRCodeUsage[]> { throw new Error('Method not implemented'); }
+  async markQRCodeUsageAsRegistered(usageId: string, userId: string): Promise<QRCodeUsage> { throw new Error('Method not implemented'); }
+  async validateQRCode(code: string): Promise<{ valid: boolean; qrCode?: QRCode; reason?: string }> { throw new Error('Method not implemented'); }
+  async consumeQRCode(code: string, userAgent?: string, ipAddress?: string, userId?: string): Promise<QRCodeConsumeResponse> { throw new Error('Method not implemented'); }
+  
+  async getReportsData(type: 'campaigns' | 'crew' | 'reviews' | 'shipping', filters?: any): Promise<any[]> { throw new Error('Method not implemented'); }
+  async getCampaignReportsData(filters?: { dateFrom?: string; dateTo?: string; campaignId?: string; status?: string }): Promise<any[]> { throw new Error('Method not implemented'); }
+  async getCrewReportsData(filters?: { dateFrom?: string; dateTo?: string; country?: string; skinType?: string }): Promise<any[]> { throw new Error('Method not implemented'); }
+  async getReviewsReportsData(filters?: { dateFrom?: string; dateTo?: string; campaignId?: string; productId?: string }): Promise<any[]> { throw new Error('Method not implemented'); }
+  async getShippingReportsData(filters?: { dateFrom?: string; dateTo?: string; status?: string; country?: string }): Promise<any[]> { throw new Error('Method not implemented'); }
+  async getReportsMetrics(): Promise<{ totalCampaigns: number; activeCampaigns: number; totalCrewMembers: number; activeCrewMembers: number; totalReviews: number; avgRating: number; completionRate: number; pendingShipments: number; }> { throw new Error('Method not implemented'); }
+  
+  async getUserGrowthChart(startDate?: string, endDate?: string): Promise<{ date: string; count: number }[]> { throw new Error('Method not implemented'); }
+  async getCampaignStatusChart(startDate?: string, endDate?: string): Promise<{ status: string; count: number; label: string }[]> { throw new Error('Method not implemented'); }
+  async getReviewSubmissionsChart(startDate?: string, endDate?: string): Promise<{ date: string; count: number }[]> { throw new Error('Method not implemented'); }
+  async getRatingDistributionChart(startDate?: string, endDate?: string): Promise<{ rating: string; count: number }[]> { throw new Error('Method not implemented'); }
+  async getCampaignCreationChart(startDate?: string, endDate?: string): Promise<{ month: string; count: number }[]> { throw new Error('Method not implemented'); }
+  
+  async getTimeSeriesMetrics(startDate: Date, endDate: Date, interval: 'day' | 'week' | 'month'): Promise<{ date: string; userCount: number; reviewCount: number; voteCount: number; campaignCount: number; applicationCount: number; }[]> { throw new Error('Method not implemented'); }
+  async getUserTierDistribution(): Promise<{ tier: string; count: number; percentage: number; }[]> { throw new Error('Method not implemented'); }
+  async getTopReviews(limit: number): Promise<{ reviewId: string; userId: string; userName: string; productName: string; helpfulVotes: number; rating: number; createdAt: string; reviewText: string; }[]> { throw new Error('Method not implemented'); }
+  async getInfluentialCrew(limit: number): Promise<{ userId: string; userName: string; tier: string; verryPoints: number; totalReviews: number; totalHelpfulVotes: number; averageRating: number; influenceScore: number; }[]> { throw new Error('Method not implemented'); }
+  async getCampaignPerformance(startDate?: Date, endDate?: Date): Promise<{ campaignId: string; campaignName: string; status: string; applicationsCount: number; reviewsCount: number; averageRating: number; completionRate: number; }[]> { throw new Error('Method not implemented'); }
+  async getDashboardSummary(): Promise<{ totalUsers: number; totalReviews: number; totalVotes: number; activeCampaigns: number; pendingApplications: number; recentActivity: { type: string; timestamp: string; description: string; }[]; trends: { usersGrowth: number; reviewsGrowth: number; votesGrowth: number; }; }> { throw new Error('Method not implemented'); }
+  
+  async getActiveSkinQuiz(): Promise<SkinQuiz | undefined> { throw new Error('Method not implemented'); }
+  async getSkinQuizQuestions(quizId: string): Promise<SkinQuizQuestion[]> { throw new Error('Method not implemented'); }
+  async getUserSkinQuizStatus(userId: string, quizId: string): Promise<{ hasCompleted: boolean; lastResponse?: SkinQuizResult }> { throw new Error('Method not implemented'); }
+  async saveSkinQuizResponses(responses: Omit<SkinQuizResponse, 'id' | 'createdAt' | 'updatedAt'>[]): Promise<SkinQuizResponse[]> { throw new Error('Method not implemented'); }
+  async generateSkinQuizResult(userId: string, quizId: string, responses: SkinQuizResponse[]): Promise<SkinQuizResult> { throw new Error('Method not implemented'); }
+}
