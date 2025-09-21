@@ -4,25 +4,62 @@ import type { Request, Response, NextFunction } from 'express';
 
 // Firebase Admin SDK 초기화
 function initializeFirebaseAdmin() {
-  if (getApps().length === 0) {
+  try {
+    console.log('🔧 Firebase Admin SDK 초기화 시작...');
     
-    // Firebase 프로젝트 설정 (환경변수에서 읽기)
-    const projectId = process.env.VITE_FIREBASE_PROJECT_ID;
-    
-    if (!projectId) {
-      throw new Error('VITE_FIREBASE_PROJECT_ID 환경 변수가 설정되지 않았습니다.');
+    if (getApps().length === 0) {
+      
+      // Firebase 프로젝트 설정 (환경변수에서 읽기)
+      const projectId = process.env.VITE_FIREBASE_PROJECT_ID;
+      const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT;
+      
+      console.log('🔧 환경변수 확인:', {
+        projectId: projectId ? '설정됨' : '없음',
+        serviceAccount: serviceAccount ? '설정됨' : '없음'
+      });
+      
+      if (!projectId) {
+        const error = 'VITE_FIREBASE_PROJECT_ID 환경 변수가 설정되지 않았습니다.';
+        console.error('❌', error);
+        throw new Error(error);
+      }
+      
+      if (!serviceAccount) {
+        const error = 'FIREBASE_SERVICE_ACCOUNT 환경 변수가 설정되지 않았습니다.';
+        console.error('❌', error);
+        throw new Error(error);
+      }
+      
+      let credential;
+      try {
+        console.log('🔧 서비스 계정 키 파싱 중...');
+        // 서비스 계정 키를 JSON으로 파싱
+        const serviceAccountKey = JSON.parse(serviceAccount);
+        credential = cert(serviceAccountKey);
+        console.log('✅ 서비스 계정 키 파싱 성공');
+      } catch (error) {
+        const errorMsg = 'FIREBASE_SERVICE_ACCOUNT JSON 파싱 실패: ' + error;
+        console.error('❌', errorMsg);
+        throw new Error(errorMsg);
+      }
+      
+      console.log('🔧 Firebase Admin 앱 초기화 중...');
+      // Firebase Admin SDK 초기화 (서비스 계정 키 사용)
+      const app = initializeApp({
+        credential: credential,
+        projectId: projectId,
+      });
+      
+      console.log('✅ Firebase Admin SDK 초기화 완료');
+      return app;
     }
     
-    // Firebase Admin SDK 초기화 (서비스 계정 키 없이 기본 자격 증명 사용)
-    // Replit 환경에서는 자동으로 Firebase 프로젝트 설정이 처리됨
-    const app = initializeApp({
-      projectId: projectId,
-    });
-    
-    return app;
+    console.log('✅ 기존 Firebase Admin 앱 사용');
+    return getApps()[0];
+  } catch (error) {
+    console.error('❌ Firebase Admin SDK 초기화 실패:', error);
+    throw error;
   }
-  
-  return getApps()[0];
 }
 
 // Firebase Admin 인스턴스 초기화
