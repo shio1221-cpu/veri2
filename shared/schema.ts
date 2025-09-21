@@ -799,6 +799,42 @@ export type InsertSurveyForm = z.infer<typeof insertSurveyFormSchema>;
 export type InsertCampaignApplication = z.infer<typeof insertCampaignApplicationSchema>;
 export type InsertCampaignInvitation = z.infer<typeof insertCampaignInvitationSchema>;
 
+// AI Crew Recommendation System Schemas
+export const crewRecommendationScoreSchema = z.object({
+  userId: z.string(),
+  profileScore: z.number(), // Pre-qualification filter score
+  trustScore: z.number(), // Trust factors (completion rate, tier, account status)
+  loyaltyScore: z.number(), // Brand satisfaction and review quality
+  totalScore: z.number(), // Combined score
+  scoreBreakdown: z.object({
+    profileMatch: z.boolean(),
+    completionRate: z.number().optional(),
+    crewTier: z.string().optional(),
+    accountStatus: z.string(),
+    pastBrandSatisfaction: z.number().optional(),
+    reviewQuality: z.number().optional(),
+  }),
+  reasons: z.array(z.object({
+    category: z.enum(['profile', 'trust', 'loyalty']),
+    reason: z.string(),
+    points: z.number(),
+  })),
+});
+
+export const campaignRecommendationRequestSchema = z.object({
+  campaignId: z.string(),
+  limit: z.number().default(20),
+  filters: z.object({
+    minScore: z.number().optional(),
+    requireProfileMatch: z.boolean().default(true),
+    excludeRecentParticipants: z.boolean().default(true),
+  }).optional(),
+});
+
+// AI Recommendation System Types
+export type CrewRecommendationScore = z.infer<typeof crewRecommendationScoreSchema>;
+export type CampaignRecommendationRequest = z.infer<typeof campaignRecommendationRequestSchema>;
+
 // Admin campaign creation schemas  
 export const adminCampaignBasicInfoSchema = z.object({
   name: z.string().min(1),
