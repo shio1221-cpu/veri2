@@ -12,5 +12,6 @@ export function useAuth() {
     loginWithGoogle: firebaseAuth.loginWithGoogle, // Google 로그인
     loginWithApple: firebaseAuth.loginWithApple, // Apple 로그인
     logout: firebaseAuth.logout,
+    refetchUser: firebaseAuth.refetchUser, // 사용자 데이터 새로고침
   };
 }

@@ -96,7 +96,7 @@ interface GamificationStatus {
 }
 
 export default function CrewDashboard() {
-  const { user } = useAuth();
+  const { user, refetchUser } = useAuth();
   const { toast } = useToast();
   const { t, language } = useTranslation();
   const queryClient = useQueryClient();
@@ -113,15 +113,34 @@ export default function CrewDashboard() {
   const form = useForm<ProfileSetup>({
     resolver: zodResolver(profileSetupSchema),
     defaultValues: {
-      skinType: (user?.skinType as "dry" | "oily" | "combination" | "normal" | "sensitive") || "normal",
-      skinConcerns: (user?.skinConcerns as ("acne" | "pores" | "wrinkles" | "firmness" | "pigmentation" | "redness" | "dullness" | "texture" | "dehydration")[]) || [],
-      birthYear: user?.birthYear || undefined,
-      birthMonth: user?.birthMonth || undefined,
-      country: user?.country || "",
-      state: user?.state || "",
-      city: user?.city || "",
+      skinType: "normal",
+      skinConcerns: [],
+      birthYear: undefined,
+      birthMonth: undefined,
+      country: "",
+      state: "",
+      city: "",
+      streetAddress: "",
+      postalCode: "",
     },
   });
+
+  // 사용자 데이터가 변경될 때 폼 값 업데이트
+  useEffect(() => {
+    if (user) {
+      form.reset({
+        skinType: (user.skinType as "dry" | "oily" | "combination" | "normal" | "sensitive") || "normal",
+        skinConcerns: (user.skinConcerns as ("acne" | "pores" | "wrinkles" | "firmness" | "pigmentation" | "redness" | "dullness" | "texture" | "dehydration")[]) || [],
+        birthYear: user.birthYear || undefined,
+        birthMonth: user.birthMonth || undefined,
+        country: user.country || "",
+        state: user.state || "",
+        city: user.city || "",
+        streetAddress: user.streetAddress || "",
+        postalCode: user.postalCode || "",
+      });
+    }
+  }, [user, form]);
 
   const updateProfileMutation = useMutation({
     mutationFn: async (data: ProfileSetup) => {
@@ -133,7 +152,8 @@ export default function CrewDashboard() {
         title: 'Profile Updated',
         description: '프로필이 성공적으로 업데이트되었습니다!',
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      // 사용자 데이터를 직접 새로고침하여 즉시 UI 업데이트
+      refetchUser();
       setShowEditProfile(false);
       // 대시보드로 리디렉션 (이미 대시보드에 있으므로 모달만 닫음)
     },
