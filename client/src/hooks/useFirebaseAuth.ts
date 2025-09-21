@@ -106,6 +106,9 @@ export function useFirebaseAuth() {
             // 삭제 확인
             const deletedCheck = localStorage.getItem('vericrew_onboarding_data');
             
+            // 신규 사용자 회원가입 완료 메시지 (성공 시에만)
+            alert('환영합니다! 🎉\n\n회원가입이 완료되었습니다.\n프로필은 대시보드에서 언제든 수정할 수 있습니다.');
+            
           } catch (profileError) {
             
             // 특정 에러 타입에 따른 처리
@@ -124,10 +127,10 @@ export function useFirebaseAuth() {
                 window.location.href = '/';
                 return;
               } else {
-                alert('환영합니다! 🎉\n\n회원가입이 완료되었습니다.\n프로필은 대시보드에서 언제든 수정할 수 있습니다.');
+                alert('회원가입은 성공했지만, 프로필 설정에 오류가 발생했습니다.\n대시보드에서 다시 설정해주세요.\n\n오류: ' + profileError.message);
               }
             } else {
-              alert('환영합니다! 🎉\n\n회원가입이 완료되었습니다.\n프로필은 대시보드에서 언제든 수정할 수 있습니다.');
+              alert('회원가입은 성공했지만, 프로필 설정에 오류가 발생했습니다.\n대시보드에서 다시 설정해주세요.');
             }
           }
         } else {
@@ -152,10 +155,10 @@ export function useFirebaseAuth() {
           window.location.href = '/';
           return;
         } else {
-          alert('환영합니다! 🎉\n\n회원가입이 완료되었습니다.\n프로필은 대시보드에서 언제든 수정할 수 있습니다.');
+          alert('로그인 처리 중 오류가 발생했습니다: ' + error.message);
         }
       } else {
-        alert('환영합니다! 🎉\n\n회원가입이 완료되었습니다.\n프로필은 대시보드에서 언제든 수정할 수 있습니다.');
+        alert('로그인 처리 중 알 수 없는 오류가 발생했습니다.');
       }
     }
   };
