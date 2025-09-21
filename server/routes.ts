@@ -1764,6 +1764,134 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Skin Quiz routes
+  app.get('/api/skin-quiz/active', async (req: any, res) => {
+    try {
+      const activeQuiz = await storage.getActiveSkinQuiz();
+      if (!activeQuiz) {
+        return res.status(404).json({ 
+          messageKey: "server.error.noActiveSkinQuiz", 
+          params: {} 
+        });
+      }
+      res.json(activeQuiz);
+    } catch (error) {
+      console.error("Error fetching active skin quiz:", error);
+      res.status(500).json({ messageKey: "server.error.fetchActiveSkinQuiz", params: {} });
+    }
+  });
+
+  app.get('/api/skin-quiz/:quizId/questions', async (req: any, res) => {
+    try {
+      const { quizId } = req.params;
+      const questions = await storage.getSkinQuizQuestions(quizId);
+      res.json(questions);
+    } catch (error) {
+      console.error("Error fetching skin quiz questions:", error);
+      res.status(500).json({ messageKey: "server.error.fetchSkinQuizQuestions", params: {} });
+    }
+  });
+
+  app.get('/api/skin-quiz/:quizId/status', async (req: any, res) => {
+    try {
+      if (!req.user?.claims?.sub) {
+        return res.status(401).json({ 
+          messageKey: "server.error.notAuthenticated", 
+          params: {} 
+        });
+      }
+
+      const firebaseUserId = req.user.claims.sub;
+      const user = await storage.getUserByEmail(req.user.claims.email);
+      
+      if (!user) {
+        return res.status(404).json({ 
+          messageKey: "server.error.userNotFound", 
+          params: {} 
+        });
+      }
+
+      const { quizId } = req.params;
+      const status = await storage.getUserSkinQuizStatus(user.id, quizId);
+      res.json(status);
+    } catch (error) {
+      console.error("Error fetching skin quiz status:", error);
+      res.status(500).json({ messageKey: "server.error.fetchSkinQuizStatus", params: {} });
+    }
+  });
+
+  app.post('/api/skin-quiz/:quizId/submit', async (req: any, res) => {
+    try {
+      if (!req.user?.claims?.sub) {
+        return res.status(401).json({ 
+          messageKey: "server.error.notAuthenticated", 
+          params: {} 
+        });
+      }
+
+      const firebaseUserId = req.user.claims.sub;
+      const user = await storage.getUserByEmail(req.user.claims.email);
+      
+      if (!user) {
+        return res.status(404).json({ 
+          messageKey: "server.error.userNotFound", 
+          params: {} 
+        });
+      }
+
+      const { quizId } = req.params;
+      const { responses } = req.body;
+
+      if (!Array.isArray(responses) || responses.length === 0) {
+        return res.status(400).json({ 
+          messageKey: "server.error.invalidQuizResponses", 
+          params: {} 
+        });
+      }
+
+      // Check if user already completed this quiz
+      const existingStatus = await storage.getUserSkinQuizStatus(user.id, quizId);
+      if (existingStatus.hasCompleted) {
+        return res.status(409).json({ 
+          messageKey: "server.error.quizAlreadyCompleted", 
+          params: {} 
+        });
+      }
+
+      // Prepare responses with user ID and quiz ID
+      const processedResponses = responses.map((response: any) => ({
+        userId: user.id,
+        quizId,
+        questionId: response.questionId,
+        response: response.response,
+        responseText: response.responseText || null,
+      }));
+
+      // Save responses
+      const savedResponses = await storage.saveSkinQuizResponses(processedResponses);
+
+      // Generate result and award points
+      const result = await storage.generateSkinQuizResult(user.id, quizId, savedResponses);
+
+      // Award gamification points
+      await gamificationService.awardPoints(
+        user.id,
+        50, // SKIN_QUIZ_COMPLETED points
+        'skin_quiz_completed',
+        `Completed skin quiz: ${quizId}`
+      );
+
+      res.json({
+        success: true,
+        result,
+        pointsAwarded: 50
+      });
+    } catch (error) {
+      console.error("Error submitting skin quiz:", error);
+      res.status(500).json({ messageKey: "server.error.submitSkinQuiz", params: {} });
+    }
+  });
+
   // Object storage routes for photo uploads
   // Community routes
   app.get('/api/community/posts', async (req: any, res) => {

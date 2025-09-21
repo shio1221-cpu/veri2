@@ -32,6 +32,7 @@ export const POINT_VALUES = {
   HELPFUL_VOTE_MILESTONE_10: 100, // bonus for reaching 10 helpful votes
   HELPFUL_VOTE_MILESTONE_25: 250, // bonus for reaching 25 helpful votes
   HELPFUL_VOTE_MILESTONE_50: 500, // bonus for reaching 50 helpful votes
+  SKIN_QUIZ_COMPLETED: 50, // points for completing skin quiz
 } as const;
 
 // Tier thresholds
