@@ -23,6 +23,7 @@ import SkinQuiz from "@/pages/SkinQuiz";
 // import Community from "@/pages/Community"; // Hidden per PRD v3.0
 import CampaignDiscovery from "@/pages/CampaignDiscovery";
 import CampaignDetail from "@/pages/CampaignDetail";
+import InvitationPage from "@/pages/InvitationPage";
 import { LocalizationTest } from "@/pages/LocalizationTest";
 
 // 🎯 LoadingSpinner 컴포넌트
@@ -165,6 +166,9 @@ function LandingPage() {
           </Route>
           <Route path="/campaigns/:id">
             <CampaignDetail />
+          </Route>
+          <Route path="/invitations/:invitationId">
+            <InvitationPage />
           </Route>
           <Route path="/qr/:code" component={QRCodeOnboarding} />
           <Route component={NotFound} />
