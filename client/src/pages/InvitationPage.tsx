@@ -5,10 +5,18 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "@/lib/i18n";
 import { useAuth } from "@/hooks/useAuth";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { 
   CheckCircle, 
   Clock, 
@@ -19,10 +27,39 @@ import {
   Gift,
   AlertCircle,
   ExternalLink,
-  Loader2
+  Loader2,
+  ArrowLeft,
+  ArrowRight,
+  Home,
+  User,
+  Mail
 } from "lucide-react";
 import type { CampaignInvitation } from "@shared/schema";
+import { shippingAddressSchema } from "@shared/schema";
 import { PublicHeader } from "@/components/PublicHeader";
+import { z } from "zod";
+
+// Multi-step invitation process
+enum InvitationStep {
+  CAMPAIGN_INFO = 'campaign_info',
+  USER_INFO = 'user_info', 
+  SHIPPING_ADDRESS = 'shipping_address',
+  CONFIRMATION = 'confirmation'
+}
+
+// User info form schema
+const userInfoSchema = z.object({
+  fullName: z.string().min(2, "Full name is required"),
+  phoneNumber: z.string().min(10, "Valid phone number is required"),
+  skinType: z.enum(["oily", "dry", "combination", "sensitive", "normal"]),
+  skinConcerns: z.array(z.string()).min(1, "Please select at least one skin concern"),
+  allergies: z.string().optional(),
+  preferredLanguage: z.enum(["ko", "en"]).default("en"),
+  agreeToTerms: z.boolean().refine((val) => val === true, "You must agree to the terms"),
+  agreeToMarketing: z.boolean().default(false)
+});
+
+type UserInfoForm = z.infer<typeof userInfoSchema>;
 
 export default function InvitationPage() {
   const { invitationId } = useParams<{ invitationId: string }>();
@@ -31,6 +68,38 @@ export default function InvitationPage() {
   const { toast } = useToast();
   const { t } = useTranslation();
   const [hasAccepted, setHasAccepted] = useState(false);
+  const [currentStep, setCurrentStep] = useState<InvitationStep>(InvitationStep.CAMPAIGN_INFO);
+  const [userInfoData, setUserInfoData] = useState<UserInfoForm | null>(null);
+  const [shippingData, setShippingData] = useState<z.infer<typeof shippingAddressSchema> | null>(null);
+
+  // Form setup
+  const userInfoForm = useForm<UserInfoForm>({
+    resolver: zodResolver(userInfoSchema),
+    defaultValues: {
+      fullName: user?.fullName || "",
+      phoneNumber: "",
+      skinType: "normal",
+      skinConcerns: [],
+      allergies: "",
+      preferredLanguage: "en",
+      agreeToTerms: false,
+      agreeToMarketing: false
+    }
+  });
+
+  const shippingForm = useForm<z.infer<typeof shippingAddressSchema>>({
+    resolver: zodResolver(shippingAddressSchema),
+    defaultValues: {
+      fullName: "",
+      addressLine1: "",
+      addressLine2: "",
+      city: "",
+      state: "",
+      postalCode: "",
+      country: "US",
+      phoneNumber: ""
+    }
+  });
 
   // Fetch invitation details
   const { data: invitation, isLoading, error } = useQuery<CampaignInvitation & { campaign?: any }>({
@@ -40,10 +109,19 @@ export default function InvitationPage() {
     retry: false,
   });
 
-  // Accept invitation mutation
+  // Accept invitation mutation (with user info and shipping)
   const acceptInvitationMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest("POST", `/api/invitations/${invitationId}/accept`);
+      // Send invitation acceptance with collected data
+      const payload: any = {};
+      if (userInfoData) {
+        payload.userInfo = userInfoData;
+      }
+      if (shippingData) {
+        payload.shippingAddress = shippingData;
+      }
+      
+      return await apiRequest("POST", `/api/invitations/${invitationId}/accept`, payload);
     },
     onSuccess: () => {
       setHasAccepted(true);
@@ -96,7 +174,39 @@ export default function InvitationPage() {
     },
   });
 
-  const handleAcceptInvitation = () => {
+  // Step navigation functions
+  const nextStep = () => {
+    if (currentStep === InvitationStep.CAMPAIGN_INFO) {
+      setCurrentStep(InvitationStep.USER_INFO);
+    } else if (currentStep === InvitationStep.USER_INFO) {
+      setCurrentStep(InvitationStep.SHIPPING_ADDRESS);
+    } else if (currentStep === InvitationStep.SHIPPING_ADDRESS) {
+      setCurrentStep(InvitationStep.CONFIRMATION);
+    }
+  };
+
+  const prevStep = () => {
+    if (currentStep === InvitationStep.USER_INFO) {
+      setCurrentStep(InvitationStep.CAMPAIGN_INFO);
+    } else if (currentStep === InvitationStep.SHIPPING_ADDRESS) {
+      setCurrentStep(InvitationStep.USER_INFO);
+    } else if (currentStep === InvitationStep.CONFIRMATION) {
+      setCurrentStep(InvitationStep.SHIPPING_ADDRESS);
+    }
+  };
+
+  // Form submit handlers
+  const onUserInfoSubmit = (data: UserInfoForm) => {
+    setUserInfoData(data);
+    nextStep();
+  };
+
+  const onShippingSubmit = (data: z.infer<typeof shippingAddressSchema>) => {
+    setShippingData(data);
+    nextStep();
+  };
+
+  const handleFinalAccept = () => {
     if (!isAuthenticated) {
       toast({
         title: t('msg.loginRequired.title', {}, 'Login Required'),
@@ -112,6 +222,211 @@ export default function InvitationPage() {
 
   const handleLoginRedirect = () => {
     setLocation('/login');
+  };
+
+  // Step progress helper
+  const getStepProgress = () => {
+    const steps = Object.values(InvitationStep);
+    const currentIndex = steps.indexOf(currentStep);
+    return ((currentIndex + 1) / steps.length) * 100;
+  };
+
+  // Render step indicator
+  const renderStepIndicator = () => {
+    const steps = [
+      { key: InvitationStep.CAMPAIGN_INFO, label: 'Campaign Info', icon: Package },
+      { key: InvitationStep.USER_INFO, label: 'Your Info', icon: User },
+      { key: InvitationStep.SHIPPING_ADDRESS, label: 'Shipping', icon: Home },
+      { key: InvitationStep.CONFIRMATION, label: 'Confirm', icon: CheckCircle }
+    ];
+
+    return (
+      <div className="flex items-center justify-between mb-8">
+        {steps.map((step, index) => {
+          const isActive = currentStep === step.key;
+          const isCompleted = Object.values(InvitationStep).indexOf(currentStep) > index;
+          const Icon = step.icon;
+
+          return (
+            <div key={step.key} className="flex items-center">
+              <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 ${
+                isActive ? 'border-blue-500 bg-blue-500 text-white' :
+                isCompleted ? 'border-green-500 bg-green-500 text-white' :
+                'border-gray-300 bg-gray-100 text-gray-400'
+              }`}>
+                <Icon className="h-5 w-5" />
+              </div>
+              <span className={`ml-2 text-sm font-medium ${
+                isActive ? 'text-blue-600' :
+                isCompleted ? 'text-green-600' :
+                'text-gray-400'
+              }`}>
+                {step.label}
+              </span>
+              {index < steps.length - 1 && (
+                <div className={`w-16 h-0.5 mx-4 ${
+                  isCompleted ? 'bg-green-500' : 'bg-gray-300'
+                }`} />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  // Render User Info Step
+  const renderUserInfoStep = () => {
+    const skinConcernOptions = [
+      "acne", "aging", "hyperpigmentation", "dryness", "sensitivity", 
+      "large-pores", "dullness", "uneven-texture", "oiliness", "dark-circles"
+    ];
+
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <User className="h-6 w-6" />
+            {t('invitation.userInfo.title', {}, 'Tell Us About Yourself')}
+          </CardTitle>
+          <CardDescription>
+            {t('invitation.userInfo.description', {}, 'This information helps us match you with the right products.')}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Form {...userInfoForm}>
+            <form onSubmit={userInfoForm.handleSubmit(onUserInfoSubmit)} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={userInfoForm.control}
+                  name="fullName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('form.fullName', {}, 'Full Name')}</FormLabel>
+                      <FormControl>
+                        <Input placeholder="John Doe" {...field} data-testid="input-full-name" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={userInfoForm.control}
+                  name="phoneNumber"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('form.phoneNumber', {}, 'Phone Number')}</FormLabel>
+                      <FormControl>
+                        <Input placeholder="+1 (555) 123-4567" {...field} data-testid="input-phone" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={userInfoForm.control}
+                name="skinType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('form.skinType', {}, 'Skin Type')}</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-skin-type">
+                          <SelectValue placeholder="Select your skin type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="normal">Normal</SelectItem>
+                        <SelectItem value="oily">Oily</SelectItem>
+                        <SelectItem value="dry">Dry</SelectItem>
+                        <SelectItem value="combination">Combination</SelectItem>
+                        <SelectItem value="sensitive">Sensitive</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={userInfoForm.control}
+                name="skinConcerns"
+                render={() => (
+                  <FormItem>
+                    <div className="mb-4">
+                      <FormLabel className="text-base">{t('form.skinConcerns', {}, 'Skin Concerns')}</FormLabel>
+                      <p className="text-sm text-muted-foreground">
+                        {t('form.skinConcerns.description', {}, 'Select all that apply to you')}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                      {skinConcernOptions.map((concern) => (
+                        <FormField
+                          key={concern}
+                          control={userInfoForm.control}
+                          name="skinConcerns"
+                          render={({ field }) => {
+                            return (
+                              <FormItem
+                                key={concern}
+                                className="flex flex-row items-start space-x-3 space-y-0"
+                              >
+                                <FormControl>
+                                  <Checkbox
+                                    checked={field.value?.includes(concern)}
+                                    onCheckedChange={(checked) => {
+                                      return checked
+                                        ? field.onChange([...field.value, concern])
+                                        : field.onChange(
+                                            field.value?.filter(
+                                              (value) => value !== concern
+                                            )
+                                          )
+                                    }}
+                                    data-testid={`checkbox-concern-${concern}`}
+                                  />
+                                </FormControl>
+                                <FormLabel className="text-sm font-normal capitalize">
+                                  {concern.replace('-', ' ')}
+                                </FormLabel>
+                              </FormItem>
+                            )
+                          }}
+                        />
+                      ))}
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="flex justify-between pt-6">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={prevStep}
+                  data-testid="button-prev-step"
+                >
+                  <ArrowLeft className="h-4 w-4 mr-2" />
+                  {t('button.back', {}, 'Back')}
+                </Button>
+                
+                <Button
+                  type="submit"
+                  data-testid="button-next-step"
+                >
+                  {t('button.continue', {}, 'Continue')}
+                  <ArrowRight className="h-4 w-4 ml-2" />
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </CardContent>
+      </Card>
+    );
   };
 
   // Loading state
