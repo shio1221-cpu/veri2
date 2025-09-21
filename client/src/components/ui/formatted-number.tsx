@@ -1,12 +1,13 @@
 import { useFormatters } from '@/lib/format';
 
 interface FormattedNumberProps {
-  value: number;
+  value: number | null | undefined;
   format?: 'number' | 'percent' | 'currency' | 'compact' | 'ordinal';
   currency?: string;
   decimals?: number;
   className?: string;
   'data-testid'?: string;
+  fallback?: string;
 }
 
 /**
@@ -24,9 +25,23 @@ export function FormattedNumber({
   currency,
   decimals,
   className,
-  'data-testid': dataTestId
+  'data-testid': dataTestId,
+  fallback = '--'
 }: FormattedNumberProps) {
   const { formatNumber, formatPercent, formatCurrency, formatCompactNumber, formatOrdinal } = useFormatters();
+  
+  // Handle null/undefined values
+  if (value === null || value === undefined) {
+    return (
+      <span 
+        className={className}
+        data-testid={dataTestId}
+        title="No value available"
+      >
+        {fallback}
+      </span>
+    );
+  }
   
   let formatted: string;
   
@@ -72,7 +87,7 @@ export function FormattedNumber({
         data-testid={dataTestId}
         title="Invalid number"
       >
-        --
+        {fallback}
       </span>
     );
   }

@@ -1,10 +1,11 @@
 import { useFormatters } from '@/lib/format';
 
 interface FormattedDateProps {
-  date: Date | string | number;
+  date: Date | string | number | null | undefined;
   format?: 'date' | 'datetime' | 'relative';
   className?: string;
   'data-testid'?: string;
+  fallback?: string;
 }
 
 /**
@@ -20,9 +21,23 @@ export function FormattedDate({
   date, 
   format = 'date', 
   className,
-  'data-testid': dataTestId
+  'data-testid': dataTestId,
+  fallback = '--'
 }: FormattedDateProps) {
   const { formatDate, formatDateTime, formatRelativeTime } = useFormatters();
+  
+  // Handle null/undefined values
+  if (date === null || date === undefined) {
+    return (
+      <span 
+        className={className}
+        data-testid={dataTestId}
+        title="No date available"
+      >
+        {fallback}
+      </span>
+    );
+  }
   
   let formatted: string;
   let title: string;
@@ -65,7 +80,7 @@ export function FormattedDate({
         data-testid={dataTestId}
         title="Invalid date"
       >
-        --
+        {fallback}
       </span>
     );
   }
