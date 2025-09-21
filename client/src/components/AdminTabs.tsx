@@ -81,8 +81,9 @@ export default function AdminTabs() {
     queryKey: ['admin', 'kpi', 'crew-growth'],
     queryFn: async () => {
       try {
-        const response = await apiRequest('/admin/kpi/crew-growth');
-        return response;
+        const response = await apiRequest('GET', '/admin/kpi/crew-growth');
+        const data = await response.json();
+        return data;
       } catch (error) {
         return { data: [], title: 'Crew Growth', description: 'No data available' };
       }
@@ -94,8 +95,9 @@ export default function AdminTabs() {
     queryKey: ['admin', 'kpi', 'skin-type-distribution'],
     queryFn: async () => {
       try {
-        const response = await apiRequest('/admin/kpi/skin-type-distribution');
-        return response;
+        const response = await apiRequest('GET', '/admin/kpi/skin-type-distribution');
+        const data = await response.json();
+        return data;
       } catch (error) {
         return { data: [], title: 'Skin Type Distribution', description: 'No data available', summary: { totalCrew: 0, completionRate: 0 } };
       }
@@ -557,7 +559,7 @@ export default function AdminTabs() {
     mutationFn: async (data: { campaignId: string; email?: string; note?: string; expiresAt?: string }) => {
       return await apiRequest("POST", `/api/admin/campaigns/${data.campaignId}/invitations`, data);
     },
-    onSuccess: (response, variables) => {
+    onSuccess: async (response, variables) => {
       setPendingInvitations(prev => {
         const newSet = new Set(prev);
         newSet.delete(variables.campaignId);
@@ -567,7 +569,12 @@ export default function AdminTabs() {
         title: t('msg.success.title', {}, 'Success'),
         description: t('msg.invitationCreated.desc', {}, 'Invitation link created successfully!'),
       });
-      setGeneratedInvitationLink(response.invitationUrl);
+      try {
+        const data = await response.json();
+        setGeneratedInvitationLink(data.invitationUrl || '');
+      } catch (error) {
+        setGeneratedInvitationLink('');
+      }
       setShowInvitationDialog(true);
     },
     onError: (error, variables) => {
@@ -1097,7 +1104,7 @@ export default function AdminTabs() {
       surveyFormId: campaign.surveyFormId || "",
       targetingConditions: campaign.targetingConditions || {},
       isPremium: campaign.isPremium || false,
-      requiredTier: campaign.requiredTier,
+      requiredTier: campaign.requiredTier as "bronze" | "silver" | "gold" | "platinum" | "diamond" | null,
       requiredVerry: campaign.requiredVerry || 0,
     });
     setShowCampaignDialog(true);
@@ -2451,7 +2458,13 @@ export default function AdminTabs() {
                     <FormItem>
                       <FormLabel>{t('admin.campaign.applicationStart', {}, 'Application Start Date')}</FormLabel>
                       <FormControl>
-                        <Input type="date" {...field} data-testid="input-campaign-start-date" />
+                        <Input 
+                          type="date" 
+                          {...field}
+                          value={field.value instanceof Date ? field.value.toISOString().split('T')[0] : field.value || ''}
+                          onChange={(e) => field.onChange(new Date(e.target.value))}
+                          data-testid="input-campaign-start-date" 
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -2465,7 +2478,13 @@ export default function AdminTabs() {
                     <FormItem>
                       <FormLabel>{t('admin.campaign.applicationEnd', {}, 'Application End Date')}</FormLabel>
                       <FormControl>
-                        <Input type="date" {...field} data-testid="input-campaign-end-date" />
+                        <Input 
+                          type="date" 
+                          {...field}
+                          value={field.value instanceof Date ? field.value.toISOString().split('T')[0] : field.value || ''}
+                          onChange={(e) => field.onChange(new Date(e.target.value))}
+                          data-testid="input-campaign-end-date" 
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -2484,6 +2503,7 @@ export default function AdminTabs() {
                       <Textarea
                         placeholder={t('admin.campaign.descriptionPlaceholder', {}, 'Enter campaign description')}
                         {...field}
+                        value={field.value || ''}
                         rows={3}
                         data-testid="textarea-campaign-description"
                       />
@@ -2504,6 +2524,7 @@ export default function AdminTabs() {
                       <Input
                         placeholder={t('admin.campaign.bannerImagePlaceholder', {}, 'Enter banner image URL')}
                         {...field}
+                        value={field.value || ''}
                         data-testid="input-campaign-banner"
                       />
                     </FormControl>
@@ -2523,6 +2544,7 @@ export default function AdminTabs() {
                       <Textarea
                         placeholder={t('admin.campaign.internalNotesPlaceholder', {}, 'Internal notes for admins only')}
                         {...field}
+                        value={field.value || ''}
                         rows={2}
                         data-testid="textarea-campaign-notes"
                       />
