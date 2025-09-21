@@ -21,7 +21,6 @@ export function AppHeader() {
 
   const handleLogout = async () => {
     try {
-      console.log('🚀 [LOGOUT] AppHeader에서 로그아웃 시작');
       
       // useAuth의 logout 함수 사용 (Firebase + 서버 로그아웃 포함)
       await logout();
@@ -30,19 +29,15 @@ export function AppHeader() {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       queryClient.removeQueries({ queryKey: ["/api/auth/user"] });
       queryClient.clear();
-      console.log('✅ [LOGOUT] 캐시 정리 완료');
       
       // 홈페이지로 리디렉션
       setLocation("/");
-      console.log('✅ [LOGOUT] 랜딩 페이지로 리디렉션 완료');
       
     } catch (error) {
-      console.error("❌ [LOGOUT] 로그아웃 오류:", error);
       
       // 오류 발생 시에도 정리 작업 수행
       queryClient.clear();
       setLocation("/");
-      console.log('⚠️ [LOGOUT] 오류 발생했지만 정리 및 리디렉션 완료');
     }
   };
 

@@ -80,12 +80,9 @@ export async function apiRequest(
   try {
     if (auth.currentUser) {
       authToken = await auth.currentUser.getIdToken();
-      console.log('🔑 [API] Firebase 토큰 획득 성공');
     } else {
-      console.log('ℹ️ [API] 인증되지 않은 요청 - Firebase 토큰 없음');
     }
   } catch (tokenError) {
-    console.error('⚠️ [API] Firebase 토큰 획득 실패:', tokenError);
   }
 
   // 기본 헤더 구성 + Firebase Authorization 토큰
@@ -95,28 +92,11 @@ export async function apiRequest(
     ...(customHeaders || {})
   };
 
-  console.log('🌐 [API] 요청 시작:', {
-    method,
-    url,
-    hasData: !!data,
-    hasAuthToken: !!authToken,
-    headers: Object.keys(headers),
-    timestamp: new Date().toISOString()
-  });
-
   const res = await fetch(url, {
     method,
     headers,
     body: data ? JSON.stringify(data) : undefined,
     credentials: "include",
-  });
-
-  console.log('📡 [API] 응답 수신:', {
-    url,
-    status: res.status,
-    statusText: res.statusText,
-    ok: res.ok,
-    timestamp: new Date().toISOString()
   });
 
   await throwIfResNotOk(res);
@@ -150,7 +130,6 @@ export const getQueryFn: <T>(options: {
         authToken = await auth.currentUser.getIdToken();
       }
     } catch (tokenError) {
-      console.error('⚠️ [QUERY] Firebase 토큰 획득 실패:', tokenError);
     }
 
     const headers: Record<string, string> = {

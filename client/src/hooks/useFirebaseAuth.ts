@@ -78,19 +78,9 @@ export function useFirebaseAuth() {
   const processAuthResult = async (result: any) => {
     try {
       if (result?.user) {
-        console.log('✅ [STEP 4] Firebase 회원가입 성공:', {
-          timestamp: new Date().toISOString(),
-          userId: result.user.uid,
-          userEmail: result.user.email,
-          displayName: result.user.displayName,
-          photoURL: result.user.photoURL,
-          provider: result.providerId,
-          userObject: result.user
-        });
         
         // ⑤ localStorage에서 설문 데이터를 다시 읽어온 직후
         const onboardingDataStr = localStorage.getItem('vericrew_onboarding_data');
-        console.log('📦 [STEP 5] localStorage에서 온보딩 데이터 읽기 시도:', {
           timestamp: new Date().toISOString(),
           hasData: !!onboardingDataStr,
           dataLength: onboardingDataStr?.length || 0,
@@ -98,20 +88,16 @@ export function useFirebaseAuth() {
         });
         
         if (onboardingDataStr) {
-          console.log('💡 [STEP 5.1] 온보딩 데이터 발견, 프로필에 병합 시작...');
           try {
             const onboardingData: OnboardingData = JSON.parse(onboardingDataStr);
-            console.log('📋 [STEP 5.2] 온보딩 데이터 파싱 성공:', onboardingData);
             
             const profileData = convertOnboardingToProfile(onboardingData);
-            console.log('🔄 [STEP 5.3] 온보딩 데이터 → 프로필 데이터 변환 완료:', {
               timestamp: new Date().toISOString(),
               originalData: onboardingData,
               convertedData: profileData
             });
             
             // ⑥ 프로필 설정 API 호출 직전
-            console.log('🌐 [STEP 6] 프로필 설정 API 호출 시작:', {
               timestamp: new Date().toISOString(),
               userId: result.user.uid,
               endpoint: '/api/profile/setup',
@@ -120,7 +106,6 @@ export function useFirebaseAuth() {
             
             // Firebase 토큰을 가져와서 API 호출에 포함
             const idToken = await result.user.getIdToken();
-            console.log('🔑 [STEP 6.1] Firebase ID 토큰 획득 성공');
             
             // 프로필 설정 API 호출 (토큰 포함)
             const apiResponse = await apiRequest('POST', '/api/profile/setup', profileData, {
@@ -128,7 +113,6 @@ export function useFirebaseAuth() {
             });
             
             // ⑦ 프로필 설정 API 호출 성공 후
-            console.log('✅ [STEP 7] 프로필 설정 API 성공:', {
               timestamp: new Date().toISOString(),
               userId: result.user.uid,
               apiResponse: apiResponse
@@ -136,18 +120,15 @@ export function useFirebaseAuth() {
             
             // 온보딩 데이터 삭제
             localStorage.removeItem('vericrew_onboarding_data');
-            console.log('🗑️ [STEP 7.1] 임시 온보딩 데이터 삭제 완료');
             
             // 삭제 확인
             const deletedCheck = localStorage.getItem('vericrew_onboarding_data');
-            console.log('🔍 [STEP 7.2] 온보딩 데이터 삭제 검증:', {
               timestamp: new Date().toISOString(),
               deletedSuccessfully: !deletedCheck,
               remainingData: deletedCheck
             });
             
           } catch (profileError) {
-            console.error('💥 [ERROR STEP 7] 프로필 병합 과정에서 오류 발생:', {
               timestamp: new Date().toISOString(),
               userId: result.user.uid,
               error: profileError,
@@ -173,18 +154,15 @@ export function useFirebaseAuth() {
             }
           }
         } else {
-          console.log('ℹ️ [STEP 5] 온보딩 데이터 없음 - 기존 사용자이거나 직접 로그인한 사용자');
         }
         
         // ⑧ 성공적으로 로그인 완료 - 리디렉션은 App.tsx Router에서 자동 처리됨
-        console.log('✅ [STEP 8] 로그인 프로세스 완료:', {
           timestamp: new Date().toISOString(),
           userId: result.user.uid,
           message: 'App.tsx Router가 자동으로 /app으로 리디렉션할 예정'
         });
       }
     } catch (error) {
-      console.error('💥 [ERROR] 인증 성공 후 처리 오류:', {
         timestamp: new Date().toISOString(),
         error: error,
         errorMessage: error instanceof Error ? error.message : String(error),
@@ -210,7 +188,6 @@ export function useFirebaseAuth() {
   };
 
   useEffect(() => {
-    console.log('🚀 [FIREBASE AUTH] useEffect 초기화 시작:', {
       timestamp: new Date().toISOString(),
       currentURL: window.location.href,
       authCurrentUser: auth.currentUser?.uid || 'null'
@@ -218,13 +195,11 @@ export function useFirebaseAuth() {
 
     // 🎯 1단계: Firebase 초기 인증 상태 체크 (페이지 새로고침 대응)
     const checkInitialAuthState = () => {
-      console.log('🔍 [INITIAL AUTH] Firebase 초기 인증 상태 체크:', {
         currentUser: auth.currentUser?.uid || 'null',
         timestamp: new Date().toISOString()
       });
       
       if (auth.currentUser) {
-        console.log('✅ [INITIAL AUTH] 기존 인증 사용자 발견:', auth.currentUser.uid);
         setFirebaseUser(auth.currentUser);
       }
       
@@ -234,20 +209,15 @@ export function useFirebaseAuth() {
     // 🎯 2단계: 리디렉션 결과 처리 (OAuth 후)
     const checkRedirectResult = async () => {
       try {
-        console.log('🔍 [REDIRECT] Firebase 리디렉션 결과 확인 시작');
         
         const result = await handleRedirectResult();
         
         if (result?.user) {
-          console.log('✅ [REDIRECT] OAuth 리디렉션 결과 감지:', result.user.uid);
           await processAuthResult(result);
         } else {
-          console.log('ℹ️ [REDIRECT] 리디렉션 결과 없음 (정상)');
         }
       } catch (error) {
-        console.error('💥 [REDIRECT ERROR]:', error);
         if (error instanceof Error && error.message.includes('취소')) {
-          console.log('ℹ️ [REDIRECT] 사용자가 로그인을 취소함');
         }
       }
     };
@@ -256,7 +226,6 @@ export function useFirebaseAuth() {
     const processAuthResult = async (result: any) => {
       try {
         if (result?.user) {
-          console.log('✅ [STEP 4] Firebase 회원가입 성공:', {
             timestamp: new Date().toISOString(),
             userId: result.user.uid,
             userEmail: result.user.email,
@@ -268,7 +237,6 @@ export function useFirebaseAuth() {
           
           // ⑤ localStorage에서 설문 데이터를 다시 읽어온 직후
           const onboardingDataStr = localStorage.getItem('vericrew_onboarding_data');
-          console.log('📦 [STEP 5] localStorage에서 온보딩 데이터 읽기 시도:', {
             timestamp: new Date().toISOString(),
             hasData: !!onboardingDataStr,
             dataLength: onboardingDataStr?.length || 0,
@@ -276,20 +244,16 @@ export function useFirebaseAuth() {
           });
           
           if (onboardingDataStr) {
-            console.log('💡 [STEP 5.1] 온보딩 데이터 발견, 프로필에 병합 시작...');
             try {
               const onboardingData: OnboardingData = JSON.parse(onboardingDataStr);
-              console.log('📋 [STEP 5.2] 온보딩 데이터 파싱 성공:', onboardingData);
               
               const profileData = convertOnboardingToProfile(onboardingData);
-              console.log('🔄 [STEP 5.3] 온보딩 데이터 → 프로필 데이터 변환 완료:', {
                 timestamp: new Date().toISOString(),
                 originalData: onboardingData,
                 convertedData: profileData
               });
               
               // ⑥ 프로필 설정 API 호출 직전
-              console.log('🌐 [STEP 6] 프로필 설정 API 호출 시작:', {
                 timestamp: new Date().toISOString(),
                 userId: result.user.uid,
                 endpoint: '/api/profile/setup',
@@ -298,7 +262,6 @@ export function useFirebaseAuth() {
               
               // Firebase 토큰을 가져와서 API 호출에 포함
               const idToken = await result.user.getIdToken();
-              console.log('🔑 [STEP 6.1] Firebase ID 토큰 획득 성공');
               
               // 프로필 설정 API 호출 (토큰 포함)
               const apiResponse = await apiRequest('POST', '/api/profile/setup', profileData, {
@@ -306,7 +269,6 @@ export function useFirebaseAuth() {
               });
               
               // ⑦ 프로필 설정 API 호출 성공 후
-              console.log('✅ [STEP 7] 프로필 설정 API 성공:', {
                 timestamp: new Date().toISOString(),
                 userId: result.user.uid,
                 apiResponse: apiResponse
@@ -314,17 +276,14 @@ export function useFirebaseAuth() {
               
               // 온보딩 데이터 삭제
               localStorage.removeItem('vericrew_onboarding_data');
-              console.log('🗑️ [STEP 7.1] 임시 온보딩 데이터 삭제 완료');
               
               // 삭제 검증
               const deletedCheck = localStorage.getItem('vericrew_onboarding_data');
-              console.log('✅ [STEP 7.2] 데이터 삭제 검증:', {
                 deletedSuccessfully: !deletedCheck,
                 remainingData: deletedCheck
               });
               
             } catch (profileError) {
-              console.error('💥 [ERROR STEP 7] 프로필 병합 과정에서 오류 발생:', {
                 timestamp: new Date().toISOString(),
                 userId: result.user.uid,
                 error: profileError,
@@ -349,18 +308,15 @@ export function useFirebaseAuth() {
               }
             }
           } else {
-            console.log('ℹ️ [STEP 5] 온보딩 데이터 없음 - 기존 사용자이거나 직접 로그인한 사용자');
           }
           
           // ⑧ 로그인 완료 - App.tsx Router가 자동으로 상태 변화를 감지하여 리디렉션 처리
-          console.log('✅ [STEP 8] 로그인 프로세스 완료:', {
             timestamp: new Date().toISOString(),
             userId: result.user.uid,
             message: 'React Router가 자동으로 /app으로 리디렉션 처리'
           });
         }
       } catch (error) {
-        console.error('💥 [ERROR STEP 4] 리디렉션 결과 처리 오류:', {
           timestamp: new Date().toISOString(),
           error: error,
           errorMessage: error instanceof Error ? error.message : String(error),
@@ -376,7 +332,6 @@ export function useFirebaseAuth() {
             alert(error.message);
           } else if (error.message.includes('취소')) {
             // 사용자가 취소한 경우 조용히 처리
-            console.log('ℹ️ [INFO] 사용자가 로그인을 취소함');
           } else {
             alert('로그인 처리 중 오류가 발생했습니다: ' + error.message);
           }
@@ -386,7 +341,6 @@ export function useFirebaseAuth() {
 
     // 🎯 3단계: Firebase 인증 상태 변화 감지 (핵심!)
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      console.log('🔄 [FIREBASE] Auth 상태 변화 감지:', {
         timestamp: new Date().toISOString(),
         hasUser: !!user,
         userId: user?.uid,
@@ -399,7 +353,6 @@ export function useFirebaseAuth() {
         stateChange: 'onAuthStateChanged 트리거됨'
       });
       
-      console.log('🎯 [AUTH DEBUG] 상태 업데이트 전:', {
         currentAuthInitialized: authInitialized,
         currentLoading: loading,
         willSetAuthInitializedToTrue: true
@@ -409,15 +362,12 @@ export function useFirebaseAuth() {
       setFirebaseUser(user);
       
       // 🎯 인증 초기화 및 로딩 상태 완료 (중요!)
-      console.log('🔧 [AUTH INIT] setAuthInitialized(true) 호출 - 인증 초기화 완료');
       setAuthInitialized(true);
       setLoading(false);
       
       // 🎯 상태 로깅
       if (user) {
-        console.log('✅ [AUTH STATE] 로그인 사용자 감지 - useQuery 활성화');
       } else {
-        console.log('ℹ️ [AUTH STATE] 로그아웃 상태 감지 - useQuery 비활성화');
       }
     });
 
@@ -430,9 +380,7 @@ export function useFirebaseAuth() {
 
   const loginWithGoogle = async () => {
     try {
-      console.log('📱 [STEP 3.1] Google signInWithPopup 호출 시작');
       const result = await signInWithGoogle();
-      console.log('✅ [STEP 3.1.1] Google signInWithPopup 성공 - 즉시 프로필 처리 시작');
       
       // 팝업 방식에서는 즉시 결과를 받으므로 여기서 프로필 처리
       if (result?.user) {
@@ -441,7 +389,6 @@ export function useFirebaseAuth() {
       
       return result;
     } catch (error) {
-      console.error('💥 [ERROR STEP 3.1] Google 로그인 오류:', {
         timestamp: new Date().toISOString(),
         error: error,
         errorMessage: error instanceof Error ? error.message : String(error),
@@ -453,9 +400,7 @@ export function useFirebaseAuth() {
 
   const loginWithApple = async () => {
     try {
-      console.log('🍎 [STEP 3.2] Apple signInWithPopup 호출 시작');
       const result = await signInWithApple();
-      console.log('✅ [STEP 3.2.1] Apple signInWithPopup 성공 - 즉시 프로필 처리 시작');
       
       // 팝업 방식에서는 즉시 결과를 받으므로 여기서 프로필 처리
       if (result?.user) {
@@ -464,7 +409,6 @@ export function useFirebaseAuth() {
       
       return result;
     } catch (error) {
-      console.error('💥 [ERROR STEP 3.2] Apple 로그인 오류:', {
         timestamp: new Date().toISOString(),
         error: error,
         errorMessage: error instanceof Error ? error.message : String(error),
@@ -476,11 +420,9 @@ export function useFirebaseAuth() {
 
   const logout = async () => {
     try {
-      console.log('🚀 [LOGOUT] 로그아웃 시작');
       
       // 1. Firebase 로그아웃
       await logOut();
-      console.log('✅ [LOGOUT] Firebase 로그아웃 완료');
       
       // 2. 서버에 로그아웃 요청
       try {
@@ -491,21 +433,16 @@ export function useFirebaseAuth() {
             "Content-Type": "application/json"
           }
         });
-        console.log('✅ [LOGOUT] 서버 로그아웃 완료');
       } catch (serverError) {
-        console.warn('⚠️ [LOGOUT] 서버 로그아웃 실패, 계속 진행:', serverError);
       }
       
       // 3. 사용자 상태 초기화
       setFirebaseUser(null);
-      console.log('✅ [LOGOUT] 사용자 상태 초기화 완료');
       
     } catch (error) {
-      console.error('❌ [LOGOUT] Firebase 로그아웃 오류:', error);
       
       // 오류 발생 시에도 사용자 상태 초기화
       setFirebaseUser(null);
-      console.log('⚠️ [LOGOUT] 오류 발생했지만 사용자 상태 초기화 완료');
       
       throw error;
     }

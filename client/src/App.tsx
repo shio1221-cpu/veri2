@@ -48,59 +48,40 @@ function Router() {
   const currentPath = location;
   
   // 🔧 디버깅: Router 상태 로깅
-  console.log('🎯 [ROUTER DEBUG] 상태 확인:', {
-    timestamp: new Date().toISOString(),
-    currentPath,
-    user: !!user,
-    isLoading,
-    userDataLoading,
-    isAuthenticated,
-    isUserDataReady,
-    userId: (user as any)?.id || 'none'
-  });
 
   // 🔧 리디렉션 로직을 useEffect로 이동 (React Warning 방지)
   useEffect(() => {
     if (isAuthenticated && isUserDataReady && !currentPath.startsWith('/app')) {
-      console.log('🔧 [ROUTER] 비앱 경로에서 /app으로 리디렉트 - useEffect');
       setLocation('/app');
     } else if (!isAuthenticated && currentPath.startsWith('/app')) {
-      console.log('🔧 [ROUTER] 앱 경로에서 랜딩으로 리디렉트 - useEffect');
       setLocation('/');
     }
   }, [isAuthenticated, isUserDataReady, currentPath, setLocation]);
   
   // 🎯 1. Firebase 로딩 상태 → LoadingSpinner 컴포넌트
   if (isLoading) {
-    console.log('🔧 [ROUTER] LoadingSpinner 표시 (isLoading=true)');
     return <LoadingSpinner />;
   }
   
   // 🎯 2. 인증된 사용자 처리
   if (isAuthenticated) {
-    console.log('🔧 [ROUTER] 인증된 사용자 분기 진입');
     
     // 사용자 데이터 로딩 중이면 LoadingSpinner 표시
     if (userDataLoading) {
-      console.log('🔧 [ROUTER] 사용자 데이터 로딩 중 - LoadingSpinner 표시');
       return <LoadingSpinner />;
     }
     
     // 사용자 데이터가 준비되면 MainDashboard 표시
     if (isUserDataReady) {
-      console.log('🔧 [ROUTER] MainDashboard 표시');
       return <MainDashboard />;
     }
     
     // 사용자 데이터 로딩 완료됐는데 데이터가 없으면 로딩 표시
-    console.log('🔧 [ROUTER] 사용자 데이터 없음 - LoadingSpinner 표시');
     return <LoadingSpinner />;
   } else {
-    console.log('🔧 [ROUTER] 비인증 사용자 분기 진입');
   }
   
   // 🎯 3. loggedOut 상태 → LandingPage 컴포넌트  
-  console.log('🔧 [ROUTER] LandingPage 표시');
   return <LandingPage />;
 }
 

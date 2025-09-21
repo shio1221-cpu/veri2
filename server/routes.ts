@@ -128,22 +128,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const existingUserByEmail = await storage.getUserByEmail(req.user.claims.email || '');
         
         if (existingUserByEmail) {
-          console.log('🔧 [USER] 기존 이메일 사용자 발견 - Firebase UID 업데이트:', {
-            existingUserId: existingUserByEmail.id,
-            newUserId: userId,
-            email: req.user.claims.email
-          });
           
           // 기존 사용자의 Firebase UID를 새 UID로 업데이트
           // 주의: 실제로는 ID 변경은 위험하므로 대신 기존 사용자를 반환
           user = existingUserByEmail;
-          console.log('✅ [USER] 기존 사용자 반환 완료:', { existingUserId: existingUserByEmail.id, email: user.email });
         } else {
-          console.log('🔧 [USER] 새 사용자 자동 생성 시작:', {
-            userId,
-            email: req.user.claims.email,
-            name: req.user.claims.name
-          });
           
           const newUserData = {
             id: userId,
@@ -172,13 +161,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           };
           
           user = await storage.upsertUser(newUserData);
-          console.log('✅ [USER] 새 사용자 생성 완료:', { userId, email: user.email });
         }
       }
       
       res.json(user);
     } catch (error) {
-      console.error("Error fetching user:", error);
       res.status(500).json({ messageKey: "server.error.fetchUser", params: {} });
     }
   });
@@ -188,10 +175,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Firebase logout은 클라이언트 측에서 처리됨
       // 서버 측에서는 단순히 성공 응답만 반환
-      console.log('🚀 [LOGOUT] Firebase 로그아웃 완료');
       res.json({ success: true, message: "Logged out successfully" });
     } catch (error) {
-      console.error("Error during logout:", error);
       res.status(500).json({ messageKey: "server.error.logout", params: {} });
     }
   });
@@ -227,14 +212,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Token expires in 1 hour
       const expiresAt = timestamp + (60 * 60 * 1000);
       
-      console.log(`Generated WebSocket token for admin user: ${userId} (Firebase UID: ${req.user?.claims?.sub})`);
       
       res.json({ 
         token: wsToken,
         expiresAt: expiresAt 
       });
     } catch (error) {
-      console.error("Error getting WebSocket token:", error);
       res.status(500).json({ messageKey: "server.error.getWSToken", params: {} });
     }
   });
@@ -244,18 +227,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const firebaseUserId = req.user.claims.sub;
       
-      // 디버깅: 전송된 데이터 로깅
-      console.log('📝 [PROFILE] 클라이언트에서 전송된 데이터:', {
-        timestamp: new Date().toISOString(),
-        hasStreetAddress: !!req.body.streetAddress,
-        hasPostalCode: !!req.body.postalCode,
-        hasCountry: !!req.body.country,
-        hasCity: !!req.body.city,
-        streetAddress: req.body.streetAddress || 'MISSING',
-        postalCode: req.body.postalCode || 'MISSING',
-        country: req.body.country || 'MISSING',
-        city: req.body.city || 'MISSING'
-      });
       
       const profileData = profileSetupSchema.parse(req.body);
       
@@ -267,11 +238,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const existingUserByEmail = await storage.getUserByEmail(req.user.claims.email || '');
         
         if (existingUserByEmail) {
-          console.log('🔧 [PROFILE] 기존 이메일 사용자 발견:', {
-            existingUserId: existingUserByEmail.id,
-            firebaseUserId: firebaseUserId,
-            email: req.user.claims.email
-          });
           existingUser = existingUserByEmail;
         } else {
           return res.status(404).json({ messageKey: "server.error.userNotFound", params: {} });
@@ -285,23 +251,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (profileData.streetAddress && profileData.postalCode && profileData.country && profileData.city) {
         // 모든 필수 주소 필드가 입력되었으면 주소 검증 완료로 설정
         profileData.addressVerified = true;
-        console.log('✅ [ADDRESS] 주소 검증 완료:', {
-          userId: actualUserId,
-          country: profileData.country,
-          city: profileData.city,
-          postalCode: profileData.postalCode,
-          streetAddress: profileData.streetAddress
-        });
       } else {
         // 필수 주소 필드가 누락되었으면 검증 실패
         profileData.addressVerified = false;
-        console.log('❌ [ADDRESS] 주소 검증 실패 - 필수 필드 누락:', {
-          userId: actualUserId,
-          hasStreetAddress: !!profileData.streetAddress,
-          hasPostalCode: !!profileData.postalCode,
-          hasCountry: !!profileData.country,
-          hasCity: !!profileData.city
-        });
       }
       
       const user = await storage.updateUserProfile(actualUserId, profileData);
@@ -336,7 +288,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(user);
     } catch (error) {
-      console.error("Error updating profile:", error);
       res.status(400).json({ messageKey: "server.error.updateProfile", params: {} });
     }
   });
@@ -352,7 +303,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const crewMembers = await storage.getCrewMembers(filters);
       res.json(crewMembers);
     } catch (error) {
-      console.error("Error fetching crew members:", error);
       res.status(500).json({ messageKey: "server.error.fetchCrewMembers", params: {} });
     }
   });
@@ -362,7 +312,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const products = await storage.getProducts();
       res.json(products);
     } catch (error) {
-      console.error("Error fetching products:", error);
       res.status(500).json({ messageKey: "server.error.fetchProducts", params: {} });
     }
   });
@@ -380,7 +329,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const product = await storage.createProduct(productData);
       res.json(product);
     } catch (error) {
-      console.error("Error creating product:", error);
       res.status(400).json({ messageKey: "server.error.createProduct", params: {} });
     }
   });
@@ -401,7 +349,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const product = await storage.updateProduct(id, productData);
       res.json(product);
     } catch (error) {
-      console.error("Error updating product:", error);
       res.status(400).json({ messageKey: "server.error.updateProduct", params: {} });
     }
   });
@@ -422,7 +369,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.deleteProduct(id);
       res.json({ messageKey: "server.success.deleteProduct", params: {} });
     } catch (error) {
-      console.error("Error deleting product:", error);
       res.status(400).json({ messageKey: "server.error.deleteProduct", params: {} });
     }
   });
@@ -453,14 +399,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         reviewSubmissionRate: parsedData.reviewSubmissionRate ?? null
       };
       
-      console.log('🔍 [CAMPAIGN CREATE] 캠페인 생성 데이터:', {
-        timestamp: new Date().toISOString(),
-        brandId: campaignData.brandId,
-        productId: campaignData.productId,
-        surveyFormId: campaignData.surveyFormId,
-        name: campaignData.name
-      });
-      
       const campaign = await storage.createCampaign(campaignData);
       
       // Broadcast metrics update after campaign creation (affects total campaigns)
@@ -468,7 +406,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(campaign);
     } catch (error) {
-      console.error("Error creating campaign:", error);
       res.status(400).json({ messageKey: "server.error.createCampaign", params: {} });
     }
   });
@@ -503,7 +440,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(campaign);
     } catch (error) {
-      console.error("Error updating campaign:", error);
       res.status(400).json({ messageKey: "server.error.updateCampaign", params: {} });
     }
   });
@@ -528,7 +464,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json({ messageKey: "server.success.deleteCampaign", params: {} });
     } catch (error) {
-      console.error("Error deleting campaign:", error);
       res.status(400).json({ messageKey: "server.error.deleteCampaign", params: {} });
     }
   });
@@ -562,7 +497,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(assignments);
     } catch (error) {
-      console.error("Error creating campaign assignments:", error);
       res.status(400).json({ messageKey: "server.error.createCampaignAssignments", params: {} });
     }
   });
@@ -572,7 +506,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const reviews = await storage.getSubmissionResults();
       res.json(reviews);
     } catch (error) {
-      console.error("Error fetching submission results:", error);
       res.status(500).json({ messageKey: "server.error.fetchSubmissionResults", params: {} });
     }
   });
@@ -607,19 +540,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const baseUrl = req.headers.origin || `${req.protocol}://${req.get('host')}`;
         const invitationUrl = `${baseUrl}/invitations/${invitation.uniqueLink}`;
         
-        console.log("📋 [INVITATION] 초대 링크 생성 완료:", {
-          uniqueLink: invitation.uniqueLink,
-          baseUrl,
-          invitationUrl,
-          timestamp: new Date().toISOString()
-        });
-        
         const response = {
           ...invitation,
           invitationUrl
         };
-        
-        console.log("📤 [INVITATION] 응답 데이터:", JSON.stringify(response, null, 2));
         
         res.json(response);
       } else {
@@ -635,24 +559,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const baseUrl = req.headers.origin || `${req.protocol}://${req.get('host')}`;
         const invitationUrl = `${baseUrl}/invitations/${invitation.uniqueLink}`;
         
-        console.log("📋 [INVITATION] 초대 링크 생성 완료:", {
-          uniqueLink: invitation.uniqueLink,
-          baseUrl,
-          invitationUrl,
-          timestamp: new Date().toISOString()
-        });
-        
         const response = {
           ...invitation,
           invitationUrl
         };
         
-        console.log("📤 [INVITATION] 응답 데이터:", JSON.stringify(response, null, 2));
-        
         res.json(response);
       }
     } catch (error) {
-      console.error("Error creating campaign invitation:", error);
       res.status(400).json({ messageKey: "server.error.createInvitation", params: {} });
     }
   });
@@ -663,7 +577,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const invitations = await storage.getCampaignInvitations(campaignId);
       res.json(invitations);
     } catch (error) {
-      console.error("Error fetching campaign invitations:", error);
       res.status(500).json({ messageKey: "server.error.fetchInvitations", params: {} });
     }
   });
@@ -684,7 +597,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(invitation);
     } catch (error) {
-      console.error("Error fetching invitation:", error);
       res.status(500).json({ messageKey: "server.error.fetchInvitation", params: {} });
     }
   });
@@ -733,7 +645,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         params: {}
       });
     } catch (error) {
-      console.error("Error accepting invitation:", error);
       res.status(500).json({ messageKey: "server.error.acceptInvitation", params: {} });
     }
   });
@@ -754,7 +665,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const result = await storage.getAdminCampaignAssignments(filters);
       res.json(result);
     } catch (error) {
-      console.error("Error fetching admin campaign assignments:", error);
       res.status(500).json({ messageKey: "server.error.fetchCampaignAssignments", params: {} });
     }
   });
@@ -775,7 +685,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(assignment);
     } catch (error) {
-      console.error("Error marking assignment as shipped:", error);
       res.status(400).json({ messageKey: "server.error.markAssignmentShipped", params: {} });
     }
   });
@@ -786,7 +695,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const metrics = await storage.getCampaignMetrics();
       res.json(metrics);
     } catch (error) {
-      console.error("Error fetching campaign metrics:", error);
       res.status(500).json({ messageKey: "server.error.fetchCampaignMetrics", params: {} });
     }
   });
@@ -809,7 +717,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(result);
     } catch (error) {
-      console.error("Error fetching admin campaigns:", error);
       res.status(500).json({ messageKey: "server.error.fetchCampaigns", params: {} });
     }
   });
@@ -844,7 +751,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         qrCodeDataUrl 
       });
     } catch (error) {
-      console.error("Error creating QR code:", error);
       res.status(400).json({ messageKey: "server.error.createQRCode", params: {} });
     }
   });
@@ -867,7 +773,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(qrCodesWithUsage);
     } catch (error) {
-      console.error("Error fetching QR codes:", error);
       res.status(500).json({ messageKey: "server.error.fetchQRCodes", params: {} });
     }
   });
@@ -902,7 +807,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         res.status(statusCode).json(result);
       }
     } catch (error) {
-      console.error("Error consuming QR code:", error);
       res.status(500).json({
         success: false,
         code: QR_CODE_ERROR_CODES.UNAUTHORIZED,
@@ -940,7 +844,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       });
     } catch (error) {
-      console.error("Error marking QR code registration as complete:", error);
       res.status(500).json({
         success: false,
         code: QR_CODE_ERROR_CODES.UNAUTHORIZED,
@@ -957,7 +860,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validation = await storage.validateQRCode(code);
       res.json(validation);
     } catch (error) {
-      console.error("Error validating QR code:", error);
       res.status(400).json({ messageKey: "server.error.validateQRCode", params: {} });
     }
   });
@@ -969,7 +871,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const adminUsers = await storage.getAdminUsers();
       res.json(adminUsers);
     } catch (error) {
-      console.error("Error fetching admin users:", error);
       res.status(500).json({ messageKey: "server.error.fetchAdminUsers", params: {} });
     }
   });
@@ -990,7 +891,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updatedUser = await storage.grantAdminPermission(userId);
       res.json(updatedUser);
     } catch (error) {
-      console.error("Error granting admin permission:", error);
       res.status(500).json({ messageKey: "server.error.grantAdminPermission", params: {} });
     }
   });
@@ -1016,7 +916,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updatedUser = await storage.revokeAdminPermission(userId);
       res.json(updatedUser);
     } catch (error) {
-      console.error("Error revoking admin permission:", error);
       res.status(500).json({ messageKey: "server.error.revokeAdminPermission", params: {} });
     }
   });
@@ -1031,7 +930,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const users = await storage.searchUsers(query);
       res.json(users);
     } catch (error) {
-      console.error("Error searching users:", error);
       res.status(500).json({ messageKey: "server.error.searchUsers", params: {} });
     }
   });
@@ -1064,7 +962,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updatedUser = await storage.updateUserRole(userId, newAdminStatus);
       res.json(updatedUser);
     } catch (error) {
-      console.error("Error updating user role:", error);
       res.status(500).json({ messageKey: "server.error.updateUserRole", params: {} });
     }
   });
@@ -1097,7 +994,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updatedUser = await storage.banUser(userId, reason);
       res.json(updatedUser);
     } catch (error) {
-      console.error("Error banning user:", error);
       res.status(500).json({ messageKey: "server.error.banUser", params: {} });
     }
   });
@@ -1119,7 +1015,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updatedUser = await storage.unbanUser(userId);
       res.json(updatedUser);
     } catch (error) {
-      console.error("Error unbanning user:", error);
       res.status(500).json({ messageKey: "server.error.unbanUser", params: {} });
     }
   });
@@ -1129,7 +1024,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const metrics = await storage.getReportsMetrics();
       res.json(metrics);
     } catch (error) {
-      console.error("Error fetching reports metrics:", error);
       res.status(500).json({ messageKey: "server.error.fetchReportsMetrics", params: {} });
     }
   });
@@ -1158,7 +1052,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         res.json(data);
       }
     } catch (error) {
-      console.error(`Error fetching ${req.params.type} report:`, error);
       res.status(500).json({ messageKey: "server.error.fetchReportData", params: {} });
     }
   });
@@ -1208,7 +1101,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       res.send(csv);
     } catch (error) {
-      console.error("Error exporting crew CSV:", error);
       res.status(500).json({ 
         messageKey: "server.error.exportCrewCSV", 
         params: {} 
@@ -1223,7 +1115,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const data = await storage.getUserGrowthChart(startDate, endDate);
       res.json(data);
     } catch (error) {
-      console.error("Error fetching user growth chart data:", error);
       res.status(500).json({ messageKey: "server.error.fetchUserGrowthChart", params: {} });
     }
   });
@@ -1234,7 +1125,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const data = await storage.getCampaignStatusChart(startDate, endDate);
       res.json(data);
     } catch (error) {
-      console.error("Error fetching campaign status chart data:", error);
       res.status(500).json({ messageKey: "server.error.fetchCampaignStatusChart", params: {} });
     }
   });
@@ -1291,7 +1181,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           params: { errors: error.errors } 
         });
       }
-      console.error("Error fetching time series metrics:", error);
       res.status(500).json({ messageKey: "server.error.fetchTimeSeriesMetrics", params: {} });
     }
   });
@@ -1307,7 +1196,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         total
       });
     } catch (error) {
-      console.error("Error fetching user tier distribution:", error);
       res.status(500).json({ messageKey: "server.error.fetchUserTierDistribution", params: {} });
     }
   });
@@ -1327,7 +1215,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           params: { errors: error.errors } 
         });
       }
-      console.error("Error fetching top reviews:", error);
       res.status(500).json({ messageKey: "server.error.fetchTopReviews", params: {} });
     }
   });
@@ -1347,7 +1234,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           params: { errors: error.errors } 
         });
       }
-      console.error("Error fetching influential crew:", error);
       res.status(500).json({ messageKey: "server.error.fetchInfluentialCrew", params: {} });
     }
   });
@@ -1382,7 +1268,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           params: { errors: error.errors } 
         });
       }
-      console.error("Error fetching campaign performance:", error);
       res.status(500).json({ messageKey: "server.error.fetchCampaignPerformance", params: {} });
     }
   });
@@ -1393,7 +1278,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const data = await storage.getDashboardSummary();
       res.json(data);
     } catch (error) {
-      console.error("Error fetching dashboard summary:", error);
       res.status(500).json({ messageKey: "server.error.fetchDashboardSummary", params: {} });
     }
   });
@@ -1404,7 +1288,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const data = await storage.getReviewSubmissionsChart(startDate, endDate);
       res.json(data);
     } catch (error) {
-      console.error("Error fetching review submissions chart data:", error);
       res.status(500).json({ messageKey: "server.error.fetchReviewSubmissionsChart", params: {} });
     }
   });
@@ -1415,7 +1298,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const data = await storage.getRatingDistributionChart(startDate, endDate);
       res.json(data);
     } catch (error) {
-      console.error("Error fetching rating distribution chart data:", error);
       res.status(500).json({ messageKey: "server.error.fetchRatingDistributionChart", params: {} });
     }
   });
@@ -1426,7 +1308,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const data = await storage.getCampaignCreationChart(startDate, endDate);
       res.json(data);
     } catch (error) {
-      console.error("Error fetching campaign creation chart data:", error);
       res.status(500).json({ messageKey: "server.error.fetchCampaignCreationChart", params: {} });
     }
   });
@@ -1464,7 +1345,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Log warning about deprecated endpoint usage
-      console.warn(`DEPRECATED ENDPOINT USED: /api/qr-codes/track for QR code ${qrCodeId}. Please migrate to /api/qr-codes/consume for atomic operations.`);
 
       const usage = await storage.createQRCodeUsage({
         qrCodeId,
@@ -1482,7 +1362,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         warning: "This endpoint is deprecated. Use /api/qr-codes/consume for atomic operations."
       });
     } catch (error) {
-      console.error("Error tracking QR code usage:", error);
       res.status(500).json({ 
         success: false,
         code: QR_CODE_ERROR_CODES.UNAUTHORIZED,
@@ -1513,7 +1392,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         expiresAt: qrCode.expiresAt,
       });
     } catch (error) {
-      console.error("Error fetching QR code:", error);
       res.status(500).json({ messageKey: "server.error.fetchQRCode", params: {} });
     }
   });
@@ -1576,7 +1454,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(assignmentsDTO);
     } catch (error) {
-      console.error("Error fetching user campaigns:", error);
       res.status(500).json({ messageKey: "server.error.fetchCampaigns", params: {} });
     }
   });
@@ -1603,7 +1480,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(assignment);
     } catch (error) {
-      console.error("Error accepting campaign:", error);
       res.status(400).json({ messageKey: "server.error.acceptCampaign", params: {} });
     }
   });
@@ -1631,7 +1507,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(assignment);
     } catch (error) {
-      console.error("Error updating shipping address:", error);
       res.status(400).json({ messageKey: "server.error.updateShippingAddress", params: {} });
     }
   });
@@ -1700,7 +1575,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(submittedReview);
     } catch (error) {
-      console.error("Error submitting review:", error);
       res.status(400).json({ messageKey: "server.error.submitReview", params: {} });
     }
   });
@@ -1787,7 +1661,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
     } catch (error) {
-      console.error('Error creating vote:', error);
       res.status(500).json({ 
         messageKey: "server.error.internal", 
         params: {} 
@@ -1819,7 +1692,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
     } catch (error) {
-      console.error('Error deleting vote:', error);
       res.status(500).json({ 
         messageKey: "server.error.internal", 
         params: {} 
@@ -1841,7 +1713,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
     } catch (error) {
-      console.error('Error checking vote status:', error);
       res.status(500).json({ 
         messageKey: "server.error.internal", 
         params: {} 
@@ -1875,7 +1746,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(reviews);
 
     } catch (error) {
-      console.error('Error fetching reviews:', error);
       res.status(500).json({ 
         messageKey: "server.error.fetchReviews", 
         params: {} 
@@ -1924,7 +1794,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const status = await gamificationService.getUserGamificationStatus(userId);
       res.json(status);
     } catch (error) {
-      console.error("Error fetching gamification status:", error);
       res.status(500).json({ messageKey: "server.error.fetchGamificationStatus", params: {} });
     }
   });
@@ -1935,7 +1804,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const leaderboard = await gamificationService.getLeaderboard(limit);
       res.json(leaderboard);
     } catch (error) {
-      console.error("Error fetching leaderboard:", error);
       res.status(500).json({ messageKey: "server.error.fetchLeaderboard", params: {} });
     }
   });
@@ -1952,7 +1820,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.json(activeQuiz);
     } catch (error) {
-      console.error("Error fetching active skin quiz:", error);
       res.status(500).json({ messageKey: "server.error.fetchActiveSkinQuiz", params: {} });
     }
   });
@@ -1963,7 +1830,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const questions = await storage.getSkinQuizQuestions(quizId);
       res.json(questions);
     } catch (error) {
-      console.error("Error fetching skin quiz questions:", error);
       res.status(500).json({ messageKey: "server.error.fetchSkinQuizQuestions", params: {} });
     }
   });
@@ -1991,7 +1857,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const status = await storage.getUserSkinQuizStatus(user.id, quizId);
       res.json(status);
     } catch (error) {
-      console.error("Error fetching skin quiz status:", error);
       res.status(500).json({ messageKey: "server.error.fetchSkinQuizStatus", params: {} });
     }
   });
@@ -2063,7 +1928,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         pointsAwarded: 50
       });
     } catch (error) {
-      console.error("Error submitting skin quiz:", error);
       res.status(500).json({ messageKey: "server.error.submitSkinQuiz", params: {} });
     }
   });
@@ -2080,7 +1944,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const posts = await storage.getCommunityPosts(filters, userId);
       res.json(posts);
     } catch (error) {
-      console.error("Error fetching community posts:", error);
       res.status(500).json({ messageKey: "server.error.fetchCommunityPosts", params: {} });
     }
   });
@@ -2100,7 +1963,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(post);
     } catch (error) {
-      console.error("Error creating community post:", error);
       res.status(400).json({ messageKey: "server.error.createPost", params: {} });
     }
   });
@@ -2112,7 +1974,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const comments = await storage.getCommunityComments(postId, userId);
       res.json(comments);
     } catch (error) {
-      console.error("Error fetching comments:", error);
       res.status(500).json({ messageKey: "server.error.fetchComments", params: {} });
     }
   });
@@ -2134,7 +1995,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(comment);
     } catch (error) {
-      console.error("Error creating comment:", error);
       res.status(400).json({ messageKey: "server.error.createComment", params: {} });
     }
   });
@@ -2156,7 +2016,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(result);
     } catch (error) {
-      console.error("Error toggling post like:", error);
       res.status(500).json({ messageKey: "server.error.togglePostLike", params: {} });
     }
   });
@@ -2178,7 +2037,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(result);
     } catch (error) {
-      console.error("Error toggling comment like:", error);
       res.status(500).json({ messageKey: "server.error.togglePostLike", params: {} });
     }
   });
@@ -2186,11 +2044,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Campaign discovery and application routes - EMERGENCY FIX
   app.get('/api/campaigns', async (req, res) => {
     try {
-      console.log("DEBUG: Emergency campaigns endpoint");
       
       // Get campaigns directly from storage with minimal processing
       const allCampaigns = await storage.listCampaigns();
-      console.log("DEBUG: Got campaigns from storage, count:", allCampaigns.length);
       
       // Apply basic pagination
       const limit = parseInt(req.query.limit as string) || 20;
@@ -2232,12 +2088,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         offset: offset,
       };
       
-      console.log("DEBUG: Returning safe response");
       res.json(safeResponse);
       
     } catch (error) {
-      console.error("EMERGENCY ERROR:", error);
-      console.error("EMERGENCY STACK:", (error as Error).stack);
       res.status(500).json({ 
         error: "Emergency mode: Campaign fetch failed", 
         message: (error as Error).message,
@@ -2300,7 +2153,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(campaignDTO);
     } catch (error) {
-      console.error("Error fetching campaign details:", error);
       res.status(500).json({ messageKey: "server.error.fetchCampaignDetails", params: {} });
     }
   });
@@ -2354,7 +2206,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         assignment,
       });
     } catch (error) {
-      console.error("Error applying to campaign:", error);
       
       // Handle specific error cases
       if (error instanceof Error) {
@@ -2398,7 +2249,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }
             });
           } catch (parseError) {
-            console.error("Error parsing eligibility error details:", parseError);
             return res.status(403).json({ 
               messageKey: "server.campaign.eligibilityRequired", 
               params: {} 
@@ -2420,7 +2270,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const brands = await storage.listBrands();
       res.json(brands);
     } catch (error) {
-      console.error("Error fetching brands:", error);
       res.status(500).json({ messageKey: "server.error.fetchBrands", params: {} });
     }
   });
@@ -2431,7 +2280,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const brands = await storage.getBrands();
       res.json(brands);
     } catch (error) {
-      console.error("Error fetching brands for admin:", error);
       res.status(500).json({ messageKey: "server.error.fetchBrands", params: {} });
     }
   });
@@ -2450,7 +2298,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const brand = await storage.createBrand(brandData);
       res.json(brand);
     } catch (error) {
-      console.error("Error creating brand:", error);
       res.status(400).json({ messageKey: "server.error.createBrand", params: {} });
     }
   });
@@ -2471,7 +2318,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const brand = await storage.updateBrand(id, brandData);
       res.json(brand);
     } catch (error) {
-      console.error("Error updating brand:", error);
       res.status(400).json({ messageKey: "server.error.updateBrand", params: {} });
     }
   });
@@ -2494,7 +2340,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.deleteBrand(id);
       res.json({ messageKey: "server.success.deleteBrand", params: {} });
     } catch (error) {
-      console.error("Error deleting brand:", error);
       res.status(400).json({ messageKey: "server.error.deleteBrand", params: {} });
     }
   });
@@ -2515,7 +2360,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       objectStorageService.downloadObject(objectFile, res);
     } catch (error) {
-      console.error("Error accessing object:", error);
       if (error instanceof ObjectNotFoundError) {
         return res.sendStatus(404);
       }
@@ -2528,7 +2372,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const uploadURL = await objectStorageService.getObjectEntityUploadURL();
       res.json({ uploadURL });
     } catch (error) {
-      console.error("Error getting upload URL:", error);
       res.status(500).json({ messageKey: "server.error.getUploadUrl", params: {} });
     }
   });
@@ -2551,7 +2394,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.status(200).json({ objectPath });
     } catch (error) {
-      console.error("Error setting photo ACL:", error);
       res.status(500).json({ messageKey: "server.error.internalError", params: {} });
     }
   });
@@ -2561,7 +2403,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { eventType = 'user_joined' } = req.body;
       
-      console.log('🧪 Triggering test event:', eventType);
       
       // Create a test event
       const testEvent: RealtimeMetricEvent = {
@@ -2580,7 +2421,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Broadcast the test event using the imported broadcast function
       await broadcastEvent(testEvent);
       
-      console.log('✅ Test event broadcasted successfully');
       
       res.json({ 
         success: true, 
@@ -2589,7 +2429,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       
     } catch (error) {
-      console.error('💥 Test event trigger failed:', error);
       res.status(500).json({ 
         error: 'Failed to trigger test event',
         details: error instanceof Error ? error.message : 'Unknown error'
@@ -2625,14 +2464,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           reviewSubmissionRate: parsedData.reviewSubmissionRate ?? null
         };
         
-        console.log('🔍 [DEV CAMPAIGN CREATE] 개발용 캠페인 생성:', {
-          timestamp: new Date().toISOString(),
-          brandId: campaignData.brandId,
-          productId: campaignData.productId,
-          surveyFormId: campaignData.surveyFormId,
-          name: campaignData.name
-        });
-        
         const campaign = await storage.createCampaign(campaignData);
         
         // Broadcast metrics update after campaign creation
@@ -2640,7 +2471,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         res.json(campaign);
       } catch (error) {
-        console.error("Error creating campaign:", error);
         res.status(400).json({ messageKey: "server.error.createCampaign", params: {}, error: error });
       }
     });

@@ -136,7 +136,6 @@ export default function InvitationPage() {
       }, 2000);
     },
     onError: (error: any) => {
-      console.error("Accept invitation error:", error);
       
       if (error.status === 401) {
         toast({

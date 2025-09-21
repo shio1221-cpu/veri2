@@ -27,12 +27,9 @@ class MetricsSystemVerification {
   private addResult(testName: string, passed: boolean, details: string, error?: string) {
     this.results.push({ testName, passed, details, error });
     const status = passed ? '✅' : '❌';
-    console.log(`${status} ${testName}: ${details}`);
-    if (error) console.log(`   Error: ${error}`);
   }
 
   async test1_DatabaseDialectCompatibility() {
-    console.log('\n🔍 Test 1: Database Dialect & SQL Compatibility');
     
     try {
       // Test PostgreSQL-specific functions work correctly
@@ -81,7 +78,6 @@ class MetricsSystemVerification {
   }
 
   async test2_StorageMethodsComplete() {
-    console.log('\n🔍 Test 2: Storage Methods Complete Implementation');
     
     const methods = [
       'getTimeSeriesMetrics',
@@ -136,7 +132,6 @@ class MetricsSystemVerification {
   }
 
   async test3_DatabaseSchemaCompatibility() {
-    console.log('\n🔍 Test 3: Database Schema & Column Structure');
     
     try {
       // Test actual table structure matches queries
@@ -187,7 +182,6 @@ class MetricsSystemVerification {
   }
 
   async test4_TypeSafetyAndErrorHandling() {
-    console.log('\n🔍 Test 4: Type Safety & Error Handling');
 
     try {
       // Test with invalid date ranges
@@ -236,7 +230,6 @@ class MetricsSystemVerification {
   }
 
   async test5_EndToEndAPIFunctionality() {
-    console.log('\n🔍 Test 5: End-to-End API Functionality');
 
     try {
       // Test dashboard summary (most comprehensive test)
@@ -286,8 +279,6 @@ class MetricsSystemVerification {
   }
 
   async runAllTests() {
-    console.log('🚀 VeriCrew Metrics API System - Comprehensive Verification\n');
-    console.log('Testing all critical fixes for chart data API system...\n');
 
     await this.test1_DatabaseDialectCompatibility();
     await this.test2_StorageMethodsComplete();
@@ -299,32 +290,17 @@ class MetricsSystemVerification {
   }
 
   generateReport() {
-    console.log('\n' + '='.repeat(60));
-    console.log('📊 VERIFICATION REPORT - VeriCrew Metrics API System');
-    console.log('='.repeat(60));
 
     const passed = this.results.filter(r => r.passed).length;
     const total = this.results.length;
     
-    console.log(`\n🎯 Overall Result: ${passed}/${total} tests passed`);
     
     if (passed === total) {
-      console.log('\n🎉 SUCCESS: All critical issues have been resolved!');
-      console.log('✅ DB dialect compatibility (PostgreSQL confirmed)');
-      console.log('✅ Complete storage method implementations'); 
-      console.log('✅ Database schema compatibility verified');
-      console.log('✅ Type safety and error handling working');
-      console.log('✅ End-to-end API functionality confirmed');
-      console.log('\n🚀 The VeriCrew chart data API system is fully operational!');
     } else {
-      console.log('\n⚠️  Some issues remain to be resolved:');
       this.results.filter(r => !r.passed).forEach(result => {
-        console.log(`❌ ${result.testName}: ${result.details}`);
-        if (result.error) console.log(`   Error: ${result.error}`);
       });
     }
 
-    console.log('\n' + '='.repeat(60) + '\n');
   }
 }
 
@@ -334,5 +310,4 @@ export { MetricsSystemVerification };
 // If running directly, execute the tests
 if (require.main === module) {
   const verification = new MetricsSystemVerification();
-  verification.runAllTests().catch(console.error);
 }

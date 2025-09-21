@@ -124,7 +124,6 @@ export default function ReviewSystem() {
           description: t('msg.photoUploaded.desc', {}, 'Photo uploaded successfully!'),
         });
       } catch (error) {
-        console.error("Error setting photo ACL:", error);
         toast({
           title: t('msg.uploadWarning.title', {}, 'Warning'),
           description: t('msg.uploadWarning.desc', {}, 'Photo uploaded but permissions may not be set correctly'),

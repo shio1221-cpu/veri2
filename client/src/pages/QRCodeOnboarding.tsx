@@ -110,10 +110,8 @@ export default function QRCodeOnboarding() {
       });
     },
     onSuccess: () => {
-      console.log("QR code registration marked as complete");
     },
     onError: (error) => {
-      console.error("Failed to mark registration complete:", error);
       // Don't block user flow for tracking update failures
     },
   });

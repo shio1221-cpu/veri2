@@ -213,7 +213,6 @@ export class GamificationService {
         : POINT_VALUES[reason as keyof typeof POINT_VALUES];
       
       if (pointsToAward === undefined) {
-        console.error(`Gamification Error: Unknown point type "${reason}" for user ${userId}. Available types: ${Object.keys(POINT_VALUES).join(', ')}`);
         return;
       }
       
@@ -253,20 +252,16 @@ export class GamificationService {
         .limit(1);
       
       if (existingTransaction.length > 0) {
-        console.log(`Gamification: Skipping duplicate transaction "${reason}" for user ${userId} (ref: ${referenceId}, type: ${referenceType})`);
         return; // Already awarded, skip
       }
 
-      console.log(`Gamification: Awarding ${pointsToAward} points to user ${userId} for "${reason}" (ref: ${referenceId}, type: ${referenceType})`);
 
       // Validate transaction before creating
       if (pointsToAward < 0) {
-        console.error(`Gamification Error: Cannot award negative points (${pointsToAward}) to user ${userId} for "${reason}"`);
         return;
       }
 
       if (pointsToAward > 10000) {
-        console.warn(`Gamification Warning: Large point award (${pointsToAward}) to user ${userId} for "${reason}" - this might be a bug`);
       }
 
       // Create point transaction
@@ -293,9 +288,7 @@ export class GamificationService {
       // Check for achievements
       await this.checkAchievements(userId, reason, referenceId, referenceType);
       
-      console.log(`Gamification: Successfully awarded ${pointsToAward} points to user ${userId} for "${reason}"`);
     } catch (error) {
-      console.error(`Gamification Error: Failed to award points for "${reason}" to user ${userId}:`, error);
       // Don't throw error to prevent breaking the main flow
     }
   }
@@ -622,7 +615,6 @@ export class GamificationService {
       await this.checkAchievements(authorId, "HELPFUL_VOTE_RECEIVED", voteId, "vote");
       
     } catch (error) {
-      console.error('Failed to award helpful vote points:', error);
     }
   }
 

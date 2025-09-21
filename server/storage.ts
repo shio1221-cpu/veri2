@@ -558,7 +558,6 @@ export class DatabaseStorage implements IStorage {
         }
         
         // Handle other errors (like gamification service issues)
-        console.error("Error checking campaign eligibility:", error);
         throw new Error("Unable to verify campaign eligibility");
       }
     }
@@ -856,7 +855,6 @@ export class DatabaseStorage implements IStorage {
       });
 
     } catch (error) {
-      console.error('Error accepting campaign invitation:', error);
       return { success: false, error: 'Failed to accept invitation' };
     }
   }
@@ -957,7 +955,6 @@ export class DatabaseStorage implements IStorage {
         // 🎯 Award helpful vote points using both voteId and reviewId
         await gamificationService.awardHelpfulVotePoints(result.id, vote.reviewId);
       } catch (error) {
-        console.error('Failed to award helpful vote points after successful vote creation:', error);
         // Don't fail the vote creation if gamification fails
       }
     }
@@ -993,7 +990,6 @@ export class DatabaseStorage implements IStorage {
         const authorId = await this.getReviewAuthor(reviewId);
         await gamificationService.deductHelpfulVotePoints(deletedVotes[0].id, authorId);
       } catch (error) {
-        console.error('Failed to deduct helpful vote points after vote deletion:', error);
       }
     }
     */
@@ -1832,7 +1828,6 @@ export class DatabaseStorage implements IStorage {
         };
       });
     } catch (error) {
-      console.error("Error consuming QR code:", error);
       return {
         success: false,
         code: QR_CODE_ERROR_CODES.UNAUTHORIZED,
@@ -3267,12 +3262,9 @@ async function initializeSeedData() {
         await db.insert(skinQuizQuestions).values(question);
       }
 
-      console.log("Skin quiz seed data created successfully");
     }
 
-    console.log("Seed data initialized successfully");
   } catch (error) {
-    console.error("Failed to initialize seed data:", error);
   }
 }
 

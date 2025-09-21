@@ -106,7 +106,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
     const host = window.location.host;
     
     const wsUrl = `${protocol}//${host}/ws/admin/metrics`;
-    console.log('🔗 WebSocket URL constructed:', wsUrl);
     
     return wsUrl;
   }, []);
@@ -146,7 +145,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
   const resetReconnectionState = useCallback(() => {
     reconnectAttemptRef.current = 0;
     currentReconnectIntervalRef.current = WS_CONFIG.initialReconnectInterval;
-    console.log('🔄 Reconnection state reset - successful connection');
   }, []);
 
   // Send WebSocket message
@@ -156,7 +154,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
         wsRef.current.send(JSON.stringify(message));
         return true;
       } catch (error) {
-        console.error('Failed to send WebSocket message:', error);
         return false;
       }
     }
@@ -177,7 +174,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
       
       // Check if we missed too many pongs
       if (timeSinceLastPong > WS_CONFIG.pingInterval * 2) {
-        console.warn('⚠️ No pong received for too long, connection may be dead');
         if (wsRef.current) {
           wsRef.current.close(4001, 'Ping timeout');
         }
@@ -185,11 +181,9 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
       }
       
       if (!sendMessage({ type: 'PING' })) {
-        console.warn('⚠️ Failed to send ping, connection might be dead');
         return;
       }
       
-      console.log('🏓 Ping sent, waiting for pong...');
       
       // Set timeout for pong response
       if (pongTimeoutRef.current) {
@@ -197,7 +191,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
       }
       
       pongTimeoutRef.current = setTimeout(() => {
-        console.warn('⏱️ Pong timeout - no response to ping within 5 seconds');
         if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
           wsRef.current.close(4002, 'Pong timeout');
         }
@@ -219,11 +212,9 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
           // Update TanStack Query cache
           queryClient.setQueryData(["/api/admin/reports/metrics"], message.data);
           
-          console.log('Metrics updated via WebSocket:', message.data);
           break;
 
         case 'SUBSCRIPTION_CONFIRMED':
-          console.log('WebSocket subscription confirmed:', message.message);
           setConnectionStatus('connected');
           setError(null);
           
@@ -245,12 +236,10 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
           break;
 
         case 'ERROR':
-          console.error('WebSocket error:', message.message, message.code);
           setError(message.message);
           
           if (message.code === WSErrorCode.UNAUTHORIZED) {
             // Token might be expired, try to get new token
-            console.log('WebSocket unauthorized, refreshing token...');
             refetchToken();
             
             // Only show unauthorized toast once
@@ -274,7 +263,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
         case 'PONG':
           // Keep connection alive
           lastPongRef.current = Date.now();
-          console.log('🏓 Pong received - connection alive');
           
           // Clear pong timeout
           if (pongTimeoutRef.current) {
@@ -284,7 +272,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
           break;
 
         case 'REALTIME_EVENT':
-          console.log('Real-time event received:', message.event);
           // Add new event to the beginning of the list
           setRecentEvents(prev => {
             const newEvents = [message.event, ...prev.slice(0, maxEvents - 1)];
@@ -318,7 +305,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
           break;
 
         case 'DASHBOARD_SUMMARY_UPDATE':
-          console.log('Dashboard summary update received:', message.data);
           setDashboardSummary(message.data);
           setRecentEvents(message.data.recentActivity || []);
           setLastUpdated(Date.now());
@@ -328,7 +314,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
           break;
 
         case 'INITIAL_DASHBOARD_DATA':
-          console.log('Initial dashboard data received:', message.data);
           setDashboardSummary(message.data);
           setRecentEvents(message.data.recentActivity || []);
           setTotalEvents(message.data.recentActivity?.length || 0);
@@ -339,10 +324,8 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
           break;
 
         default:
-          console.warn('Unknown WebSocket message type:', message);
       }
     } catch (error) {
-      console.error('Failed to parse WebSocket message:', event.data, error);
     }
   }, [queryClient, setupPingInterval, toast, t, refetchToken]);
 
@@ -359,11 +342,9 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
 
     // Korean requirement: If no token available, try to fetch it
     if (!accessTokenRef.current) {
-      console.log('No access token available, attempting to fetch...');
       try {
         const { data: newTokenData } = await refetchToken();
         if (!newTokenData?.token) {
-          console.error('Failed to obtain authentication token after refetch');
           setError('Failed to obtain authentication token');
           setConnectionStatus('error');
           return;
@@ -371,7 +352,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
         // Update the token ref immediately
         accessTokenRef.current = newTokenData.token;
       } catch (error) {
-        console.error('Failed to fetch WebSocket token:', error);
         setError('Authentication failed');
         setConnectionStatus('error');
         return;
@@ -380,7 +360,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
 
     try {
       const wsUrl = getWebSocketUrl();
-      console.log('Connecting to WebSocket:', wsUrl);
       
       setConnectionStatus('connecting');
       setError(null);
@@ -391,7 +370,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
       // Connection timeout
       connectionTimeoutRef.current = setTimeout(() => {
         if (ws.readyState === WebSocket.CONNECTING) {
-          console.error('WebSocket connection timeout');
           ws.close();
           setConnectionStatus('error');
           setError('Connection timeout');
@@ -399,7 +377,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
       }, WS_CONFIG.connectionTimeout);
 
       ws.onopen = () => {
-        console.log('WebSocket connected');
         clearTimeout(connectionTimeoutRef.current!);
         
         // Subscribe to metrics updates with authentication token
@@ -409,7 +386,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
         };
         
         if (!sendMessage(subscribeMessage)) {
-          console.error('Failed to send subscription message');
           ws.close();
           setConnectionStatus('error');
           setError('Failed to subscribe to metrics');
@@ -419,7 +395,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
       ws.onmessage = handleMessage;
 
       ws.onclose = (event) => {
-        console.log('WebSocket closed:', event.code, event.reason);
         clearTimeouts();
         
         if (wsRef.current === ws) {
@@ -431,7 +406,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
           
           // Check network connectivity before attempting reconnect
           if (!networkStateRef.current) {
-            console.log('📵 Network is offline, waiting for network to come back online');
             setError('Network is offline');
             return;
           }
@@ -442,7 +416,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
             const reconnectInterval = getReconnectInterval();
             currentReconnectIntervalRef.current = reconnectInterval;
             
-            console.log(`🔄 Attempting reconnect ${reconnectAttemptRef.current}/${WS_CONFIG.maxReconnectAttempts} in ${reconnectInterval}ms (exponential backoff)`);
             
             reconnectTimeoutRef.current = setTimeout(() => {
               connect();
@@ -454,7 +427,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
               description: t('websocket.reconnecting.desc', {}, `Attempt ${reconnectAttemptRef.current}/${WS_CONFIG.maxReconnectAttempts} in ${Math.ceil(reconnectInterval/1000)}s`),
             });
           } else {
-            console.error('❌ Max reconnect attempts reached');
             setConnectionStatus('error');
             setError('Connection lost - max retry attempts reached');
             
@@ -468,14 +440,12 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
       };
 
       ws.onerror = (error) => {
-        console.error('WebSocket error:', error);
         setConnectionStatus('error');
         setError('WebSocket connection error');
         clearTimeouts();
       };
 
     } catch (error) {
-      console.error('Failed to create WebSocket connection:', error);
       setConnectionStatus('error');
       setError('Failed to create WebSocket connection');
     }
@@ -483,7 +453,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
 
   // Disconnect from WebSocket
   const disconnect = useCallback(() => {
-    console.log('Manually disconnecting WebSocket');
     setIsManualDisconnect(true);
     clearTimeouts();
     
@@ -501,7 +470,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
 
   // Manual reconnect function
   const reconnect = useCallback(() => {
-    console.log('🔄 Manual reconnect requested');
     setIsManualDisconnect(false);
     
     // Reset reconnection state for fresh start
@@ -520,7 +488,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
     refetchToken().then(() => {
       setTimeout(connect, 100); // Small delay to ensure token is available
     }).catch((error) => {
-      console.error('💥 Failed to refetch token for manual reconnect:', error);
       setError('Failed to authenticate for reconnection');
       setConnectionStatus('error');
     });
@@ -529,14 +496,11 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
   // Start connection when user is authenticated admin - Korean requirement
   useEffect(() => {
     if (isAuthenticated && isAdmin && !isManualDisconnect) {
-      console.log('User is authenticated admin, attempting WebSocket connection...');
       connect();
     } else if (isAuthenticated && !isAdmin) {
-      console.log('User is authenticated but not admin, WebSocket connection not available');
       setError('Admin privileges required for real-time metrics');
       setConnectionStatus('error');
     } else if (!isAuthenticated) {
-      console.log('User not authenticated, WebSocket connection not available');
       setConnectionStatus('disconnected');
     }
   }, [isAuthenticated, isAdmin, connect, isManualDisconnect]);
@@ -544,7 +508,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
   // Handle token errors with better user feedback
   useEffect(() => {
     if (tokenError) {
-      console.error('Failed to get WebSocket token:', tokenError);
       setConnectionStatus('error');
       
       if (isUnauthorizedError(tokenError as Error)) {
@@ -560,7 +523,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
         }
       } else {
         setError('Failed to authenticate WebSocket connection');
-        console.error('WebSocket token error details:', {
           message: (tokenError as Error)?.message,
           status: (tokenError as any)?.status,
           statusText: (tokenError as any)?.statusText,
@@ -575,11 +537,9 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
   // Network connectivity monitoring
   useEffect(() => {
     const handleOnline = () => {
-      console.log('🌐 Network is back online');
       networkStateRef.current = true;
       
       if (connectionStatus === 'disconnected' && !isManualDisconnect) {
-        console.log('🔄 Network restored, attempting to reconnect...');
         // Wait a bit for network to stabilize
         setTimeout(() => {
           if (networkStateRef.current && !isManualDisconnect) {
@@ -590,7 +550,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
     };
     
     const handleOffline = () => {
-      console.log('📵 Network went offline');
       networkStateRef.current = false;
       setError('Network is offline');
       
@@ -623,15 +582,12 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
       setConnectionStatus('connecting');
     } else if (tokenError) {
       // Let token error handler manage the error state
-      console.log('Waiting for token resolution before connecting');
     } else {
       // Token is loading, wait for it
-      console.log('Waiting for WebSocket authentication token...');
     }
     
     return () => {
       // Cleanup on unmount
-      console.log('🧿 Cleaning up WebSocket on component unmount');
       setIsManualDisconnect(true);
       clearTimeouts();
       
@@ -642,7 +598,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
             wsRef.current.send(JSON.stringify({ type: 'UNSUBSCRIBE_METRICS' }));
           }
         } catch (error) {
-          console.warn('Failed to send unsubscribe message during cleanup:', error);
         }
         
         wsRef.current.close(1000, 'Component unmount');

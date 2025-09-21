@@ -61,7 +61,6 @@ export function HelpfulVoteButton({
       setOptimisticVoted(hasVoted);
       setOptimisticCount(helpfulCount);
       
-      console.error("Error adding vote:", error);
       toast({
         title: t('vote.error', {}, 'Failed to vote'),
         description: t('vote.errorDesc', {}, 'Please try again.'),
@@ -95,7 +94,6 @@ export function HelpfulVoteButton({
       setOptimisticVoted(hasVoted);
       setOptimisticCount(helpfulCount);
       
-      console.error("Error removing vote:", error);
       toast({
         title: t('vote.error', {}, 'Failed to remove vote'),
         description: t('vote.errorDesc', {}, 'Please try again.'),

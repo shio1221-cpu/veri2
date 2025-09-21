@@ -74,53 +74,28 @@ export default function PublicOnboarding() {
 
   // 설문 완료 및 회원가입
   const handleCompleteOnboarding = async (provider: 'google' | 'apple') => {
-    console.log('🚀🚀🚀 [URGENT TEST] 버튼 클릭 확인됨!!! Provider:', provider);
-    console.log('🚀🚀🚀 [URGENT TEST] 현재 시간:', new Date().toISOString());
-    console.log('🚀🚀🚀 [URGENT TEST] 이 로그가 보이면 버튼 클릭은 정상 작동');
     
     setIsSubmitting(true);
     
     try {
       // ② 설문 데이터가 localStorage에 저장된 직후
       saveToLocalStorage(formData);
-      console.log('💾 [STEP 2] 설문 데이터 localStorage 저장 완료:', {
-        timestamp: new Date().toISOString(),
-        dataKeys: Object.keys(formData),
-        formData: formData,
-        localStorageKey: 'vericrew_onboarding_data'
-      });
       
       // localStorage에 실제로 저장되었는지 즉시 확인
       const savedData = localStorage.getItem('vericrew_onboarding_data');
-      console.log('✅ [STEP 2.5] localStorage 저장 검증:', {
-        savedSuccessfully: !!savedData,
-        savedDataLength: savedData?.length || 0,
-        parsedData: savedData ? JSON.parse(savedData) : null
-      });
       
       // ③ Firebase 회원가입 함수 호출 직전
-      console.log('🔥 [STEP 3] Firebase 회원가입 함수 호출 시작 - Provider:', provider);
       
       // Firebase 회원가입 실행
       if (provider === 'google') {
-        console.log('📱 [STEP 3.1] Google 로그인 함수 호출');
         await loginWithGoogle();
       } else {
-        console.log('🍎 [STEP 3.2] Apple 로그인 함수 호출');
         await loginWithApple();
       }
       
       // 이 지점은 리디렉션 때문에 실행되지 않을 수 있음
-      console.log('⚠️ [STEP 4] Firebase 함수 호출 후 - 이 로그가 보이면 리디렉션이 실패했을 가능성');
       
     } catch (error) {
-      console.error('💥 [ERROR] 회원가입 과정에서 오류 발생:', {
-        timestamp: new Date().toISOString(),
-        provider: provider,
-        error: error,
-        errorMessage: error instanceof Error ? error.message : String(error),
-        errorStack: error instanceof Error ? error.stack : undefined
-      });
       
       // 사용자에게 명확한 오류 메시지 표시
       alert('죄송합니다. 가입 과정에 오류가 발생했습니다. 잠시 후 다시 시도해주세요.\n\n오류 정보: ' + (error instanceof Error ? error.message : String(error)));
@@ -170,21 +145,6 @@ export default function PublicOnboarding() {
         default: return false;
       }
     })();
-    
-    console.log('🔍🔍🔍 [VALIDATION DEBUG] 단계 유효성 검사:', {
-      currentStep,
-      valid,
-      isSubmitting,
-      formData: {
-        skinType: formData.skinType,
-        skinConcerns: formData.skinConcerns,
-        interests: formData.interests,
-        experience: formData.experience,
-        age: formData.age,
-        location: formData.location
-      },
-      buttonDisabled: !valid || isSubmitting
-    });
     
     return valid;
   };
@@ -365,9 +325,6 @@ export default function PublicOnboarding() {
                     <div className="space-y-2">
                       <Button
                         onClick={() => {
-                          console.log('🚀🚀🚀 [GOOGLE BUTTON] 클릭 이벤트 시작!');
-                          console.log('🚀🚀🚀 [GOOGLE BUTTON] isStepValid:', isStepValid());
-                          console.log('🚀🚀🚀 [GOOGLE BUTTON] isSubmitting:', isSubmitting);
                           handleCompleteOnboarding('google');
                         }}
                         disabled={!isStepValid() || isSubmitting}
@@ -388,9 +345,6 @@ export default function PublicOnboarding() {
 
                       <Button
                         onClick={() => {
-                          console.log('🚀🚀🚀 [APPLE BUTTON] 클릭 이벤트 시작!');
-                          console.log('🚀🚀🚀 [APPLE BUTTON] isStepValid:', isStepValid());
-                          console.log('🚀🚀🚀 [APPLE BUTTON] isSubmitting:', isSubmitting);
                           handleCompleteOnboarding('apple');
                         }}
                         disabled={!isStepValid() || isSubmitting}

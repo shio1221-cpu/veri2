@@ -446,7 +446,6 @@ export default function AdminTabs() {
       setModerationAction(null);
     },
     onError: (error) => {
-      console.error("Role update error:", error);
       toast({
         title: t('msg.error.title', {}, 'Error'),
         description: t('msg.roleUpdateError.desc', {}, 'Failed to update user role.'),
@@ -469,7 +468,6 @@ export default function AdminTabs() {
       setModerationAction(null);
     },
     onError: (error) => {
-      console.error("Ban user error:", error);
       toast({
         title: t('msg.error.title', {}, 'Error'),
         description: t('msg.banUserError.desc', {}, 'Failed to ban user.'),
@@ -492,7 +490,6 @@ export default function AdminTabs() {
       setModerationAction(null);
     },
     onError: (error) => {
-      console.error("Unban user error:", error);
       toast({
         title: t('msg.error.title', {}, 'Error'),
         description: t('msg.unbanUserError.desc', {}, 'Failed to unban user.'),
@@ -525,7 +522,6 @@ export default function AdminTabs() {
         newSet.delete(variables.campaignId);
         return newSet;
       });
-      console.error("Create invitation error:", error);
       toast({
         title: t('msg.error.title', {}, 'Error'),
         description: t('msg.invitationError.desc', {}, 'Failed to create invitation link.'),
@@ -985,7 +981,6 @@ export default function AdminTabs() {
         description: t('msg.linkCopied.desc', {}, 'Invitation link copied to clipboard!'),
       });
     } catch (error) {
-      console.error('Failed to copy to clipboard:', error);
       toast({
         title: t('msg.error.title', {}, 'Error'),
         description: t('msg.copyError.desc', {}, 'Failed to copy link to clipboard.'),
@@ -1393,7 +1388,6 @@ export default function AdminTabs() {
         description: t('msg.downloadSuccess.desc', {}, 'Crew data CSV downloaded successfully!'),
       });
     } catch (error) {
-      console.error('Error downloading crew CSV:', error);
       toast({
         title: t('msg.downloadFailed.title', {}, 'Download Failed'),
         description: t('msg.downloadFailed.desc', {}, 'Failed to download crew CSV. Please try again.'),
@@ -1450,7 +1444,6 @@ export default function AdminTabs() {
         description: t('msg.downloadSuccess.desc', {}, `${reportType} report downloaded successfully!`),
       });
     } catch (error) {
-      console.error('Error downloading CSV report:', error);
       toast({
         title: t('msg.downloadFailed.title', {}, 'Download Failed'),
         description: t('msg.downloadFailed.desc', {}, 'Failed to download report. Please try again.'),

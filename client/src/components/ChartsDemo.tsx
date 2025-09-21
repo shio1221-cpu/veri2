@@ -52,7 +52,6 @@ export default function ChartsDemo() {
 
   // Export functionality
   const handleExport = () => {
-    console.log("Exporting chart data...");
     // Implementation would go here
   };
 

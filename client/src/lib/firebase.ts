@@ -14,13 +14,11 @@ import {
 const getCurrentDomain = () => {
   if (typeof window !== 'undefined') {
     const hostname = window.location.hostname;
-    console.log('🌐 [DOMAIN] 현재 도메인 감지:', hostname);
     
     // Firebase Console에서 허용된 도메인 목록에 추가해야 함
     // Replit 환경에서는 Firebase 기본 도메인을 사용해야 함
     // 실제 Replit 도메인은 Firebase Console에서 별도로 추가 필요
     
-    console.log('🌐 [DOMAIN] Firebase 기본 도메인 사용 - Replit 도메인은 Firebase Console에서 허용 리스트에 추가 필요');
   }
   
   // Firebase 기본 도메인 사용 (Firebase Console에서 Replit 도메인 허용 필요)
@@ -37,27 +35,8 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
-console.log('🔥🔥🔥 [FIREBASE INIT] Firebase 초기화 시작:', {
-  timestamp: new Date().toISOString(),
-  currentDomain,
-  currentURL: window.location.href,
-  config: {
-    hasApiKey: !!import.meta.env.VITE_FIREBASE_API_KEY,
-    hasProjectId: !!import.meta.env.VITE_FIREBASE_PROJECT_ID,
-    hasAppId: !!import.meta.env.VITE_FIREBASE_APP_ID,
-    authDomain: currentDomain,
-    originalAuthDomain: `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebaseapp.com`
-  }
-});
-
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
-
-console.log('✅✅✅ [FIREBASE INIT] Firebase 초기화 완료:', {
-  timestamp: new Date().toISOString(),
-  appName: app.name,
-  authCurrentUser: auth.currentUser
-});
 
 // Auth Providers with custom parameters
 const googleProvider = new GoogleAuthProvider();
@@ -73,38 +52,17 @@ appleProvider.addScope('name');
 
 // 통합 로그인 함수 (팝업 방식으로 변경 - Replit 환경에서 더 안정적)
 export const signInWithProvider = (provider: AuthProvider) => {
-  console.log('🔥 [FIREBASE] signInWithPopup 사용 - Replit 환경 최적화');
   return signInWithPopup(auth, provider);
 };
 
 // 제공업체별 로그인 함수
 export const signInWithGoogle = async () => {
   try {
-    console.log('🔥 [FIREBASE] Google signInWithPopup 시작:', {
-      timestamp: new Date().toISOString(),
-      provider: 'google',
-      currentURL: window.location.href,
-      authState: auth.currentUser ? 'logged_in' : 'logged_out'
-    });
     
     const result = await signInWithProvider(googleProvider);
     
-    console.log('✅ [FIREBASE] Google signInWithPopup 성공:', {
-      timestamp: new Date().toISOString(),
-      user: result.user,
-      providerId: result.providerId,
-      operationType: result.operationType
-    });
-    
     return result;
   } catch (error) {
-    console.error('💥 [FIREBASE ERROR] Google 로그인 실패:', {
-      timestamp: new Date().toISOString(),
-      error: error,
-      errorCode: (error as any)?.code,
-      errorMessage: (error as any)?.message,
-      stack: (error as any)?.stack
-    });
     
     // 특정 Firebase 오류 처리
     if ((error as any)?.code === 'auth/email-already-in-use') {
@@ -121,31 +79,11 @@ export const signInWithGoogle = async () => {
 
 export const signInWithApple = async () => {
   try {
-    console.log('🔥 [FIREBASE] Apple signInWithPopup 시작:', {
-      timestamp: new Date().toISOString(),
-      provider: 'apple',
-      currentURL: window.location.href,
-      authState: auth.currentUser ? 'logged_in' : 'logged_out'
-    });
     
     const result = await signInWithProvider(appleProvider);
     
-    console.log('✅ [FIREBASE] Apple signInWithPopup 성공:', {
-      timestamp: new Date().toISOString(),
-      user: result.user,
-      providerId: result.providerId,
-      operationType: result.operationType
-    });
-    
     return result;
   } catch (error) {
-    console.error('💥 [FIREBASE ERROR] Apple 로그인 실패:', {
-      timestamp: new Date().toISOString(),
-      error: error,
-      errorCode: (error as any)?.code,
-      errorMessage: (error as any)?.message,
-      stack: (error as any)?.stack
-    });
     
     // 특정 Firebase 오류 처리
     if ((error as any)?.code === 'auth/email-already-in-use') {
@@ -163,34 +101,11 @@ export const signInWithApple = async () => {
 // 리디렉션 후 결과 처리
 export const handleRedirectResult = async () => {
   try {
-    console.log('🔍 [FIREBASE] getRedirectResult 호출 시작:', {
-      timestamp: new Date().toISOString(),
-      currentURL: window.location.href,
-      authState: auth.currentUser ? 'logged_in' : 'logged_out'
-    });
     
     const result = await getRedirectResult(auth);
     
-    console.log('📋 [FIREBASE] getRedirectResult 결과:', {
-      timestamp: new Date().toISOString(),
-      hasResult: !!result,
-      hasUser: !!result?.user,
-      userId: result?.user?.uid,
-      userEmail: result?.user?.email,
-      providerId: result?.providerId,
-      operationType: result?.operationType,
-      fullResult: result
-    });
-    
     return result;
   } catch (error) {
-    console.error('💥 [FIREBASE ERROR] getRedirectResult 실패:', {
-      timestamp: new Date().toISOString(),
-      error: error,
-      errorCode: (error as any)?.code,
-      errorMessage: (error as any)?.message,
-      stack: (error as any)?.stack
-    });
     
     // 특정 Firebase 오류 처리
     if ((error as any)?.code === 'auth/email-already-in-use') {

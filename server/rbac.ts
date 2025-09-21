@@ -52,7 +52,6 @@ export async function getUserRoles(userId: string): Promise<RoleArray> {
     // Backward compatibility: map isAdmin to roles
     return getDefaultUserRoles(user.isAdmin || false);
   } catch (error) {
-    console.error(`Error fetching user roles for ${userId}:`, error);
     return [];
   }
 }
@@ -112,11 +111,6 @@ export const loadUserRBAC: RequestHandler = async (req: RBACRequest, res, next) 
       const existingUserByEmail = await storage.getUserByEmail(req.user.claims.email || '');
       
       if (existingUserByEmail) {
-        console.log('🔧 [RBAC] 기존 이메일 사용자 발견 - Firebase UID 매핑:', {
-          existingUserId: existingUserByEmail.id,
-          firebaseUserId: userId,
-          email: req.user.claims.email
-        });
         user = existingUserByEmail;
       } else {
         return res.status(401).json({ 
@@ -146,7 +140,6 @@ export const loadUserRBAC: RequestHandler = async (req: RBACRequest, res, next) 
 
     next();
   } catch (error) {
-    console.error("RBAC middleware error:", error);
     res.status(500).json({ 
       message: "Authorization check failed",
       error: "AUTHORIZATION_ERROR" 
@@ -174,7 +167,6 @@ export function requirePermission(permission: Permission): RequestHandler {
       if (!hasRequiredPermission) {
         const userId = req.rbacUser.id;
         const userEmail = req.rbacUser.email || 'unknown';
-        console.warn(`User ${userId} (${userEmail}) attempted to access endpoint requiring '${permission}' permission: ${req.method} ${req.path}`);
         
         return res.status(403).json({ 
           message: "You do not have permission to perform this action.",
@@ -186,7 +178,6 @@ export function requirePermission(permission: Permission): RequestHandler {
 
       next();
     } catch (error) {
-      console.error("Permission check error:", error);
       res.status(500).json({ 
         message: "Permission check failed",
         error: "PERMISSION_CHECK_ERROR" 
@@ -215,7 +206,6 @@ export function requireAnyPermission(permissions: Permission[]): RequestHandler 
       if (!hasRequiredPermission) {
         const userId = req.rbacUser.id;
         const userEmail = req.rbacUser.email || 'unknown';
-        console.warn(`User ${userId} (${userEmail}) attempted to access endpoint requiring any of [${permissions.join(', ')}] permissions: ${req.method} ${req.path}`);
         
         return res.status(403).json({ 
           message: "You do not have permission to perform this action.",
@@ -227,7 +217,6 @@ export function requireAnyPermission(permissions: Permission[]): RequestHandler 
 
       next();
     } catch (error) {
-      console.error("Permission check error:", error);
       res.status(500).json({ 
         message: "Permission check failed",
         error: "PERMISSION_CHECK_ERROR" 
@@ -256,7 +245,6 @@ export function requireAllPermissions(permissions: Permission[]): RequestHandler
       if (!hasRequiredPermissions) {
         const userId = req.rbacUser.id;
         const userEmail = req.rbacUser.email || 'unknown';
-        console.warn(`User ${userId} (${userEmail}) attempted to access endpoint requiring all of [${permissions.join(', ')}] permissions: ${req.method} ${req.path}`);
         
         return res.status(403).json({ 
           message: "You do not have permission to perform this action.",
@@ -268,7 +256,6 @@ export function requireAllPermissions(permissions: Permission[]): RequestHandler
 
       next();
     } catch (error) {
-      console.error("Permission check error:", error);
       res.status(500).json({ 
         message: "Permission check failed",
         error: "PERMISSION_CHECK_ERROR" 
@@ -303,7 +290,6 @@ export const isAdminCompat: RequestHandler = async (req: RBACRequest, res, next)
     if (!hasAdminPermission) {
       const userId = req.rbacUser?.id;
       const userEmail = req.rbacUser?.email || 'unknown';
-      console.warn(`Non-admin user ${userId} (${userEmail}) attempted to access admin endpoint: ${req.method} ${req.path}`);
       
       return res.status(403).json({ 
         message: "Admin access required. You do not have permission to perform this action.",
@@ -315,7 +301,6 @@ export const isAdminCompat: RequestHandler = async (req: RBACRequest, res, next)
     req.adminUser = req.rbacUser;
     next();
   } catch (error) {
-    console.error("Admin compatibility check error:", error);
     res.status(500).json({ 
       message: "Authorization check failed",
       error: "AUTHORIZATION_ERROR" 

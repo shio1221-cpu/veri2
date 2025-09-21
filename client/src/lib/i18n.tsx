@@ -1756,7 +1756,6 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   const formatTemplate = (template: string, params: Record<string, any> = {}): string => {
     // Safety check: ensure template is a string
     if (typeof template !== 'string') {
-      console.warn(`[i18n] formatTemplate received non-string template:`, template);
       return String(template || '');
     }
     
@@ -1779,12 +1778,10 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
       missingKeyTracker.missingKeys.add(key);
       
       // Console warning with helpful context
-      console.warn(`[i18n] Missing translation key: "${key}" for language "${language}"`);
       
       // Show area-based suggestion if available
       const area = key.split('.')[0];
       if (area && !key.includes('.')) {
-        console.info(`[i18n] Consider using structured key format: "${area}.section.${key}"`);
       }
     }
     
@@ -1826,16 +1823,10 @@ if (import.meta.env.DEV) {
   (window as any).getI18nReport = () => {
     const report = missingKeyTracker.report();
     
-    console.group('🌍 VeriCrew i18n Coverage Report');
-    console.log(`📊 Total missing keys: ${report.total}`);
-    console.log('📂 Missing keys by area:', report.byArea);
     
     if (report.suggestions.length > 0) {
-      console.log('💡 Suggestions:', report.suggestions);
     }
     
-    console.log('📋 All missing keys:', report.keys);
-    console.groupEnd();
     
     return report;
   };
@@ -1843,13 +1834,9 @@ if (import.meta.env.DEV) {
   // Expose function to clear tracking data
   (window as any).clearI18nReport = () => {
     missingKeyTracker.missingKeys.clear();
-    console.log('🧹 i18n tracking data cleared');
   };
   
   // Welcome message for developers
-  console.log('🌍 VeriCrew i18n tracker enabled!');
-  console.log('📋 Run getI18nReport() to see missing translation keys');
-  console.log('🧹 Run clearI18nReport() to clear tracking data');
 }
 
 // 📤 Export missing key tracker for programmatic access

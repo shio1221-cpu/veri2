@@ -61,7 +61,6 @@ export class MetricsWebSocketServer {
     this.wss.on('connection', this.handleConnection.bind(this));
     this.setupPingInterval();
 
-    console.log('WebSocket server initialized for metrics broadcasting');
   }
 
   /**
@@ -80,8 +79,6 @@ export class MetricsWebSocketServer {
     const clientIP = req.socket.remoteAddress;
     const userAgent = req.headers['user-agent'];
     
-    console.log(`🔌 WebSocket connection attempt: ${connectionId} from ${clientIP}`);
-    console.log(`🔍 Connection details: User-Agent=${userAgent}`);
     
     const connection: WebSocketConnection = {
       id: connectionId,
@@ -94,12 +91,10 @@ export class MetricsWebSocketServer {
 
     this.connections.set(connectionId, connection);
 
-    console.log(`✅ WebSocket connection established: ${connectionId}`);
 
     // Set connection timeout
     const connectionTimer = setTimeout(() => {
       if (!connection.isAuthenticated) {
-        console.warn(`⏰ Connection timeout for ${connectionId} - authentication not completed within ${this.CONNECTION_TIMEOUT}ms`);
         this.sendErrorMessage(connection, 'Connection timeout - authentication required', WSErrorCode.CONNECTION_TIMEOUT);
         this.closeConnection(connectionId);
       }
@@ -107,50 +102,33 @@ export class MetricsWebSocketServer {
 
     ws.on('message', async (data: Buffer) => {
       try {
-        console.log(`📨 Message received from ${connectionId}: ${data.length} bytes`);
         await this.handleMessage(connection, data);
         clearTimeout(connectionTimer);
       } catch (error) {
-        console.error(`💥 Error handling message from ${connectionId}:`, {
-          error: error instanceof Error ? error.message : String(error),
-          stack: error instanceof Error ? error.stack : undefined,
-          messageSize: data.length,
-          connectionState: connection.state
-        });
         this.sendErrorMessage(connection, 'Invalid message format', WSErrorCode.INVALID_MESSAGE);
       }
     });
 
     ws.on('close', (code: number, reason: Buffer) => {
       const reasonString = reason.toString();
-      console.log(`🔌 WebSocket connection closed: ${connectionId}`);
-      console.log(`📊 Close details: code=${code}, reason="${reasonString}", wasAuthenticated=${connection.isAuthenticated}`);
       
       // Log close code meanings for debugging
       const closeCodeMeaning = this.getCloseCodeMeaning(code);
-      console.log(`🔍 Close code meaning: ${closeCodeMeaning}`);
       
       try {
         this.connections.delete(connectionId);
         clearTimeout(connectionTimer);
       } catch (error) {
-        console.error(`💥 Error during connection cleanup for ${connectionId}:`, error);
       }
     });
 
     ws.on('error', (error) => {
-      console.error(`💥 WebSocket error for ${connectionId}:`, {
-        error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-        connectionState: connection.state,
-        isAuthenticated: connection.isAuthenticated
-      });
-      
+      // Handle WebSocket errors
       try {
         this.connections.delete(connectionId);
         clearTimeout(connectionTimer);
       } catch (cleanupError) {
-        console.error(`💥 Error during error cleanup for ${connectionId}:`, cleanupError);
+        // Ignore cleanup errors
       }
     });
 
@@ -163,9 +141,7 @@ export class MetricsWebSocketServer {
         type: 'SUBSCRIPTION_CONFIRMED',
         message: 'Connected - please authenticate to subscribe to metrics updates'
       });
-      console.log(`📤 Initial message sent to ${connectionId}`);
     } catch (error) {
-      console.error(`💥 Error sending initial message to ${connectionId}:`, error);
     }
   }
 
@@ -175,16 +151,11 @@ export class MetricsWebSocketServer {
   private async handleMessage(connection: WebSocketConnection, data: Buffer) {
     try {
       const messageText = data.toString();
-      console.log(`📝 Processing message from ${connection.id}: ${messageText.substring(0, 100)}${messageText.length > 100 ? '...' : ''}`);
       
       let message: any;
       try {
         message = JSON.parse(messageText) as ClientMessage;
       } catch (parseError) {
-        console.error(`💥 JSON parse error for ${connection.id}:`, {
-          error: parseError instanceof Error ? parseError.message : String(parseError),
-          messageText: messageText.substring(0, 200)
-        });
         this.sendErrorMessage(connection, 'Invalid JSON format', WSErrorCode.INVALID_MESSAGE);
         return;
       }
@@ -192,16 +163,11 @@ export class MetricsWebSocketServer {
       // Validate message format
       const validationResult = clientMessageSchema.safeParse(message);
       if (!validationResult.success) {
-        console.error(`💥 Message validation failed for ${connection.id}:`, {
-          errors: validationResult.error.issues,
-          receivedMessage: message
-        });
         this.sendErrorMessage(connection, 'Invalid message format', WSErrorCode.INVALID_MESSAGE);
         return;
       }
 
       const validMessage = validationResult.data;
-      console.log(`✅ Valid message received from ${connection.id}: type=${validMessage.type}`);
 
       switch (validMessage.type) {
         case 'SUBSCRIBE_METRICS':
@@ -217,15 +183,9 @@ export class MetricsWebSocketServer {
           break;
 
         default:
-          console.warn(`❓ Unknown message type from ${connection.id}: ${(validMessage as any).type}`);
           this.sendErrorMessage(connection, 'Unknown message type', WSErrorCode.INVALID_MESSAGE);
       }
     } catch (error) {
-      console.error(`💥 Unexpected error in handleMessage for ${connection.id}:`, {
-        error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-        dataLength: data.length
-      });
       this.sendErrorMessage(connection, 'Internal server error', WSErrorCode.INVALID_MESSAGE);
     }
   }
@@ -235,29 +195,20 @@ export class MetricsWebSocketServer {
    */
   private async handleSubscribeMetrics(connection: WebSocketConnection, token?: string) {
     try {
-      console.log(`🔐 Handling metrics subscription for ${connection.id}`);
       
       if (!token) {
-        console.warn(`❌ No token provided for ${connection.id}`);
         this.sendErrorMessage(connection, 'Authentication token required', WSErrorCode.UNAUTHORIZED);
         return;
       }
 
-      console.log(`🔍 Verifying admin token for ${connection.id}...`);
       
       // Verify the token and check admin permissions
       const isAdmin = await this.verifyAdminToken(token);
       if (!isAdmin.valid || !isAdmin.userId) {
-        console.warn(`❌ Token verification failed for ${connection.id}:`, {
-          valid: isAdmin.valid,
-          userId: isAdmin.userId,
-          isAdmin: isAdmin.isAdmin
-        });
         this.sendErrorMessage(connection, 'Invalid token or insufficient privileges', WSErrorCode.UNAUTHORIZED);
         return;
       }
 
-      console.log(`✅ Admin token verified for ${connection.id}: userId=${isAdmin.userId}`);
 
       // Update connection with authentication info
       connection.isAuthenticated = true;
@@ -271,24 +222,15 @@ export class MetricsWebSocketServer {
         message: 'Successfully subscribed to metrics updates'
       });
 
-      console.log(`📤 Subscription confirmation sent to ${connection.id}`);
 
       // Send initial dashboard data with recent events
       try {
         await this.sendInitialDashboardData(connection);
-        console.log(`📊 Initial dashboard data sent to ${connection.id}`);
       } catch (dataError) {
-        console.error(`💥 Error sending initial data to ${connection.id}:`, dataError);
         // Don't fail subscription if initial data fails
       }
 
-      console.log(`🎉 Admin user ${isAdmin.userId} successfully subscribed to metrics updates (${connection.id})`);
     } catch (error) {
-      console.error(`💥 Error handling metrics subscription for ${connection.id}:`, {
-        error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-        connectionState: connection.state
-      });
       this.sendErrorMessage(connection, 'Subscription failed', WSErrorCode.SUBSCRIPTION_FAILED);
     }
   }
@@ -305,7 +247,6 @@ export class MetricsWebSocketServer {
       message: 'Unsubscribed from metrics updates'
     });
 
-    console.log(`Connection ${connection.id} unsubscribed from metrics updates`);
   }
 
   /**
@@ -314,7 +255,6 @@ export class MetricsWebSocketServer {
   private handlePing(connection: WebSocketConnection) {
     try {
       connection.lastPing = Date.now();
-      console.log(`🏓 Ping received from ${connection.id}, sending pong`);
       
       this.sendMessage(connection, { type: 'PONG' });
       
@@ -326,9 +266,7 @@ export class MetricsWebSocketServer {
         readyState: connection.ws.readyState,
         lastPing: connection.lastPing
       };
-      console.log(`📊 Connection health for ${connection.id}:`, healthStatus);
     } catch (error) {
-      console.error(`💥 Error handling ping from ${connection.id}:`, error);
     }
   }
 
@@ -337,21 +275,18 @@ export class MetricsWebSocketServer {
    */
   private async verifyAdminToken(token: string): Promise<{ valid: boolean; userId?: string; isAdmin?: boolean }> {
     try {
-      console.log('Verifying WebSocket token for admin user...');
       
       // Decode the base64 token
       let decodedToken: string;
       try {
         decodedToken = Buffer.from(token, 'base64').toString('utf-8');
       } catch (decodeError) {
-        console.error('Failed to decode base64 token:', decodeError);
         return { valid: false };
       }
 
       // Parse token format: userId:timestamp:signature
       const tokenParts = decodedToken.split(':');
       if (tokenParts.length !== 3) {
-        console.error('Invalid token format - expected userId:timestamp:signature');
         return { valid: false };
       }
 
@@ -359,7 +294,6 @@ export class MetricsWebSocketServer {
       const timestamp = parseInt(timestampStr, 10);
 
       if (!userId || isNaN(timestamp)) {
-        console.error('Invalid token data - missing userId or timestamp');
         return { valid: false };
       }
 
@@ -369,7 +303,6 @@ export class MetricsWebSocketServer {
       const maxAge = 60 * 60 * 1000; // 1 hour
 
       if (tokenAge > maxAge) {
-        console.error('Token has expired:', { tokenAge, maxAge });
         return { valid: false };
       }
 
@@ -384,20 +317,17 @@ export class MetricsWebSocketServer {
         .substring(0, 16);
 
       if (receivedSignature !== expectedSignature) {
-        console.error('Token signature verification failed');
         return { valid: false };
       }
 
       // Check if user exists in database
       const user = await storage.getUser(userId);
       if (!user) {
-        console.error('User not found in database:', userId);
         return { valid: false };
       }
 
       // Check if user is banned
       if (user.isBanned) {
-        console.error('User is banned:', userId);
         return { valid: false };
       }
 
@@ -406,18 +336,15 @@ export class MetricsWebSocketServer {
       const isAdmin = hasPermission(userRoles, PERMISSIONS.ALL);
       
       if (!isAdmin) {
-        console.error('User does not have admin permissions:', userId);
         return { valid: false };
       }
 
-      console.log('Successfully verified WebSocket token for admin user:', userId);
       return {
         valid: true,
         userId,
         isAdmin: true
       };
     } catch (error) {
-      console.error('Error verifying admin token:', error);
       return { valid: false };
     }
   }
@@ -445,7 +372,6 @@ export class MetricsWebSocketServer {
         pendingShipments: reportsMetrics.pendingShipments || 0,
       };
     } catch (error) {
-      console.error('Error fetching metrics data:', error);
       throw error;
     }
   }
@@ -475,15 +401,12 @@ export class MetricsWebSocketServer {
         try {
           connection.ws.send(messageJson);
         } catch (error) {
-          console.error(`Failed to send metrics update to connection ${connection.id}:`, error);
           // Remove failed connection
           this.connections.delete(connection.id);
         }
       });
 
-      console.log(`Broadcasted metrics update to ${subscribedConnections.length} admin connections`);
     } catch (error) {
-      console.error('Error broadcasting metrics update:', error);
     }
   }
 
@@ -495,16 +418,9 @@ export class MetricsWebSocketServer {
       if (connection.ws.readyState === 1) { // WebSocket.OPEN = 1
         const messageStr = JSON.stringify(message);
         connection.ws.send(messageStr);
-        console.log(`📤 Message sent to ${connection.id}: ${message.type}`);
       } else {
-        console.warn(`⚠️ Cannot send message to ${connection.id}: WebSocket not open (readyState=${connection.ws.readyState})`);
       }
     } catch (error) {
-      console.error(`💥 Error sending message to ${connection.id}:`, {
-        error: error instanceof Error ? error.message : String(error),
-        messageType: message.type,
-        readyState: connection.ws.readyState
-      });
       // Remove connection if sending fails consistently
       this.connections.delete(connection.id);
     }
@@ -540,7 +456,6 @@ export class MetricsWebSocketServer {
       const now = Date.now();
       const deadConnectionThreshold = 120000; // 2 minutes
       
-      console.log(`🏓 Running connection health check for ${this.connections.size} connections`);
       
       this.connections.forEach((connection, connectionId) => {
         try {
@@ -548,7 +463,6 @@ export class MetricsWebSocketServer {
           const timeSinceLastPing = now - (connection.lastPing || 0);
           
           if (timeSinceLastPing > deadConnectionThreshold) {
-            console.log(`🗑️ Removing dead connection: ${connectionId} (last ping: ${timeSinceLastPing}ms ago)`);
             this.closeConnection(connectionId);
             return;
           }
@@ -557,26 +471,17 @@ export class MetricsWebSocketServer {
           if (connection.ws.readyState === 1) { // WebSocket.OPEN = 1
             try {
               connection.ws.ping();
-              console.log(`🏓 Ping sent to ${connectionId} (authenticated: ${connection.isAuthenticated})`);
             } catch (error) {
-              console.error(`💥 Failed to ping connection ${connectionId}:`, {
-                error: error instanceof Error ? error.message : String(error),
-                readyState: connection.ws.readyState,
-                isAuthenticated: connection.isAuthenticated
-              });
               this.closeConnection(connectionId);
             }
           } else {
-            console.warn(`⚠️ Connection ${connectionId} not in OPEN state (readyState: ${connection.ws.readyState}), removing`);
             this.closeConnection(connectionId);
           }
         } catch (error) {
-          console.error(`💥 Error during health check for connection ${connectionId}:`, error);
           this.closeConnection(connectionId);
         }
       });
       
-      console.log(`✅ Health check completed. Active connections: ${this.connections.size}`);
     }, this.PING_INTERVAL);
   }
 
@@ -642,7 +547,6 @@ export class MetricsWebSocketServer {
         .filter(conn => conn.isSubscribedToMetrics && conn.ws.readyState === 1);
 
       if (subscribedConnections.length === 0) {
-        console.log(`No subscribers for event: ${event.type}`);
         return;
       }
 
@@ -658,14 +562,11 @@ export class MetricsWebSocketServer {
         try {
           connection.ws.send(messageJson);
         } catch (error) {
-          console.error(`Failed to send real-time event to connection ${connection.id}:`, error);
           this.connections.delete(connection.id);
         }
       });
 
-      console.log(`📡 Broadcasted ${event.type} event to ${subscribedConnections.length} admin connections: ${event.description}`);
     } catch (error) {
-      console.error('Error broadcasting real-time event:', error);
     }
   }
 
@@ -694,14 +595,11 @@ export class MetricsWebSocketServer {
         try {
           connection.ws.send(messageJson);
         } catch (error) {
-          console.error(`Failed to send dashboard summary to connection ${connection.id}:`, error);
           this.connections.delete(connection.id);
         }
       });
 
-      console.log(`📊 Broadcasted dashboard summary update to ${subscribedConnections.length} admin connections`);
     } catch (error) {
-      console.error('Error broadcasting dashboard summary update:', error);
     }
   }
 
@@ -717,9 +615,7 @@ export class MetricsWebSocketServer {
         data: dashboardData
       });
 
-      console.log(`Sent initial dashboard data to connection ${connection.id}`);
     } catch (error) {
-      console.error('Error sending initial dashboard data:', error);
       // Fall back to basic metrics
       const metricsData = await this.getMetricsData();
       this.sendMessage(connection, {
@@ -765,7 +661,6 @@ export class MetricsWebSocketServer {
         trends
       };
     } catch (error) {
-      console.error('Error getting dashboard summary data:', error);
       throw error;
     }
   }
@@ -802,7 +697,6 @@ export class MetricsWebSocketServer {
     });
 
     this.wss.close();
-    console.log('WebSocket server closed');
   }
 }
 
@@ -814,7 +708,6 @@ let metricsWSServer: MetricsWebSocketServer | null = null;
  */
 export function initializeWebSocketServer(server: any): MetricsWebSocketServer {
   if (metricsWSServer) {
-    console.warn('WebSocket server already initialized');
     return metricsWSServer;
   }
 
@@ -836,7 +729,6 @@ export async function broadcastMetricsUpdate(): Promise<void> {
   if (metricsWSServer) {
     await metricsWSServer.broadcastMetricsUpdate();
   } else {
-    console.warn('WebSocket server not initialized - cannot broadcast metrics update');
   }
 }
 
@@ -847,7 +739,6 @@ export async function broadcastEvent(event: RealtimeMetricEvent): Promise<void> 
   if (metricsWSServer) {
     await metricsWSServer.broadcastEvent(event);
   } else {
-    console.warn('WebSocket server not initialized - cannot broadcast event');
   }
 }
 
@@ -858,6 +749,5 @@ export async function broadcastDashboardSummaryUpdate(): Promise<void> {
   if (metricsWSServer) {
     await metricsWSServer.broadcastDashboardSummaryUpdate();
   } else {
-    console.warn('WebSocket server not initialized - cannot broadcast dashboard summary');
   }
 }
