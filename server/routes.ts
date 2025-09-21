@@ -1458,6 +1458,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Brand-based Recommendations API - Get personalized campaign recommendations
+  app.get('/api/crew/recommendations', async (req: any, res) => {
+    try {
+      if (!req.user?.claims?.sub) {
+        return res.status(401).json({ 
+          messageKey: "server.error.notAuthenticated", 
+          params: {} 
+        });
+      }
+
+      const userId = req.user.claims.sub;
+      const limit = parseInt(req.query.limit as string) || 10;
+
+      // Get brand-based recommendations using participation history
+      const recommendations = await storage.getBrandBasedRecommendations(userId, limit);
+      
+      res.json({
+        recommendations,
+        message: recommendations.length > 0 
+          ? "추천 캠페인을 찾았습니다." 
+          : "현재 추천할 수 있는 캠페인이 없습니다. 더 많은 리뷰를 작성해보세요!"
+      });
+    } catch (error) {
+      console.error('Error fetching brand-based recommendations:', error);
+      res.status(500).json({ 
+        messageKey: "server.error.fetchRecommendationsFailed", 
+        params: {} 
+      });
+    }
+  });
+
+  // User Satisfied Brands API - Get brands user was satisfied with
+  app.get('/api/crew/satisfied-brands', async (req: any, res) => {
+    try {
+      if (!req.user?.claims?.sub) {
+        return res.status(401).json({ 
+          messageKey: "server.error.notAuthenticated", 
+          params: {} 
+        });
+      }
+
+      const userId = req.user.claims.sub;
+      const satisfiedBrands = await storage.getUserSatisfiedBrands(userId);
+      
+      res.json({
+        brands: satisfiedBrands,
+        count: satisfiedBrands.length
+      });
+    } catch (error) {
+      console.error('Error fetching satisfied brands:', error);
+      res.status(500).json({ 
+        messageKey: "server.error.fetchSatisfiedBrandsFailed", 
+        params: {} 
+      });
+    }
+  });
+
   app.post('/api/crew/accept-campaign', async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;

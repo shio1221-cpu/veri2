@@ -125,6 +125,10 @@ export interface IStorage {
   createParticipationHistoryRecord(assignmentId: string, reviewId?: string): Promise<void>;
   getUserParticipationHistory(userId: string): Promise<ParticipationHistory[]>;
   checkUserCampaignParticipation(userId: string, campaignId: string): Promise<boolean>;
+
+  // Brand-based Recommendation operations
+  getBrandBasedRecommendations(userId: string, limit?: number): Promise<Campaign[]>;
+  getUserSatisfiedBrands(userId: string): Promise<string[]>;
   
   // Helpful vote statistics (for gamification)
   getUserTotalHelpfulVotes(userId: string): Promise<number>;
@@ -996,6 +1000,95 @@ export class DatabaseStorage implements IStorage {
 
     } catch (error) {
       // Log error but don't throw to prevent breaking the main flow
+    }
+  }
+
+  // Brand-based Recommendation Methods
+  async getUserSatisfiedBrands(userId: string): Promise<string[]> {
+    try {
+      // Get brands from participation history where satisfactionScore >= 4
+      const satisfiedBrands = await db
+        .select({
+          brandId: participationHistory.brandId,
+        })
+        .from(participationHistory)
+        .where(and(
+          eq(participationHistory.userId, userId),
+          gte(participationHistory.satisfactionScore, 4)
+        ))
+        .groupBy(participationHistory.brandId);
+
+      return satisfiedBrands.map(brand => brand.brandId).filter(id => id !== null) as string[];
+    } catch (error) {
+      console.error('Error getting user satisfied brands:', error);
+      return [];
+    }
+  }
+
+  async getBrandBasedRecommendations(userId: string, limit: number = 10): Promise<Campaign[]> {
+    try {
+      // Get brands the user was satisfied with (satisfaction score >= 4)
+      const satisfiedBrandIds = await this.getUserSatisfiedBrands(userId);
+      
+      if (satisfiedBrandIds.length === 0) {
+        return []; // No satisfied brands, no recommendations
+      }
+
+      // Get campaigns from those satisfied brands that:
+      // 1. User hasn't participated in yet (not in participationHistory)
+      // 2. User hasn't applied to yet (not in campaignAssignments)
+      // 3. Are currently active
+      const recommendations = await db
+        .select({
+          id: campaigns.id,
+          brandId: campaigns.brandId,
+          productId: campaigns.productId,
+          title: campaigns.title,
+          description: campaigns.description,
+          applicationStart: campaigns.applicationStart,
+          applicationEnd: campaigns.applicationEnd,
+          testingPeriodStart: campaigns.testingPeriodStart,
+          testingPeriodEnd: campaigns.testingPeriodEnd,
+          slotsTotal: campaigns.slotsTotal,
+          slotsRemaining: campaigns.slotsRemaining,
+          isPremium: campaigns.isPremium,
+          requiredTier: campaigns.requiredTier,
+          requiredVerry: campaigns.requiredVerry,
+          createdAt: campaigns.createdAt,
+          updatedAt: campaigns.updatedAt,
+          brandName: brands.name,
+          productName: products.name,
+          productCategory: products.category,
+          productImageUrl: products.imageUrl,
+        })
+        .from(campaigns)
+        .leftJoin(brands, eq(campaigns.brandId, brands.id))
+        .leftJoin(products, eq(campaigns.productId, products.id))
+        .where(and(
+          inArray(campaigns.brandId, satisfiedBrandIds),
+          gte(campaigns.slotsRemaining, 1),
+          lte(campaigns.applicationStart, new Date()),
+          gte(campaigns.applicationEnd, new Date()),
+          // Exclude campaigns user has already participated in
+          sql`${campaigns.id} NOT IN (
+            SELECT ${participationHistory.campaignId} 
+            FROM ${participationHistory} 
+            WHERE ${participationHistory.userId} = ${userId}
+          )`,
+          // Exclude campaigns user has already applied to
+          sql`${campaigns.id} NOT IN (
+            SELECT ${campaignAssignments.campaignId} 
+            FROM ${campaignAssignments} 
+            WHERE ${campaignAssignments.userId} = ${userId}
+          )`
+        ))
+        .orderBy(desc(campaigns.createdAt))
+        .limit(limit);
+
+      return recommendations as Campaign[];
+    } catch (error) {
+      console.error('Error getting brand-based recommendations:', error);
+      return [];
     }
   }
 
