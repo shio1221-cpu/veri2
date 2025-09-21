@@ -51,6 +51,7 @@ export const users = pgTable("users", {
   isAdmin: boolean("is_admin").default(false),
   isBanned: boolean("is_banned").default(false),
   bannedAt: timestamp("banned_at"),
+  accountStatus: varchar("account_status").default("active"), // active, suspended, pending, restricted
   
   // RBAC fields
   roles: text("roles").array(), // Array of role strings for RBAC system

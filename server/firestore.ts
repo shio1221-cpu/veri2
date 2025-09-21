@@ -167,6 +167,7 @@ export interface FirestoreUser extends FirestoreDocument {
   isAdmin?: boolean;
   isBanned?: boolean;
   bannedAt?: admin.firestore.Timestamp;
+  accountStatus?: 'active' | 'suspended' | 'pending' | 'restricted';
   roles?: string[];
 }
 

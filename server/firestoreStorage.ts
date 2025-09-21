@@ -103,6 +103,7 @@ export class FirestoreStorage implements IStorage {
         isAdmin: userData.isAdmin,
         isBanned: userData.isBanned,
         bannedAt: userData.bannedAt ? firestoreHelpers.dateToTimestamp(userData.bannedAt) : undefined,
+        accountStatus: userData.accountStatus || 'active',
         roles: userData.roles,
       };
 
@@ -488,6 +489,7 @@ export class FirestoreStorage implements IStorage {
       isAdmin: data.isAdmin,
       isBanned: data.isBanned,
       bannedAt: firestoreHelpers.timestampToDate(data.bannedAt),
+      accountStatus: data.accountStatus || 'active',
       roles: data.roles,
       createdAt: firestoreHelpers.timestampToDate(data.createdAt),
       updatedAt: firestoreHelpers.timestampToDate(data.updatedAt),
