@@ -523,10 +523,6 @@ export function useRealtimeMetrics(): UseRealtimeMetricsReturn {
         }
       } else {
         setError('Failed to authenticate WebSocket connection');
-          message: (tokenError as Error)?.message,
-          status: (tokenError as any)?.status,
-          statusText: (tokenError as any)?.statusText,
-        });
       }
     } else {
       // Clear error flag when token is successfully obtained
