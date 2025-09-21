@@ -4,24 +4,11 @@ import { FirestoreStorage } from "./firestoreStorage";
 
 // Factory to create storage instance based on environment variable
 export function createStorage(): IStorage {
-  const storageType = process.env.STORAGE_TYPE?.toLowerCase() || 'postgresql';
+  // Default to firestore for the migration - this replaces PostgreSQL as the primary storage
+  const storageType = process.env.STORAGE_TYPE?.toLowerCase() || 'firestore';
   
-  console.log(`=== STORAGE DEBUG INFO ===`);
-  console.log(`STORAGE_TYPE environment variable: '${process.env.STORAGE_TYPE}'`);
-  console.log(`Normalized storage type: '${storageType}'`);
-  console.log(`All storage-related env vars:`, {
-    STORAGE_TYPE: process.env.STORAGE_TYPE,
-    NODE_ENV: process.env.NODE_ENV,
-    DATABASE_URL: process.env.DATABASE_URL ? 'SET' : 'NOT SET'
-  });
-  console.log(`=== END STORAGE DEBUG INFO ===`);
+  console.log(`Initializing storage type: ${storageType}`);
   
-  // Force Firestore for testing
-  console.log('FORCING FIRESTORE FOR MIGRATION TEST');
-  console.log('Using Firestore storage');
-  return new FirestoreStorage();
-  
-  /*
   switch (storageType) {
     case 'firestore':
       console.log('Using Firestore storage');
@@ -29,11 +16,13 @@ export function createStorage(): IStorage {
       
     case 'postgresql':
     case 'postgres':
-    default:
       console.log('Using PostgreSQL storage');
       return new DatabaseStorage();
+      
+    default:
+      console.log('Unknown storage type, falling back to Firestore');
+      return new FirestoreStorage();
   }
-  */
 }
 
 // Singleton instance
