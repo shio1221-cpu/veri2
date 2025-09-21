@@ -257,10 +257,8 @@ export default function CrewDashboard() {
         <Card className="mb-8">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
-              <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center">
-                <span className="text-sm font-bold text-primary" data-testid="text-user-initials">
-                  {user?.firstName?.[0]}{user?.lastName?.[0]}
-                </span>
+              <div className="h-8 w-8 rounded-full bg-gradient-to-r from-blue-500 to-green-500 flex items-center justify-center">
+                <span className="text-white text-sm">👤</span>
               </div>
               <span>프로필 정보</span>
             </CardTitle>
