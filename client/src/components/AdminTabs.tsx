@@ -2439,6 +2439,7 @@ export default function AdminTabs() {
                           type="number"
                           min="1"
                           {...field}
+                          value={field.value || ''}
                           onChange={(e) => field.onChange(Number(e.target.value))}
                           data-testid="input-campaign-testing-days"
                         />

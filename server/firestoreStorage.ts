@@ -80,7 +80,7 @@ export class FirestoreStorage implements IStorage {
 
   async upsertUser(userData: UpsertUser): Promise<User> {
     try {
-      const userRef = db.collection(collections.users).doc(userData.id);
+      const userRef = db.collection(collections.users).doc(userData.id!);
       const userDoc = await userRef.get();
       
       const firestoreData: Partial<FirestoreUser> = {
@@ -98,11 +98,11 @@ export class FirestoreStorage implements IStorage {
         streetAddress: userData.streetAddress || undefined,
         postalCode: userData.postalCode || undefined,
         addressVerified: userData.addressVerified || undefined,
-        addressVerifiedAt: userData.addressVerifiedAt ? firestoreHelpers.dateToTimestamp(userData.addressVerifiedAt) : undefined,
+        addressVerifiedAt: userData.addressVerifiedAt ? firestoreHelpers.dateToTimestamp(userData.addressVerifiedAt) : null,
         profileCompleted: userData.profileCompleted || undefined,
         isAdmin: userData.isAdmin || undefined,
         isBanned: userData.isBanned || undefined,
-        bannedAt: userData.bannedAt ? firestoreHelpers.dateToTimestamp(userData.bannedAt) : undefined,
+        bannedAt: userData.bannedAt ? firestoreHelpers.dateToTimestamp(userData.bannedAt) : null,
         accountStatus: (userData.accountStatus as 'active' | 'suspended' | 'pending' | 'restricted') || 'active',
         roles: userData.roles || undefined,
       };
@@ -513,6 +513,7 @@ export class FirestoreStorage implements IStorage {
   private convertFirestoreCampaign(data: FirestoreCampaign, id: string): Campaign {
     return {
       id,
+      brand: data.brandName || null,
       name: data.name,
       brandId: data.brandId,
       productId: data.productId,
@@ -536,6 +537,7 @@ export class FirestoreStorage implements IStorage {
       isPremium: data.isPremium || null,
       requiredTier: data.requiredTier || null,
       requiredVerry: data.requiredVerry || null,
+      surveyFormId: null, // Add missing field
       createdAt: firestoreHelpers.timestampToDate(data.createdAt),
       updatedAt: firestoreHelpers.timestampToDate(data.updatedAt),
     };
@@ -694,14 +696,162 @@ export class FirestoreStorage implements IStorage {
       throw new FirestoreError(`Failed to get user campaign assignments: ${userId}`, 'get-user-assignments-error', error as Error);
     }
   }
-  async getCampaignAssignment(id: string): Promise<CampaignAssignment | undefined> { throw new Error('Method not implemented'); }
-  async verifyAssignmentOwnership(assignmentId: string, userId: string): Promise<boolean> { throw new Error('Method not implemented'); }
-  async updateCampaignAssignmentStatus(id: string, status: string, additionalData?: any): Promise<CampaignAssignment> { throw new Error('Method not implemented'); }
-  async updateShippingAddress(assignmentId: string, address: ShippingAddress): Promise<CampaignAssignment> { throw new Error('Method not implemented'); }
+  async getCampaignAssignment(id: string): Promise<CampaignAssignment | undefined> { 
+    try {
+      const doc = await db.collection(collections.campaignAssignments).doc(id).get();
+      if (!doc.exists) return undefined;
+      
+      const data = doc.data();
+      return {
+        id: doc.id,
+        campaignId: data?.campaignId,
+        userId: data?.userId,
+        status: data?.status,
+        shippingAddress: data?.shippingAddress || null,
+        assignedAt: firestoreHelpers.timestampToDate(data?.assignedAt),
+        acceptedAt: firestoreHelpers.timestampToDate(data?.acceptedAt),
+        shippingConfirmedAt: firestoreHelpers.timestampToDate(data?.shippingConfirmedAt),
+        reviewSubmittedAt: firestoreHelpers.timestampToDate(data?.reviewSubmittedAt),
+        completedAt: firestoreHelpers.timestampToDate(data?.completedAt),
+        createdAt: firestoreHelpers.timestampToDate(data?.createdAt),
+        updatedAt: firestoreHelpers.timestampToDate(data?.updatedAt),
+      };
+    } catch (error) {
+      throw new FirestoreError(`Failed to get campaign assignment: ${id}`, 'get-assignment-error', error as Error);
+    }
+  }
   
-  async createCampaignInvitation(invitation: InsertCampaignInvitation): Promise<CampaignInvitation> { throw new Error('Method not implemented'); }
-  async getCampaignInvitation(invitationId: string): Promise<CampaignInvitation | undefined> { throw new Error('Method not implemented'); }
-  async getCampaignInvitations(campaignId: string): Promise<CampaignInvitation[]> { throw new Error('Method not implemented'); }
+  async verifyAssignmentOwnership(assignmentId: string, userId: string): Promise<boolean> { 
+    try {
+      const doc = await db.collection(collections.campaignAssignments).doc(assignmentId).get();
+      return doc.exists && doc.data()?.userId === userId;
+    } catch (error) {
+      return false;
+    }
+  }
+  
+  async updateCampaignAssignmentStatus(id: string, status: string, additionalData?: any): Promise<CampaignAssignment> { 
+    try {
+      const assignmentRef = db.collection(collections.campaignAssignments).doc(id);
+      const updateData = { status, ...additionalData };
+      await assignmentRef.update(firestoreHelpers.withTimestamps(updateData, true));
+      
+      const updatedDoc = await assignmentRef.get();
+      const data = updatedDoc.data();
+      return {
+        id: updatedDoc.id,
+        campaignId: data?.campaignId,
+        userId: data?.userId,
+        status: data?.status,
+        shippingAddress: data?.shippingAddress || null,
+        assignedAt: firestoreHelpers.timestampToDate(data?.assignedAt),
+        acceptedAt: firestoreHelpers.timestampToDate(data?.acceptedAt),
+        shippingConfirmedAt: firestoreHelpers.timestampToDate(data?.shippingConfirmedAt),
+        reviewSubmittedAt: firestoreHelpers.timestampToDate(data?.reviewSubmittedAt),
+        completedAt: firestoreHelpers.timestampToDate(data?.completedAt),
+        createdAt: firestoreHelpers.timestampToDate(data?.createdAt),
+        updatedAt: firestoreHelpers.timestampToDate(data?.updatedAt),
+      };
+    } catch (error) {
+      throw new FirestoreError(`Failed to update assignment status: ${id}`, 'update-assignment-error', error as Error);
+    }
+  }
+  
+  async updateShippingAddress(assignmentId: string, address: ShippingAddress): Promise<CampaignAssignment> { 
+    return this.updateCampaignAssignmentStatus(assignmentId, 'shipping_confirmed', { shippingAddress: address });
+  }
+  
+  async createCampaignInvitation(invitation: InsertCampaignInvitation): Promise<CampaignInvitation> { 
+    try {
+      const invitationRef = db.collection(collections.campaignInvitations).doc();
+      const invitationData = firestoreHelpers.withTimestamps({
+        campaignId: invitation.campaignId,
+        userId: invitation.userId,
+        status: invitation.status || 'pending',
+        expiresAt: invitation.expiresAt ? firestoreHelpers.dateToTimestamp(invitation.expiresAt) : null,
+        uniqueLink: invitation.uniqueLink,
+        invitationData: invitation.invitationData,
+        sentAt: invitation.sentAt ? firestoreHelpers.dateToTimestamp(invitation.sentAt) : null,
+        acceptedAt: null,
+        completedAt: null,
+      });
+      
+      await invitationRef.set(invitationData);
+      
+      const createdDoc = await invitationRef.get();
+      const data = createdDoc.data();
+      return {
+        id: createdDoc.id,
+        campaignId: data?.campaignId,
+        userId: data?.userId,
+        status: data?.status,
+        expiresAt: firestoreHelpers.timestampToDate(data?.expiresAt),
+        uniqueLink: data?.uniqueLink,
+        invitationData: data?.invitationData,
+        sentAt: firestoreHelpers.timestampToDate(data?.sentAt),
+        acceptedAt: firestoreHelpers.timestampToDate(data?.acceptedAt),
+        completedAt: firestoreHelpers.timestampToDate(data?.completedAt),
+        createdAt: firestoreHelpers.timestampToDate(data?.createdAt),
+        updatedAt: firestoreHelpers.timestampToDate(data?.updatedAt),
+      };
+    } catch (error) {
+      throw new FirestoreError(`Failed to create campaign invitation`, 'create-invitation-error', error as Error);
+    }
+  }
+  
+  async getCampaignInvitation(invitationId: string): Promise<CampaignInvitation | undefined> { 
+    try {
+      const doc = await db.collection(collections.campaignInvitations).doc(invitationId).get();
+      if (!doc.exists) return undefined;
+      
+      const data = doc.data();
+      return {
+        id: doc.id,
+        campaignId: data?.campaignId,
+        userId: data?.userId,
+        status: data?.status,
+        expiresAt: firestoreHelpers.timestampToDate(data?.expiresAt),
+        uniqueLink: data?.uniqueLink,
+        invitationData: data?.invitationData,
+        sentAt: firestoreHelpers.timestampToDate(data?.sentAt),
+        acceptedAt: firestoreHelpers.timestampToDate(data?.acceptedAt),
+        completedAt: firestoreHelpers.timestampToDate(data?.completedAt),
+        createdAt: firestoreHelpers.timestampToDate(data?.createdAt),
+        updatedAt: firestoreHelpers.timestampToDate(data?.updatedAt),
+      };
+    } catch (error) {
+      throw new FirestoreError(`Failed to get campaign invitation: ${invitationId}`, 'get-invitation-error', error as Error);
+    }
+  }
+  
+  async getCampaignInvitations(campaignId: string): Promise<CampaignInvitation[]> { 
+    try {
+      const snapshot = await db.collection(collections.campaignInvitations)
+        .where('campaignId', '==', campaignId)
+        .orderBy('createdAt', 'desc')
+        .get();
+      
+      return snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          campaignId: data.campaignId,
+          userId: data.userId,
+          status: data.status,
+          expiresAt: firestoreHelpers.timestampToDate(data.expiresAt),
+          uniqueLink: data.uniqueLink,
+          invitationData: data.invitationData,
+          sentAt: firestoreHelpers.timestampToDate(data.sentAt),
+          acceptedAt: firestoreHelpers.timestampToDate(data.acceptedAt),
+          completedAt: firestoreHelpers.timestampToDate(data.completedAt),
+          createdAt: firestoreHelpers.timestampToDate(data.createdAt),
+          updatedAt: firestoreHelpers.timestampToDate(data.updatedAt),
+        };
+      });
+    } catch (error) {
+      throw new FirestoreError(`Failed to get campaign invitations: ${campaignId}`, 'get-invitations-error', error as Error);
+    }
+  }
   // Add missing methods from IStorage interface
   async getCampaignInvitationWithCampaign(invitationId: string): Promise<(CampaignInvitation & { campaign?: Campaign & { product?: Product } }) | undefined> {
     try {
@@ -714,6 +864,12 @@ export class FirestoreStorage implements IStorage {
         campaignId: invitationData?.campaignId,
         userId: invitationData?.userId,
         status: invitationData?.status || 'pending',
+        expiresAt: firestoreHelpers.timestampToDate(invitationData?.expiresAt),
+        uniqueLink: invitationData?.uniqueLink,
+        invitationData: invitationData?.invitationData,
+        sentAt: firestoreHelpers.timestampToDate(invitationData?.sentAt),
+        acceptedAt: firestoreHelpers.timestampToDate(invitationData?.acceptedAt),
+        completedAt: firestoreHelpers.timestampToDate(invitationData?.completedAt),
         createdAt: firestoreHelpers.timestampToDate(invitationData?.createdAt),
         updatedAt: firestoreHelpers.timestampToDate(invitationData?.updatedAt),
       };
@@ -880,11 +1036,7 @@ export class FirestoreStorage implements IStorage {
     }
   }
 
-  // Campaign invitation operations
-  async createCampaignInvitation(invitation: InsertCampaignInvitation): Promise<CampaignInvitation> {
-    try {
-      const docRef = db.collection(collections.campaignInvitations).doc();
-      const now = new Date();
+  // Campaign invitation operations (duplicate removed)
       
       const invitationData = {
         ...invitation,
