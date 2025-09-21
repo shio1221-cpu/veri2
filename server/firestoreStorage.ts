@@ -61,6 +61,23 @@ export class FirestoreStorage implements IStorage {
     }
   }
 
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    try {
+      const snapshot = await db.collection(collections.users)
+        .where('email', '==', email)
+        .limit(1)
+        .get();
+      
+      if (snapshot.empty) return undefined;
+      
+      const doc = snapshot.docs[0];
+      const data = doc.data() as FirestoreUser;
+      return this.convertFirestoreUser(data, doc.id);
+    } catch (error) {
+      throw new FirestoreError(`Failed to get user by email: ${email}`, 'get-user-by-email-error', error as Error);
+    }
+  }
+
   async upsertUser(userData: UpsertUser): Promise<User> {
     try {
       const userRef = db.collection(collections.users).doc(userData.id);
