@@ -1,4 +1,5 @@
 import type { Express } from "express";
+import express from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { verifyFirebaseToken } from "./firebaseAuth";
@@ -107,6 +108,91 @@ function convertToCSV(data: any[], type: string): string {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  
+  // 정적 파일 제공 (OG 이미지용)
+  app.use('/share-assets', express.static('attached_assets'));
+  
+  // 소셜 미디어 공유를 위한 서버사이드 OG 태그 라우트
+  app.get('/share/:page', async (req, res) => {
+    const { page } = req.params;
+    // HTTPS를 강제하여 보안 URL 보장
+    const protocol = req.get('X-Forwarded-Proto') || req.protocol;
+    const baseUrl = `https://${req.get('host')}`;
+    
+    let ogData;
+    switch (page) {
+      case 'home':
+        ogData = {
+          title: 'VeriCrew - K-Beauty Product Testing Platform',
+          description: 'Connect K-beauty brands with global consumers for authentic product validation and market success.',
+          url: `${baseUrl}/`,
+          image: `${baseUrl}/share-assets/11_1757763754936.png`
+        };
+        break;
+      case 'about':
+        ogData = {
+          title: 'About VeriCrew - K-Beauty Product Testing Platform',
+          description: 'Learn how VeriCrew connects K-beauty brands with global consumers for authentic product validation and market success.',
+          url: `${baseUrl}/about`,
+          image: `${baseUrl}/share-assets/11_1757763754936.png`
+        };
+        break;
+      default:
+        ogData = {
+          title: 'VeriCrew - K-Beauty Product Testing Platform',
+          description: 'Connect K-beauty brands with global consumers for authentic product validation and market success.',
+          url: `${baseUrl}/`,
+          image: `${baseUrl}/share-assets/11_1757763754936.png`
+        };
+    }
+
+    const html = `<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${ogData.title}</title>
+  <meta name="description" content="${ogData.description}">
+  
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="${ogData.url}">
+  <meta property="og:title" content="${ogData.title}">
+  <meta property="og:description" content="${ogData.description}">
+  <meta property="og:image" content="${ogData.image}">
+  <meta property="og:image:secure_url" content="${ogData.image}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:site_name" content="VeriCrew">
+  <meta property="og:locale" content="ko_KR">
+  
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:url" content="${ogData.url}">
+  <meta name="twitter:title" content="${ogData.title}">
+  <meta name="twitter:description" content="${ogData.description}">
+  <meta name="twitter:image" content="${ogData.image}">
+  
+  <!-- 사용자를 위한 즉시 리다이렉트 -->
+  <meta http-equiv="refresh" content="0;url=${ogData.url}">
+  
+  <script>
+    // 백업 리다이렉트
+    window.location.href = '${ogData.url}';
+  </script>
+</head>
+<body>
+  <div style="text-align: center; padding: 50px; font-family: Arial, sans-serif;">
+    <h1>${ogData.title}</h1>
+    <p>${ogData.description}</p>
+    <p>페이지로 이동 중...</p>
+    <a href="${ogData.url}">직접 이동하기</a>
+  </div>
+</body>
+</html>`;
+
+    res.send(html);
+  });
   
   // Firebase 토큰 검증 미들웨어를 모든 API 라우트에 적용
   app.use('/api', verifyFirebaseToken);
