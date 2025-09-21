@@ -63,6 +63,7 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  updateUser(id: string, userData: Partial<User>): Promise<User>;
 
   // Profile operations
   updateUserProfile(userId: string, profile: ProfileSetup): Promise<User>;

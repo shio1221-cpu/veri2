@@ -61,6 +61,25 @@ export class FirestoreStorage implements IStorage {
     }
   }
 
+  async updateUser(id: string, userData: Partial<User>): Promise<User> {
+    try {
+      const userRef = db.collection(collections.users).doc(id);
+      const updateData = firestoreHelpers.withTimestamps(userData, true);
+      
+      await userRef.update(updateData);
+      
+      const updatedDoc = await userRef.get();
+      if (!updatedDoc.exists) {
+        throw new Error('User not found after update');
+      }
+      
+      const data = updatedDoc.data() as FirestoreUser;
+      return this.convertFirestoreUser(data, updatedDoc.id);
+    } catch (error) {
+      throw new FirestoreError(`Failed to update user: ${id}`, 'update-user-error', error as Error);
+    }
+  }
+
   async getUserByEmail(email: string): Promise<User | undefined> {
     try {
       const snapshot = await db.collection(collections.users)
@@ -98,11 +117,11 @@ export class FirestoreStorage implements IStorage {
         streetAddress: userData.streetAddress || undefined,
         postalCode: userData.postalCode || undefined,
         addressVerified: userData.addressVerified || undefined,
-        addressVerifiedAt: userData.addressVerifiedAt ? firestoreHelpers.dateToTimestamp(userData.addressVerifiedAt) : null,
+        addressVerifiedAt: userData.addressVerifiedAt ? firestoreHelpers.dateToTimestamp(userData.addressVerifiedAt) : undefined,
         profileCompleted: userData.profileCompleted || undefined,
         isAdmin: userData.isAdmin || undefined,
         isBanned: userData.isBanned || undefined,
-        bannedAt: userData.bannedAt ? firestoreHelpers.dateToTimestamp(userData.bannedAt) : null,
+        bannedAt: userData.bannedAt ? firestoreHelpers.dateToTimestamp(userData.bannedAt) : undefined,
         accountStatus: (userData.accountStatus as 'active' | 'suspended' | 'pending' | 'restricted') || 'active',
         roles: userData.roles || undefined,
       };
@@ -768,10 +787,10 @@ export class FirestoreStorage implements IStorage {
         campaignId: invitation.campaignId,
         userId: invitation.userId,
         status: invitation.status || 'pending',
-        expiresAt: invitation.expiresAt ? firestoreHelpers.dateToTimestamp(invitation.expiresAt) : null,
+        expiresAt: invitation.expiresAt ? firestoreHelpers.dateToTimestamp(invitation.expiresAt) : firestoreHelpers.dateToTimestamp(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)),
         uniqueLink: invitation.uniqueLink,
         invitationData: invitation.invitationData,
-        sentAt: invitation.sentAt ? firestoreHelpers.dateToTimestamp(invitation.sentAt) : null,
+        sentAt: firestoreHelpers.dateToTimestamp(new Date()),
         acceptedAt: null,
         completedAt: null,
       });
