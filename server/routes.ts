@@ -590,7 +590,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // For general invitations, we'll create a temporary user entry or handle it differently
         // For now, let's use the admin user as the placeholder
-        const adminUserId = req.adminUser.id;
+        const adminUserId = req.rbacUser?.id;
         
         const invitationData = {
           campaignId,

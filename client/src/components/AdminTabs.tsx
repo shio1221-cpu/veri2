@@ -506,7 +506,12 @@ export default function AdminTabs() {
     mutationFn: async (data: { campaignId: string; email?: string; note?: string; expiresAt?: string }) => {
       return await apiRequest("POST", `/api/admin/campaigns/${data.campaignId}/invitations`, data);
     },
-    onSuccess: (response) => {
+    onSuccess: (response, variables) => {
+      setPendingInvitations(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(variables.campaignId);
+        return newSet;
+      });
       toast({
         title: t('msg.success.title', {}, 'Success'),
         description: t('msg.invitationCreated.desc', {}, 'Invitation link created successfully!'),
@@ -514,7 +519,12 @@ export default function AdminTabs() {
       setGeneratedInvitationLink(response.invitationUrl);
       setShowInvitationDialog(true);
     },
-    onError: (error) => {
+    onError: (error, variables) => {
+      setPendingInvitations(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(variables.campaignId);
+        return newSet;
+      });
       console.error("Create invitation error:", error);
       toast({
         title: t('msg.error.title', {}, 'Error'),
@@ -950,8 +960,16 @@ export default function AdminTabs() {
   };
 
   // Campaign invitation handler functions
+  const [pendingInvitations, setPendingInvitations] = useState<Set<string>>(new Set());
+  
   const handleCreateInvitation = (campaign: Campaign) => {
+    if (pendingInvitations.has(campaign.id)) {
+      return; // Prevent duplicate requests
+    }
+    
     setSelectedCampaignForInvitation(campaign);
+    setPendingInvitations(prev => new Set(prev).add(campaign.id));
+    
     createInvitationMutation.mutate({
       campaignId: campaign.id,
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days from now
@@ -2054,10 +2072,10 @@ export default function AdminTabs() {
                               variant="outline"
                               onClick={() => handleCreateInvitation(campaign)}
                               className="flex-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200"
-                              disabled={createInvitationMutation.isPending}
+                              disabled={pendingInvitations.has(campaign.id)}
                               data-testid={`button-invite-campaign-${campaign.id}`}
                             >
-                              {createInvitationMutation.isPending ? (
+                              {pendingInvitations.has(campaign.id) ? (
                                 <Loader2 className="h-3 w-3 mr-1 animate-spin" />
                               ) : (
                                 <Send className="h-3 w-3 mr-1" />
