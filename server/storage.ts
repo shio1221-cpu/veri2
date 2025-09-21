@@ -722,6 +722,145 @@ export class DatabaseStorage implements IStorage {
     return invitation;
   }
 
+  async getCampaignInvitationWithCampaign(invitationId: string): Promise<(CampaignInvitation & { campaign?: Campaign & { product?: Product } }) | undefined> {
+    const [result] = await db
+      .select({
+        // Invitation fields
+        id: campaignInvitations.id,
+        campaignId: campaignInvitations.campaignId,
+        userId: campaignInvitations.userId,
+        status: campaignInvitations.status,
+        expiresAt: campaignInvitations.expiresAt,
+        uniqueLink: campaignInvitations.uniqueLink,
+        createdAt: campaignInvitations.createdAt,
+        // Campaign fields
+        campaign: {
+          id: campaigns.id,
+          name: campaigns.name,
+          description: campaigns.description,
+          productId: campaigns.productId,
+          status: campaigns.status,
+          region: campaigns.region,
+          slotsTotal: campaigns.slotsTotal,
+          slotsRemaining: campaigns.slotsRemaining,
+          testingPeriodDays: campaigns.testingPeriodDays,
+          perks: campaigns.perks,
+          createdAt: campaigns.createdAt,
+          updatedAt: campaigns.updatedAt,
+          // Product fields nested in campaign
+          product: products.id ? {
+            id: products.id,
+            name: products.name,
+            description: products.description,
+            category: products.category,
+            targetSkinTypes: products.targetSkinTypes,
+            brandId: products.brandId
+          } : undefined
+        }
+      })
+      .from(campaignInvitations)
+      .leftJoin(campaigns, eq(campaignInvitations.campaignId, campaigns.id))
+      .leftJoin(products, eq(campaigns.productId, products.id))
+      .where(eq(campaignInvitations.id, invitationId));
+    
+    if (!result) return undefined;
+
+    return {
+      id: result.id,
+      campaignId: result.campaignId,
+      userId: result.userId,
+      status: result.status,
+      expiresAt: result.expiresAt,
+      uniqueLink: result.uniqueLink,
+      createdAt: result.createdAt,
+      campaign: result.campaign
+    };
+  }
+
+  async acceptCampaignInvitation(invitationId: string, userId: string): Promise<{ success: boolean; assignmentId?: string; error?: string }> {
+    try {
+      // Get invitation with campaign details
+      const invitationWithCampaign = await this.getCampaignInvitationWithCampaign(invitationId);
+      
+      if (!invitationWithCampaign) {
+        return { success: false, error: 'Invitation not found' };
+      }
+
+      if (!invitationWithCampaign.campaign) {
+        return { success: false, error: 'Campaign not found' };
+      }
+
+      // Check if invitation is valid
+      if (invitationWithCampaign.status !== 'pending') {
+        return { success: false, error: 'Invitation already processed' };
+      }
+
+      // Check if invitation has expired
+      if (invitationWithCampaign.expiresAt && new Date() > new Date(invitationWithCampaign.expiresAt)) {
+        return { success: false, error: 'Invitation has expired' };
+      }
+
+      // Check if campaign is still active and has slots
+      if (invitationWithCampaign.campaign.status !== 'active') {
+        return { success: false, error: 'Campaign is no longer active' };
+      }
+
+      if (invitationWithCampaign.campaign.slotsRemaining <= 0) {
+        return { success: false, error: 'Campaign is full' };
+      }
+
+      // Check if user is already assigned to this campaign
+      const existingAssignment = await db
+        .select()
+        .from(campaignAssignments)
+        .where(and(
+          eq(campaignAssignments.campaignId, invitationWithCampaign.campaignId),
+          eq(campaignAssignments.userId, userId)
+        ));
+
+      if (existingAssignment.length > 0) {
+        return { success: false, error: 'User is already assigned to this campaign' };
+      }
+
+      // Begin transaction
+      return await db.transaction(async (tx) => {
+        // Update invitation status
+        await tx
+          .update(campaignInvitations)
+          .set({ 
+            status: 'accepted',
+            userId: userId // Update userId if not set
+          })
+          .where(eq(campaignInvitations.id, invitationId));
+
+        // Create campaign assignment
+        const [newAssignment] = await tx
+          .insert(campaignAssignments)
+          .values({
+            campaignId: invitationWithCampaign.campaignId,
+            userId: userId,
+            status: 'assigned',
+            assignedAt: new Date()
+          })
+          .returning();
+
+        // Update campaign slots
+        await tx
+          .update(campaigns)
+          .set({ 
+            slotsRemaining: sql`${campaigns.slotsRemaining} - 1`
+          })
+          .where(eq(campaigns.id, invitationWithCampaign.campaignId));
+
+        return { success: true, assignmentId: newAssignment.id };
+      });
+
+    } catch (error) {
+      console.error('Error accepting campaign invitation:', error);
+      return { success: false, error: 'Failed to accept invitation' };
+    }
+  }
+
   async getCampaignInvitations(campaignId: string): Promise<CampaignInvitation[]> {
     return await db
       .select()

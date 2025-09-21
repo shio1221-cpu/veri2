@@ -602,7 +602,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/invitations/:invitationId', async (req: any, res) => {
     try {
       const { invitationId } = req.params;
-      const invitation = await storage.getCampaignInvitation(invitationId);
+      const invitation = await storage.getCampaignInvitationWithCampaign(invitationId);
       
       if (!invitation) {
         return res.status(404).json({ messageKey: "server.error.invitationNotFound", params: {} });
@@ -620,7 +620,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/invitations/:invitationId/accept', async (req: any, res) => {
+  app.post('/api/invitations/:invitationId/accept', verifyFirebaseToken, async (req: any, res) => {
     try {
       const { invitationId } = req.params;
       const userId = req.user?.id;
@@ -629,40 +629,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ messageKey: "server.error.unauthorized", params: {} });
       }
       
-      const invitation = await storage.getCampaignInvitation(invitationId);
+      const result = await storage.acceptCampaignInvitation(invitationId, userId);
       
-      if (!invitation) {
-        return res.status(404).json({ messageKey: "server.error.invitationNotFound", params: {} });
+      if (!result.success) {
+        if (result.error === 'Invitation not found') {
+          return res.status(404).json({ messageKey: "server.error.invitationNotFound", params: {} });
+        }
+        if (result.error === 'Campaign not found') {
+          return res.status(404).json({ messageKey: "server.error.campaignNotFound", params: {} });
+        }
+        if (result.error === 'Invitation already processed') {
+          return res.status(400).json({ messageKey: "server.error.invitationAlreadyProcessed", params: {} });
+        }
+        if (result.error === 'Invitation has expired') {
+          return res.status(410).json({ messageKey: "server.error.invitationExpired", params: {} });
+        }
+        if (result.error === 'Campaign is no longer active') {
+          return res.status(400).json({ messageKey: "server.error.campaignInactive", params: {} });
+        }
+        if (result.error === 'Campaign is full') {
+          return res.status(400).json({ messageKey: "server.error.campaignFull", params: {} });
+        }
+        if (result.error === 'User is already assigned to this campaign') {
+          return res.status(400).json({ messageKey: "server.error.userAlreadyAssigned", params: {} });
+        }
+        
+        return res.status(400).json({ messageKey: "server.error.acceptInvitation", params: {} });
       }
-      
-      if (invitation.status !== 'pending') {
-        return res.status(400).json({ messageKey: "server.error.invitationAlreadyProcessed", params: {} });
-      }
-      
-      // Check if invitation has expired
-      if (invitation.expiresAt && new Date() > invitation.expiresAt) {
-        return res.status(410).json({ messageKey: "server.error.invitationExpired", params: {} });
-      }
-      
-      // Update invitation status
-      const updatedInvitation = await storage.updateInvitationStatus(invitationId, 'accepted', userId);
-      
-      // Create campaign assignment
-      const assignment = await storage.createCampaignAssignment({
-        campaignId: invitation.campaignId,
-        userId,
-        status: 'invited',
-        shippingAddress: null,
-        assignedAt: new Date(),
-        acceptedAt: null,
-        shippingConfirmedAt: null,
-        reviewSubmittedAt: null,
-        completedAt: null,
-      });
       
       res.json({
-        invitation: updatedInvitation,
-        assignment
+        success: true,
+        assignmentId: result.assignmentId,
+        messageKey: "server.success.invitationAccepted",
+        params: {}
       });
     } catch (error) {
       console.error("Error accepting invitation:", error);
