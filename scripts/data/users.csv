@@ -1,0 +1,2 @@
+id,email,firstName,lastName,profileImageUrl,skinType,skinConcerns,birthYear,birthMonth,country,state,city,streetAddress,postalCode,addressVerified,addressVerifiedAt,profileCompleted,isAdmin,isBanned,bannedAt,roles,createdAt,updatedAt
+R9Dh9qIAx7QSjBymrdqH8ufQmok2,hello@whereat.kr,sangmi,sim,https://lh3.googleusercontent.com/a/ACg8ocJrsHtogwNW2r8BgtKUX2sRPuNHH92Iz7e_n84MdAPKb7UhVA=s96-c,,[],,,,,,,,false,,false,false,false,,"[""crew"",""admin""]","""2025-09-21T12:23:43.956Z""","""2025-09-21T12:23:43.956Z"""

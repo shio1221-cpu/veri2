@@ -1,0 +1,36 @@
+{
+  "exportedAt": "2025-09-21T13:05:59.516Z",
+  "totalRows": 14,
+  "tables": [
+    {
+      "tableName": "brands",
+      "filename": "brands.csv",
+      "rowCount": 5,
+      "sha256": "0bc357137156c467efda2f8db543f031cbc88fc84491a07cf4c333489b19f7de"
+    },
+    {
+      "tableName": "products",
+      "filename": "products.csv",
+      "rowCount": 3,
+      "sha256": "0b536dd1cf82c8068716a103a398b444d2cc4fa6a977171bca11eb4ea40db906"
+    },
+    {
+      "tableName": "users",
+      "filename": "users.csv",
+      "rowCount": 1,
+      "sha256": "eedf0688efea3eb96ea7c0c5658c86e82cf0648685b122f5d927429830bcbe4d"
+    },
+    {
+      "tableName": "campaigns",
+      "filename": "campaigns.csv",
+      "rowCount": 5,
+      "sha256": "857d5be397f3c0f83b473404cbee35af4572007545a5ab36e73368111b541309"
+    },
+    {
+      "tableName": "reviews",
+      "filename": "reviews.csv",
+      "rowCount": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}
