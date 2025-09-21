@@ -68,10 +68,25 @@ export function useFirebaseAuth() {
 
   // Firebase 인증된 사용자가 있을 때 백엔드에서 사용자 데이터 가져오기
   const { data: user, isLoading: userDataLoading, refetch: refetchUser } = useQuery({
-    queryKey: ['/api/auth/user'],
-    enabled: !!firebaseUser, // Firebase 사용자가 있을 때만 실행
+    queryKey: ['user', firebaseUser?.uid], // 더 명확한 쿼리 키
+    queryFn: async () => {
+      if (!firebaseUser) {
+        throw new Error('No authenticated user');
+      }
+      
+      // Firebase 토큰을 포함하여 백엔드 API 호출
+      const idToken = await firebaseUser.getIdToken();
+      const response = await apiRequest('/api/auth/user', {
+        headers: {
+          'Authorization': `Bearer ${idToken}`
+        }
+      });
+      return response;
+    },
+    enabled: !!firebaseUser && authInitialized, // Firebase 사용자가 있고 인증이 초기화된 경우에만 실행
     refetchOnWindowFocus: false,
-    retry: false,
+    retry: 1, // 한 번만 재시도
+    staleTime: 5 * 60 * 1000, // 5분 동안 캐시 유지
   });
 
   // 인증 성공 처리를 위한 공통 함수
