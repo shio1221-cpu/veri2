@@ -7,6 +7,7 @@ import {
   campaignInvitations,
   reviews,
   reviewVotes,
+  participationHistory,
   communityPosts,
   communityComments,
   communityPostLikes,
@@ -31,6 +32,8 @@ import {
   type Review,
   type ReviewVote,
   type InsertReviewVote,
+  type ParticipationHistory,
+  type InsertParticipationHistory,
   type ProfileSetup,
   type ShippingAddress,
   type ReviewSubmission,
@@ -117,6 +120,11 @@ export interface IStorage {
   deleteReviewVote(reviewId: string, userId: string): Promise<void>;
   getReviewVote(reviewId: string, userId: string): Promise<ReviewVote | null>;
   updateReviewHelpfulCount(reviewId: string, increment: number): Promise<void>;
+
+  // Participation History operations
+  createParticipationHistoryRecord(assignmentId: string, reviewId?: string): Promise<void>;
+  getUserParticipationHistory(userId: string): Promise<ParticipationHistory[]>;
+  checkUserCampaignParticipation(userId: string, campaignId: string): Promise<boolean>;
   
   // Helpful vote statistics (for gamification)
   getUserTotalHelpfulVotes(userId: string): Promise<number>;
@@ -896,6 +904,9 @@ export class DatabaseStorage implements IStorage {
     // Update campaign assignment status
     await this.updateCampaignAssignmentStatus(review.assignmentId, 'review_submitted');
     
+    // Create participation history record when review is submitted (campaign completion)
+    await this.createParticipationHistoryRecord(review.assignmentId, newReview.id);
+    
     return newReview;
   }
 
@@ -905,6 +916,104 @@ export class DatabaseStorage implements IStorage {
 
   async getReviewsByProduct(productId: string): Promise<Review[]> {
     return await db.select().from(reviews).where(eq(reviews.productId, productId));
+  }
+
+  // Participation History Methods
+  async createParticipationHistoryRecord(assignmentId: string, reviewId?: string): Promise<void> {
+    try {
+      // Get assignment details with campaign and product info
+      const assignment = await db
+        .select({
+          id: campaignAssignments.id,
+          userId: campaignAssignments.userId,
+          campaignId: campaignAssignments.campaignId,
+          status: campaignAssignments.status,
+          reviewSubmittedAt: campaignAssignments.reviewSubmittedAt,
+          completedAt: campaignAssignments.completedAt,
+          campaignBrandId: campaigns.brandId,
+          campaignProductId: campaigns.productId,
+          productCategory: products.category,
+          productName: products.name,
+          reviewSatisfactionScore: reviewId ? reviews.satisfactionScore : sql`null`.as('reviewSatisfactionScore'),
+        })
+        .from(campaignAssignments)
+        .leftJoin(campaigns, eq(campaignAssignments.campaignId, campaigns.id))
+        .leftJoin(products, eq(campaigns.productId, products.id))
+        .leftJoin(reviews, reviewId ? eq(reviews.id, reviewId) : sql`1=0`)
+        .where(eq(campaignAssignments.id, assignmentId))
+        .limit(1);
+
+      if (!assignment || assignment.length === 0) {
+        return; // Assignment not found, skip
+      }
+
+      const assignmentData = assignment[0];
+      
+      // Check if participation history already exists
+      const existingHistory = await db
+        .select()
+        .from(participationHistory)
+        .where(
+          and(
+            eq(participationHistory.userId, assignmentData.userId),
+            eq(participationHistory.campaignId, assignmentData.campaignId)
+          )
+        )
+        .limit(1);
+
+      if (existingHistory.length > 0) {
+        return; // Already recorded, skip to prevent duplicates
+      }
+
+      // Determine product type from name (simple heuristic)
+      const productName = assignmentData.productName?.toLowerCase() || '';
+      let productType = 'other';
+      if (productName.includes('serum')) productType = 'serum';
+      else if (productName.includes('cream') || productName.includes('moisturizer')) productType = 'cream';
+      else if (productName.includes('cleanser') || productName.includes('cleansing')) productType = 'cleanser';
+      else if (productName.includes('toner')) productType = 'toner';
+      else if (productName.includes('essence')) productType = 'essence';
+      else if (productName.includes('mask')) productType = 'mask';
+
+      // Create participation history record
+      await db.insert(participationHistory).values({
+        userId: assignmentData.userId,
+        campaignId: assignmentData.campaignId,
+        brandId: assignmentData.campaignBrandId!,
+        assignmentId: assignmentId,
+        reviewId: reviewId || null,
+        completedAt: new Date(),
+        satisfactionScore: assignmentData.reviewSatisfactionScore || null,
+        productCategory: assignmentData.productCategory || null,
+        productType: productType,
+      });
+
+    } catch (error) {
+      // Log error but don't throw to prevent breaking the main flow
+    }
+  }
+
+  async getUserParticipationHistory(userId: string): Promise<ParticipationHistory[]> {
+    return await db
+      .select()
+      .from(participationHistory)
+      .where(eq(participationHistory.userId, userId))
+      .orderBy(sql`${participationHistory.completedAt} DESC`);
+  }
+
+  async checkUserCampaignParticipation(userId: string, campaignId: string): Promise<boolean> {
+    const history = await db
+      .select()
+      .from(participationHistory)
+      .where(
+        and(
+          eq(participationHistory.userId, userId),
+          eq(participationHistory.campaignId, campaignId)
+        )
+      )
+      .limit(1);
+
+    return history.length > 0;
   }
 
   async getReviewById(reviewId: string): Promise<Review | null> {
