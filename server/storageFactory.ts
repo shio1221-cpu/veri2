@@ -1,5 +1,4 @@
-import { IStorage } from "./storage";
-import { DatabaseStorage } from "./storage";
+import { IStorage, DatabaseStorage } from "./storage";
 import { FirestoreStorage } from "./firestoreStorage";
 
 // Factory to create storage instance based on environment variable
@@ -11,17 +10,35 @@ export function createStorage(): IStorage {
   
   switch (storageType) {
     case 'firestore':
-      console.log('Using Firestore storage');
-      return new FirestoreStorage();
+      try {
+        console.log('Attempting to use Firestore storage');
+        
+        // Check if Firebase service account is available
+        if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
+          console.warn('FIREBASE_SERVICE_ACCOUNT not found, falling back to DatabaseStorage for development');
+          return new DatabaseStorage();
+        }
+        
+        console.log('Using Firestore storage');
+        return new FirestoreStorage();
+      } catch (error) {
+        console.error('Firestore initialization failed, falling back to DatabaseStorage:', error);
+        return new DatabaseStorage();
+      }
       
     case 'postgresql':
     case 'postgres':
       console.log('Using PostgreSQL storage');
       return new DatabaseStorage();
       
+    case 'memory':
+    case 'mem':
+      console.log('Using in-memory storage (fallback to DatabaseStorage)');
+      return new DatabaseStorage();
+      
     default:
-      console.log('Unknown storage type, falling back to Firestore');
-      return new FirestoreStorage();
+      console.log('Unknown storage type, falling back to DatabaseStorage');
+      return new DatabaseStorage();
   }
 }
 
