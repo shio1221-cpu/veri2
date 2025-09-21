@@ -199,7 +199,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // WebSocket auth token endpoint - for real-time metrics WebSocket authentication
   app.get('/api/auth/ws-token', loadUserRBAC, requirePermission(PERMISSIONS.ALL), async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      // Use internal user ID from RBAC instead of Firebase UID
+      const userId = req.rbacUser?.id;
       
       if (!userId) {
         return res.status(401).json({ 
@@ -226,7 +227,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Token expires in 1 hour
       const expiresAt = timestamp + (60 * 60 * 1000);
       
-      console.log(`Generated WebSocket token for admin user: ${userId}`);
+      console.log(`Generated WebSocket token for admin user: ${userId} (Firebase UID: ${req.user?.claims?.sub})`);
       
       res.json({ 
         token: wsToken,
