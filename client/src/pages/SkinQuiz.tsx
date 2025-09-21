@@ -97,9 +97,24 @@ export default function SkinQuiz() {
       queryClient.invalidateQueries({ queryKey: ['/api/gamification/status'] });
     },
     onError: (error: any) => {
+      let title = "제출 실패";
+      let description = "퀴즈 제출 중 오류가 발생했습니다.";
+      
+      if (error.message) {
+        if (error.message.includes('이미 가입') || error.message.includes('already') || error.message.includes('duplicate')) {
+          title = "이미 참여하신 퀴즈입니다";
+          description = "이전에 이미 참여하신 퀴즈입니다. 다른 퀴즈를 찾아보세요! 🎯";
+        } else if (error.message.includes('네트워크') || error.message.includes('Network') || error.message.includes('Failed to fetch')) {
+          title = "네트워크 연결 오류";
+          description = "잠시 네트워크 연결이 불안정합니다. 몇 초 후에 다시 시도해주세요.";
+        } else {
+          description = error.message;
+        }
+      }
+      
       toast({
-        title: "제출 실패",
-        description: error.message || "퀴즈 제출 중 오류가 발생했습니다.",
+        title,
+        description,
         variant: "destructive",
       });
     },

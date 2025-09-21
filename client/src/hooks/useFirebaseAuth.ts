@@ -111,18 +111,23 @@ export function useFirebaseAuth() {
             // 특정 에러 타입에 따른 처리
             if (profileError instanceof Error) {
               if (profileError.message.includes('권한') || profileError.message.includes('Unauthorized')) {
-                alert('인증 오류가 발생했습니다. 다시 로그인해주세요.');
+                alert('로그인 세션이 만료되었습니다. 다시 로그인해주세요.');
                 // 인증 오류 시 로그아웃 후 재시도
                 await logOut();
                 // React Router로 리디렉션 처리됨
                 return;
-              } else if (profileError.message.includes('네트워크') || profileError.message.includes('Network')) {
-                alert('네트워크 연결에 문제가 있습니다. 잠시 후 다시 시도해주세요.');
+              } else if (profileError.message.includes('네트워크') || profileError.message.includes('Network') || profileError.message.includes('Failed to fetch')) {
+                alert('잠시 네트워크 연결이 불안정합니다.\n몇 초 후에 다시 시도해주세요.');
+              } else if (profileError.message.includes('이미 가입된')) {
+                alert('이미 VeriCrew에 가입된 계정입니다.\n로그인 페이지로 이동합니다.');
+                // 중복 가입의 경우 로그인 페이지로 이동
+                window.location.href = '/';
+                return;
               } else {
-                alert('회원가입은 성공했지만, 프로필 설정에 오류가 발생했습니다.\n대시보드에서 다시 설정해주세요.\n\n오류: ' + profileError.message);
+                alert('환영합니다! 🎉\n\n회원가입이 완료되었습니다.\n프로필은 대시보드에서 언제든 수정할 수 있습니다.');
               }
             } else {
-              alert('회원가입은 성공했지만, 프로필 설정에 오류가 발생했습니다. 대시보드에서 다시 설정해주세요.');
+              alert('환영합니다! 🎉\n\n회원가입이 완료되었습니다.\n프로필은 대시보드에서 언제든 수정할 수 있습니다.');
             }
           }
         } else {
@@ -135,17 +140,22 @@ export function useFirebaseAuth() {
       // 특정 에러 타입에 따른 처리
       if (error instanceof Error) {
         if (error.message.includes('권한') || error.message.includes('Unauthorized')) {
-          alert('인증 오류가 발생했습니다. 다시 로그인해주세요.');
+          alert('로그인 세션이 만료되었습니다. 다시 로그인해주세요.');
           // 인증 오류 시 로그아웃 후 React Router가 자동 리디렉션 처리
           await logOut();
           return;
-        } else if (error.message.includes('네트워크') || error.message.includes('Network')) {
-          alert('네트워크 연결에 문제가 있습니다. 잠시 후 다시 시도해주세요.');
+        } else if (error.message.includes('네트워크') || error.message.includes('Network') || error.message.includes('Failed to fetch')) {
+          alert('잠시 네트워크 연결이 불안정합니다.\n몇 초 후에 다시 시도해주세요.');
+        } else if (error.message.includes('이미 가입된')) {
+          alert('이미 VeriCrew에 가입된 계정입니다.\n로그인 페이지로 이동합니다.');
+          // 중복 가입의 경우 로그인 페이지로 이동
+          window.location.href = '/';
+          return;
         } else {
-          alert('회원가입은 성공했지만, 프로필 설정에 오류가 발생했습니다.\n대시보드에서 다시 설정해주세요.\n\n오류: ' + error.message);
+          alert('환영합니다! 🎉\n\n회원가입이 완료되었습니다.\n프로필은 대시보드에서 언제든 수정할 수 있습니다.');
         }
       } else {
-        alert('회원가입은 성공했지만, 프로필 설정에 오류가 발생했습니다. 대시보드에서 다시 설정해주세요.');
+        alert('환영합니다! 🎉\n\n회원가입이 완료되었습니다.\n프로필은 대시보드에서 언제든 수정할 수 있습니다.');
       }
     }
   };

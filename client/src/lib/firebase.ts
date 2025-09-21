@@ -66,7 +66,7 @@ export const signInWithGoogle = async () => {
     
     // 특정 Firebase 오류 처리
     if ((error as any)?.code === 'auth/email-already-in-use') {
-      throw new Error('이미 가입된 이메일입니다. 대신 로그인해주세요.');
+      throw new Error('이미 VeriCrew에 가입된 계정입니다.\n로그인을 진행해주세요.');
     } else if ((error as any)?.code === 'auth/popup-closed-by-user') {
       throw new Error('로그인이 취소되었습니다.');
     } else if ((error as any)?.code === 'auth/popup-blocked') {
@@ -87,7 +87,7 @@ export const signInWithApple = async () => {
     
     // 특정 Firebase 오류 처리
     if ((error as any)?.code === 'auth/email-already-in-use') {
-      throw new Error('이미 가입된 이메일입니다. 대신 로그인해주세요.');
+      throw new Error('이미 VeriCrew에 가입된 계정입니다.\n로그인을 진행해주세요.');
     } else if ((error as any)?.code === 'auth/popup-closed-by-user') {
       throw new Error('로그인이 취소되었습니다.');
     } else if ((error as any)?.code === 'auth/popup-blocked') {
