@@ -719,6 +719,96 @@ export default function CrewDashboard() {
           </div>
         </div>
 
+        {/* Monthly Skin Quiz Section */}
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2" data-testid="text-skin-quiz-title">
+              <div className="h-8 w-8 rounded-full bg-gradient-to-r from-pink-500 to-violet-500 flex items-center justify-center">
+                <span className="text-white text-sm">🧴</span>
+              </div>
+              <span>이달의 스킨 퀴즈</span>
+              <Badge variant="secondary" className="bg-pink-100 text-pink-800 border-pink-200">
+                +50 포인트
+              </Badge>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="bg-gradient-to-r from-pink-50 to-violet-50 dark:from-pink-950/20 dark:to-violet-950/20 rounded-lg p-6 border border-pink-200/50 dark:border-pink-800/30">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <h3 className="text-lg font-semibold text-foreground mb-2" data-testid="text-quiz-description">
+                    피부 상태를 체크하고 맞춤 제품을 추천받아보세요
+                  </h3>
+                  <p className="text-muted-foreground text-sm mb-4" data-testid="text-quiz-benefits">
+                    간단한 질문들에 답하면서 현재 피부 상태를 파악하고, AI가 분석한 맞춤형 제품 추천을 받아보세요. 
+                    퀴즈 완료 시 50 포인트를 획득하며, 더 정확한 캠페인 매칭이 가능해집니다.
+                  </p>
+                  
+                  {/* Quiz Status Indicator */}
+                  <div className="flex items-center space-x-4 mb-4">
+                    <div className="flex items-center space-x-2">
+                      <div className="h-3 w-3 rounded-full bg-green-500 animate-pulse"></div>
+                      <span className="text-sm font-medium text-green-700 dark:text-green-300" data-testid="status-quiz-available">
+                        참여 가능
+                      </span>
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      예상 소요 시간: 3-5분
+                    </div>
+                  </div>
+                  
+                  {/* Progress for returning users */}
+                  <div className="mb-4">
+                    <div className="flex items-center justify-between text-sm mb-2">
+                      <span className="text-muted-foreground">이번 달 참여 현황</span>
+                      <span className="font-medium">0/1 완료</span>
+                    </div>
+                    <Progress value={0} className="h-2" />
+                  </div>
+                </div>
+                
+                <div className="ml-6 flex flex-col items-center space-y-3">
+                  <div className="text-6xl opacity-70">🌟</div>
+                  <Button 
+                    className="bg-gradient-to-r from-pink-500 to-violet-500 hover:from-pink-600 hover:to-violet-600 text-white font-medium"
+                    data-testid="button-start-quiz"
+                  >
+                    <ArrowRight className="h-4 w-4 mr-2" />
+                    퀴즈 시작하기
+                  </Button>
+                </div>
+              </div>
+              
+              {/* Additional Information */}
+              <div className="mt-6 pt-4 border-t border-pink-200/50 dark:border-pink-800/30">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                  <div className="flex flex-col items-center space-y-1">
+                    <div className="h-8 w-8 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                      <Info className="h-4 w-4 text-blue-600" />
+                    </div>
+                    <span className="text-xs font-medium text-foreground">맞춤 분석</span>
+                    <span className="text-xs text-muted-foreground">AI 기반 피부 분석</span>
+                  </div>
+                  <div className="flex flex-col items-center space-y-1">
+                    <div className="h-8 w-8 rounded-full bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
+                      <Star className="h-4 w-4 text-purple-600" />
+                    </div>
+                    <span className="text-xs font-medium text-foreground">매칭 향상</span>
+                    <span className="text-xs text-muted-foreground">더 정확한 제품 추천</span>
+                  </div>
+                  <div className="flex flex-col items-center space-y-1">
+                    <div className="h-8 w-8 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                      <Trophy className="h-4 w-4 text-green-600" />
+                    </div>
+                    <span className="text-xs font-medium text-foreground">포인트 적립</span>
+                    <span className="text-xs text-muted-foreground">완료 시 50pt 획득</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Rewards Summary */}
         <Card className="mb-8">
           <CardHeader>
