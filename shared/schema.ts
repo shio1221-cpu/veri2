@@ -228,6 +228,8 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   }),
   pointTransactions: many(pointTransactions),
   userAchievements: many(userAchievements),
+  skinQuizResponses: many(skinQuizResponses),
+  skinQuizResults: many(skinQuizResults),
 }));
 
 export const productsRelations = relations(products, ({ one, many }) => ({
@@ -352,6 +354,72 @@ export const communityCommentLikes = pgTable("community_comment_likes", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Skin Quiz tables for progressive profiling system
+export const skinQuizzes = pgTable("skin_quizzes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  type: varchar("type").notNull().default("monthly"), // monthly, seasonal, special
+  isActive: boolean("is_active").default(true),
+  displayOrder: integer("display_order").default(0),
+  maxRewardPoints: integer("max_reward_points").default(50), // points awarded for completion
+  validFrom: timestamp("valid_from").defaultNow(),
+  validUntil: timestamp("valid_until"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const skinQuizQuestions = pgTable("skin_quiz_questions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  quizId: varchar("quiz_id").notNull().references(() => skinQuizzes.id),
+  questionText: text("question_text").notNull(),
+  questionType: varchar("question_type").notNull(), // single_choice, multiple_choice, scale, text
+  options: jsonb("options"), // for choice questions: {options: [{value: "dry", label: "건성", emoji: "🏜️"}]}
+  category: varchar("category").notNull(), // skin_type, concerns, routine, lifestyle, environment
+  displayOrder: integer("display_order").default(0),
+  isRequired: boolean("is_required").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const skinQuizResponses = pgTable("skin_quiz_responses", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  quizId: varchar("quiz_id").notNull().references(() => skinQuizzes.id),
+  questionId: varchar("question_id").notNull().references(() => skinQuizQuestions.id),
+  response: jsonb("response").notNull(), // flexible storage for any answer type
+  responseText: text("response_text"), // for text answers or additional notes
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  // Ensure unique response per user per question
+  uniqueIndex("unique_user_question_response").on(table.userId, table.questionId),
+]);
+
+export const skinQuizResults = pgTable("skin_quiz_results", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  quizId: varchar("quiz_id").notNull().references(() => skinQuizzes.id),
+  completedAt: timestamp("completed_at").defaultNow(),
+  
+  // Profile changes detected from quiz
+  profileChanges: jsonb("profile_changes"), // {skinType: {old: "dry", new: "combination"}, skinConcerns: {added: ["pores"], removed: ["wrinkles"]}}
+  confidenceScore: integer("confidence_score").default(100), // 0-100, how confident the system is in the results
+  
+  // Reward tracking
+  pointsAwarded: integer("points_awarded").default(0),
+  pointsTransactionId: varchar("points_transaction_id"), // FK to point_transactions if points were awarded
+  
+  // Result summary for user display
+  resultSummary: jsonb("result_summary"), // {title: "피부 타입이 변화했어요!", description: "..."}
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  // One result per user per quiz completion
+  index("idx_user_quiz_results").on(table.userId, table.quizId, table.completedAt),
+]);
+
 // Community relations
 export const communityPostsRelations = relations(communityPosts, ({ one, many }) => ({
   author: one(users, {
@@ -398,6 +466,47 @@ export const communityCommentLikesRelations = relations(communityCommentLikes, (
   user: one(users, {
     fields: [communityCommentLikes.userId],
     references: [users.id],
+  }),
+}));
+
+// Skin Quiz Relations
+export const skinQuizzesRelations = relations(skinQuizzes, ({ many }) => ({
+  questions: many(skinQuizQuestions),
+  responses: many(skinQuizResponses),
+  results: many(skinQuizResults),
+}));
+
+export const skinQuizQuestionsRelations = relations(skinQuizQuestions, ({ one, many }) => ({
+  quiz: one(skinQuizzes, {
+    fields: [skinQuizQuestions.quizId],
+    references: [skinQuizzes.id],
+  }),
+  responses: many(skinQuizResponses),
+}));
+
+export const skinQuizResponsesRelations = relations(skinQuizResponses, ({ one }) => ({
+  user: one(users, {
+    fields: [skinQuizResponses.userId],
+    references: [users.id],
+  }),
+  quiz: one(skinQuizzes, {
+    fields: [skinQuizResponses.quizId],
+    references: [skinQuizzes.id],
+  }),
+  question: one(skinQuizQuestions, {
+    fields: [skinQuizResponses.questionId],
+    references: [skinQuizQuestions.id],
+  }),
+}));
+
+export const skinQuizResultsRelations = relations(skinQuizResults, ({ one }) => ({
+  user: one(users, {
+    fields: [skinQuizResults.userId],
+    references: [users.id],
+  }),
+  quiz: one(skinQuizzes, {
+    fields: [skinQuizResults.quizId],
+    references: [skinQuizzes.id],
   }),
 }));
 
@@ -475,6 +584,46 @@ export const insertReviewSchema = createInsertSchema(reviews).omit({
 export const insertReviewVoteSchema = createInsertSchema(reviewVotes).omit({
   id: true,
   createdAt: true,
+});
+
+// Skin Quiz Insert Schemas
+export const insertSkinQuizSchema = createInsertSchema(skinQuizzes).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertSkinQuizQuestionSchema = createInsertSchema(skinQuizQuestions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertSkinQuizResponseSchema = createInsertSchema(skinQuizResponses).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertSkinQuizResultSchema = createInsertSchema(skinQuizResults).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Skin Quiz API Schemas
+export const skinQuizSubmissionSchema = z.object({
+  quizId: z.string(),
+  responses: z.array(z.object({
+    questionId: z.string(),
+    response: z.any(), // flexible for different question types
+    responseText: z.string().optional(),
+  })),
+});
+
+export const skinQuizProfileUpdateSchema = z.object({
+  quizResultId: z.string(),
+  applyChanges: z.boolean().default(true),
 });
 
 // Profile setup schema
@@ -998,3 +1147,17 @@ export function checkCampaignEligibility(
 }
 
 export type PremiumCampaignEligibility = z.infer<typeof premiumCampaignEligibilitySchema>;
+
+// Skin Quiz Types
+export type SkinQuiz = typeof skinQuizzes.$inferSelect;
+export type SkinQuizQuestion = typeof skinQuizQuestions.$inferSelect;
+export type SkinQuizResponse = typeof skinQuizResponses.$inferSelect;
+export type SkinQuizResult = typeof skinQuizResults.$inferSelect;
+
+export type InsertSkinQuiz = z.infer<typeof insertSkinQuizSchema>;
+export type InsertSkinQuizQuestion = z.infer<typeof insertSkinQuizQuestionSchema>;
+export type InsertSkinQuizResponse = z.infer<typeof insertSkinQuizResponseSchema>;
+export type InsertSkinQuizResult = z.infer<typeof insertSkinQuizResultSchema>;
+
+export type SkinQuizSubmission = z.infer<typeof skinQuizSubmissionSchema>;
+export type SkinQuizProfileUpdate = z.infer<typeof skinQuizProfileUpdateSchema>;
