@@ -1,0 +1,83 @@
+The above error occurred in the <Controller> component:
+
+    at Controller (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-4BFJKWC4.js?v=43509f17:298:35)
+    at FormField (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/src/components/ui/form.tsx:33:6)
+    at div
+    at form
+    at FormProvider (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-4BFJKWC4.js?v=43509f17:102:11)
+    at div
+    at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-AXMZZQ2X.js?v=43509f17:42:13
+    at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-G76BAGTM.js?v=43509f17:61:7
+    at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-2K77HOHX.js?v=43509f17:79:13
+    at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-2K77HOHX.js?v=43509f17:56:13
+    at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-AXMZZQ2X.js?v=43509f17:42:13
+    at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-3LVBQLPI.js?v=43509f17:57:5
+    at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=43509f17:238:13
+    at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=43509f17:161:58
+    at Presence (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-E4UC4BFD.js?v=43509f17:24:11)
+    at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=43509f17:152:64
+    at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-2K77HOHX.js?v=43509f17:79:13
+    at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-2K77HOHX.js?v=43509f17:56:13
+    at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-AXMZZQ2X.js?v=43509f17:42:13
+    at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-G76BAGTM.js?v=43509f17:260:22
+    at Presence (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-E4UC4BFD.js?v=43509f17:24:11)
+    at Provider (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-OXZDJRWN.js?v=43509f17:38:15)
+    at DialogPortal (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=43509f17:114:11)
+    at _c3 (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/src/components/ui/dialog.tsx:52:12)
+    at Provider (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-OXZDJRWN.js?v=43509f17:38:15)
+    at Dialog (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=43509f17:55:5)
+    at div
+    at AdminTabs (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/src/components/AdminTabs.tsx:58:21)
+    at div
+    at div
+    at AdminDashboard (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/src/pages/AdminDashboard.tsx:25:31)
+    at Route (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=43509f17:191:16)
+    at Switch (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=43509f17:247:17)
+    at main
+    at div
+    at MainDashboard
+    at Router (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/src/App.tsx?t=1758424543120&v=K7GilZcHfl1-5_R4jFDtA:79:82)
+    at Provider…
+
+at Controller (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-4BFJKWC4.js?v=43509f17:298:35)
+at FormField (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/src/components/ui/form.tsx:33:6)
+at div
+at form
+at FormProvider (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-4BFJKWC4.js?v=43509f17:102:11)
+at div
+at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-AXMZZQ2X.js?v=43509f17:42:13
+at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-G76BAGTM.js?v=43509f17:61:7
+at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-2K77HOHX.js?v=43509f17:79:13
+at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-2K77HOHX.js?v=43509f17:56:13
+at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-AXMZZQ2X.js?v=43509f17:42:13
+at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-3LVBQLPI.js?v=43509f17:57:5
+at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=43509f17:238:13
+at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=43509f17:161:58
+at Presence (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-E4UC4BFD.js?v=43509f17:24:11)
+at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=43509f17:152:64
+at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-2K77HOHX.js?v=43509f17:79:13
+at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-2K77HOHX.js?v=43509f17:56:13
+at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-AXMZZQ2X.js?v=43509f17:42:13
+at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-G76BAGTM.js?v=43509f17:260:22
+at Presence (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-E4UC4BFD.js?v=43509f17:24:11)
+at Provider (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-OXZDJRWN.js?v=43509f17:38:15)
+at DialogPortal (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=43509f17:114:11)
+at _c3 (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/src/components/ui/dialog.tsx:52:12)
+at Provider (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-OXZDJRWN.js?v=43509f17:38:15)
+at Dialog (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=43509f17:55:5)
+at div
+at AdminTabs (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/src/components/AdminTabs.tsx:58:21)
+at div
+at div
+at AdminDashboard (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/src/pages/AdminDashboard.tsx:25:31)
+at Route (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=43509f17:191:16)
+at Switch (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=43509f17:247:17)
+at main
+at div
+at MainDashboard
+at Router (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/src/App.tsx?t=1758424543120&amp;v=K7GilZcHfl1-5_R4jFDtA:79:82)
+at Provider…
+at t.value (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:17465)
+at new t (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:12630)
+at t.value (https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:32766)
+at https://4a4fce5f-c2f9-4e9a-9cd0-3527e9245518-00-3h5fswgo7wbhq.spock.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:34400

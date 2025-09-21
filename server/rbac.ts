@@ -105,12 +105,25 @@ export const loadUserRBAC: RequestHandler = async (req: RBACRequest, res, next) 
     const userId = req.user.claims.sub;
     
     // Get user from database
-    const user = await storage.getUser(userId);
+    let user = await storage.getUser(userId);
+    
+    // If user not found by Firebase UID, try to find by email (similar to /api/auth/user logic)
     if (!user) {
-      return res.status(401).json({ 
-        message: "User not found",
-        error: "USER_NOT_FOUND" 
-      });
+      const existingUserByEmail = await storage.getUserByEmail(req.user.claims.email || '');
+      
+      if (existingUserByEmail) {
+        console.log('🔧 [RBAC] 기존 이메일 사용자 발견 - Firebase UID 매핑:', {
+          existingUserId: existingUserByEmail.id,
+          firebaseUserId: userId,
+          email: req.user.claims.email
+        });
+        user = existingUserByEmail;
+      } else {
+        return res.status(401).json({ 
+          message: "User not found",
+          error: "USER_NOT_FOUND" 
+        });
+      }
     }
 
     // Check if user is banned
