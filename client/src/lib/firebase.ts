@@ -58,11 +58,26 @@ export const signInWithProvider = (provider: AuthProvider) => {
 // 제공업체별 로그인 함수
 export const signInWithGoogle = async () => {
   try {
+    console.log('🔧 Firebase Config Check:', {
+      apiKey: import.meta.env.VITE_FIREBASE_API_KEY ? '설정됨' : '없음',
+      projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID ? '설정됨' : '없음',
+      appId: import.meta.env.VITE_FIREBASE_APP_ID ? '설정됨' : '없음',
+      authDomain: getCurrentDomain()
+    });
+    
+    console.log('🔧 Google Provider 설정:', googleProvider);
+    console.log('🔧 Firebase Auth 객체:', auth);
     
     const result = await signInWithProvider(googleProvider);
     
+    console.log('🟢 Firebase signInWithGoogle 성공:', result);
     return result;
   } catch (error) {
+    console.error('🔴 Firebase signInWithGoogle 에러 상세:', {
+      code: (error as any)?.code,
+      message: (error as any)?.message,
+      fullError: error
+    });
     
     // 특정 Firebase 오류 처리
     if ((error as any)?.code === 'auth/email-already-in-use') {
@@ -71,8 +86,10 @@ export const signInWithGoogle = async () => {
       throw new Error('로그인이 취소되었습니다.');
     } else if ((error as any)?.code === 'auth/popup-blocked') {
       throw new Error('팝업이 차단되었습니다. 브라우저 팝업 차단을 해제해주세요.');
+    } else if ((error as any)?.code === 'auth/unauthorized-domain') {
+      throw new Error('현재 도메인이 Firebase에서 허용되지 않습니다. Firebase Console에서 도메인을 추가해주세요.');
     } else {
-      throw new Error('로그인 중 문제가 발생했습니다. 잠시 후 다시 시도해주세요.');
+      throw new Error('로그인 중 문제가 발생했습니다. 잠시 후 다시 시도해주세요.\n\n에러 코드: ' + ((error as any)?.code || 'unknown'));
     }
   }
 };
