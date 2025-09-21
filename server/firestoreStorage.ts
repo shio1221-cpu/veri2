@@ -1037,22 +1037,6 @@ export class FirestoreStorage implements IStorage {
   }
 
   // Campaign invitation operations (duplicate removed)
-      
-      const invitationData = {
-        ...invitation,
-        id: docRef.id,
-        status: invitation.status || 'sent',
-        sentAt: now,
-        createdAt: now,
-        updatedAt: now
-      };
-
-      await docRef.set(invitationData);
-      return invitationData as CampaignInvitation;
-    } catch (error) {
-      throw new FirestoreError('Failed to create campaign invitation', 'create-invitation-error', error as Error);
-    }
-  }
 
   async getCampaignInvitations(campaignId: string): Promise<CampaignInvitation[]> {
     try {

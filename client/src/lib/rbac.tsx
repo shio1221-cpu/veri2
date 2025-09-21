@@ -58,19 +58,32 @@ export function useRBAC(): RBACContextType {
   const { roles, permissions, isAuthenticated } = useMemo(() => {
     if (!user) {
       return {
-        roles: [],
-        permissions: [],
+        roles: [] as RoleArray,
+        permissions: [] as PermissionArray,
         isAuthenticated: false,
       };
     }
 
-    // Get user roles - either from explicit roles field or backward compatibility with isAdmin
-    const userRoles: RoleArray = user.roles && Array.isArray(user.roles) 
-      ? user.roles as RoleArray
+    // Type guard for user roles validation
+    const isValidRoleArray = (roles: unknown): roles is RoleArray => {
+      return Array.isArray(roles) && roles.every((role): role is Role => 
+        typeof role === 'string' && Object.values(ROLES).includes(role as Role)
+      );
+    };
+
+    // Get user roles with proper type checking
+    const userRoles: RoleArray = isValidRoleArray(user.roles)
+      ? user.roles
       : getDefaultUserRoles(user.isAdmin || false);
 
-    // Calculate permissions from roles
-    const userPermissions = getUserPermissions(userRoles);
+    // Calculate permissions from roles with error handling
+    let userPermissions: PermissionArray;
+    try {
+      userPermissions = getUserPermissions(userRoles);
+    } catch (error) {
+      console.warn('Failed to calculate user permissions:', error);
+      userPermissions = [] as PermissionArray;
+    }
 
     return {
       roles: userRoles,
@@ -79,29 +92,77 @@ export function useRBAC(): RBACContextType {
     };
   }, [user]);
 
-  // Permission checking functions
+  // Permission checking functions with null checks and validation
   const permissionCheckers = useMemo(() => ({
-    hasPermission: (permission: Permission): boolean => 
-      hasPermission(roles, permission),
+    hasPermission: (permission: Permission): boolean => {
+      if (!permission || !roles || roles.length === 0) return false;
+      try {
+        return hasPermission(roles, permission);
+      } catch (error) {
+        console.warn('Permission check failed:', error);
+        return false;
+      }
+    },
     
-    hasAnyPermission: (requiredPermissions: Permission[]): boolean => 
-      hasAnyPermission(roles, requiredPermissions),
+    hasAnyPermission: (requiredPermissions: Permission[]): boolean => {
+      if (!requiredPermissions || !Array.isArray(requiredPermissions) || requiredPermissions.length === 0) return false;
+      if (!roles || roles.length === 0) return false;
+      try {
+        return hasAnyPermission(roles, requiredPermissions);
+      } catch (error) {
+        console.warn('Any permission check failed:', error);
+        return false;
+      }
+    },
     
-    hasAllPermissions: (requiredPermissions: Permission[]): boolean => 
-      hasAllPermissions(roles, requiredPermissions),
+    hasAllPermissions: (requiredPermissions: Permission[]): boolean => {
+      if (!requiredPermissions || !Array.isArray(requiredPermissions) || requiredPermissions.length === 0) return false;
+      if (!roles || roles.length === 0) return false;
+      try {
+        return hasAllPermissions(roles, requiredPermissions);
+      } catch (error) {
+        console.warn('All permissions check failed:', error);
+        return false;
+      }
+    },
     
-    hasRole: (role: Role): boolean => 
-      roles.includes(role),
+    hasRole: (role: Role): boolean => {
+      if (!role || !roles || roles.length === 0) return false;
+      return roles.includes(role);
+    },
     
-    hasAnyRole: (requiredRoles: Role[]): boolean => 
-      requiredRoles.some(role => roles.includes(role)),
+    hasAnyRole: (requiredRoles: Role[]): boolean => {
+      if (!requiredRoles || !Array.isArray(requiredRoles) || requiredRoles.length === 0) return false;
+      if (!roles || roles.length === 0) return false;
+      return requiredRoles.some(role => roles.includes(role));
+    },
   }), [roles]);
 
-  // Admin and role information
-  const adminInfo = useMemo(() => ({
-    isAdmin: roles.some(role => isAdminRole(role)) || hasPermission(roles, PERMISSIONS.ALL),
-    highestRole: getHighestRole(roles),
-  }), [roles]);
+  // Admin and role information with safety checks
+  const adminInfo = useMemo(() => {
+    if (!roles || roles.length === 0) {
+      return {
+        isAdmin: false,
+        highestRole: null as Role | null,
+      };
+    }
+
+    try {
+      const isAdminUser = roles.some(role => isAdminRole(role)) || hasPermission(roles, PERMISSIONS.ALL);
+      const highest = getHighestRole(roles);
+      
+      return {
+        isAdmin: isAdminUser,
+        highestRole: highest,
+      };
+    } catch (error) {
+      console.warn('Admin info calculation failed:', error);
+      return {
+        isAdmin: false,
+        highestRole: null as Role | null,
+      };
+    }
+  }, [roles]);
 
   return {
     user: user ? { ...user, roles, permissions } : null,
