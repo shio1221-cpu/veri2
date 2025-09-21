@@ -2542,6 +2542,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Development-only route for testing campaign creation without Firebase token
+  if (process.env.NODE_ENV === 'development') {
+    app.post('/api/dev/admin/campaigns', async (req: any, res) => {
+      try {
+        const parsedData = insertCampaignSchema.parse(req.body);
+        
+        // Use default survey form if not provided
+        const surveyFormId = parsedData.surveyFormId || 'default-product-review';
+        
+        const campaignData = {
+          ...parsedData,
+          description: req.body.description ?? null,
+          status: req.body.status ?? "active",
+          brand: parsedData.brand ?? null,
+          surveyFormId: surveyFormId,
+          internalNotes: req.body.internalNotes ?? null,
+          testingPeriodDays: req.body.testingPeriodDays ?? null,
+          perks: req.body.perks ?? null,
+          slotsRemaining: parsedData.slotsRemaining ?? null,
+          bannerImageUrl: parsedData.bannerImageUrl ?? null,
+          targetingConditions: parsedData.targetingConditions ?? null,
+          totalApplicants: parsedData.totalApplicants ?? null,
+          totalInvited: parsedData.totalInvited ?? null,
+          totalCompleted: parsedData.totalCompleted ?? null,
+          totalAccepted: parsedData.totalAccepted ?? null,
+          reviewSubmissionRate: parsedData.reviewSubmissionRate ?? null
+        };
+        
+        console.log('🔍 [DEV CAMPAIGN CREATE] 개발용 캠페인 생성:', {
+          timestamp: new Date().toISOString(),
+          brandId: campaignData.brandId,
+          productId: campaignData.productId,
+          surveyFormId: campaignData.surveyFormId,
+          name: campaignData.name
+        });
+        
+        const campaign = await storage.createCampaign(campaignData);
+        
+        // Broadcast metrics update after campaign creation
+        await broadcastMetricsUpdate();
+        
+        res.json(campaign);
+      } catch (error) {
+        console.error("Error creating campaign:", error);
+        res.status(400).json({ messageKey: "server.error.createCampaign", params: {}, error: error });
+      }
+    });
+  }
+
   const httpServer = createServer(app);
   return httpServer;
 }
