@@ -39,6 +39,7 @@ import { RealtimeEventFeed } from "@/components/RealtimeEventFeed";
 import { RealtimeMetricsDashboard } from "@/components/RealtimeMetricsDashboard";
 import { WebSocketConnectionTest } from "@/components/WebSocketConnectionTest";
 import { AnalyticsDashboard } from "@/components/AnalyticsDashboard";
+import { CampaignInvitationManager } from "@/components/CampaignInvitationManager";
 
 export default function AdminTabs() {
   const { toast } = useToast();
@@ -98,6 +99,8 @@ export default function AdminTabs() {
   const [showInvitationDialog, setShowInvitationDialog] = useState(false);
   const [selectedCampaignForInvitation, setSelectedCampaignForInvitation] = useState<Campaign | null>(null);
   const [generatedInvitationLink, setGeneratedInvitationLink] = useState<string>("");
+  const [showInvitationManager, setShowInvitationManager] = useState(false);
+  const [selectedCampaignForInvitationManager, setSelectedCampaignForInvitationManager] = useState<Campaign | null>(null);
 
   // User moderation state
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
@@ -2241,6 +2244,21 @@ export default function AdminTabs() {
                               Edit
                             </Button>
                           </PermissionGuard>
+                          <PermissionGuard permission={PERMISSIONS.CAMPAIGN_MANAGE}>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setSelectedCampaignForInvitationManager(campaign);
+                                setShowInvitationManager(true);
+                              }}
+                              className="flex-1"
+                              data-testid={`button-manage-invitations-${campaign.id}`}
+                            >
+                              <Users className="h-3 w-3 mr-1" />
+                              AI Invites
+                            </Button>
+                          </PermissionGuard>
                           <PermissionGuard permission={PERMISSIONS.CAMPAIGN_DELETE}>
                             <Button
                               size="sm"
@@ -4373,6 +4391,24 @@ export default function AdminTabs() {
           <WebSocketConnectionTest />
         </div>
       )}
+
+      {/* Campaign Invitation Manager Dialog */}
+      <Dialog open={showInvitationManager} onOpenChange={setShowInvitationManager}>
+        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>AI Campaign Invitations</DialogTitle>
+            <DialogDescription>
+              Use AI-powered recommendations to invite the best crew members for this campaign
+            </DialogDescription>
+          </DialogHeader>
+          {selectedCampaignForInvitationManager && (
+            <CampaignInvitationManager
+              campaignId={selectedCampaignForInvitationManager.id}
+              campaignName={selectedCampaignForInvitationManager.name}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
