@@ -76,12 +76,19 @@ export function useFirebaseAuth() {
       
       // Firebase 토큰을 포함하여 백엔드 API 호출
       const idToken = await firebaseUser.getIdToken();
-      const response = await apiRequest('/api/auth/user', {
+      const response = await fetch('/api/auth/user', {
+        method: 'GET',
         headers: {
-          'Authorization': `Bearer ${idToken}`
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
         }
       });
-      return response;
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch user data: ${response.status}`);
+      }
+      
+      return await response.json();
     },
     enabled: !!firebaseUser && authInitialized, // Firebase 사용자가 있고 인증이 초기화된 경우에만 실행
     refetchOnWindowFocus: false,
