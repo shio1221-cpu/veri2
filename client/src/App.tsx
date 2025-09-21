@@ -19,6 +19,7 @@ import AdminDashboard from "@/pages/AdminDashboard";
 import CampaignDashboard from "@/pages/CampaignDashboard";
 import CrewDashboard from "@/pages/CrewDashboard";
 import ReviewSystem from "@/pages/ReviewSystem";
+import SkinQuiz from "@/pages/SkinQuiz";
 // import Community from "@/pages/Community"; // Hidden per PRD v3.0
 import CampaignDiscovery from "@/pages/CampaignDiscovery";
 import CampaignDetail from "@/pages/CampaignDetail";
@@ -126,6 +127,9 @@ function MainDashboard() {
           </Route>
           <Route path="/app/review/:assignmentId">
             <ReviewSystem />
+          </Route>
+          <Route path="/app/skin-quiz">
+            <SkinQuiz />
           </Route>
           <Route path="/app/localization-test">
             <LocalizationTest />

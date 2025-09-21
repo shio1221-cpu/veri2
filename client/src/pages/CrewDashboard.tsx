@@ -215,11 +215,7 @@ export default function CrewDashboard() {
   };
 
   const handleStartSkinQuiz = () => {
-    toast({
-      title: "스킨 퀴즈 준비 중",
-      description: "스킨 퀴즈 기능이 곧 출시됩니다! 더 정확한 피부 분석과 맞춤 제품 추천을 위해 준비 중이에요.",
-      duration: 4000,
-    });
+    setLocation('/app/skin-quiz');
   };
 
   // Helper functions for gamification
