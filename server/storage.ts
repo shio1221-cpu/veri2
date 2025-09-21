@@ -502,7 +502,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async applyToCampaign(campaignId: string, userId: string): Promise<CampaignAssignment> {
-    // Check if user already has an assignment for this campaign
+    // 🔒 STEP 1: Check if user has already completed this campaign (participation history)
+    const hasParticipated = await this.checkUserCampaignParticipation(userId, campaignId);
+    if (hasParticipated) {
+      throw new Error("이미 참여하신 캠페인입니다."); // "You have already participated in this campaign."
+    }
+
+    // 🔒 STEP 2: Check if user already has an active assignment for this campaign
     const existingAssignment = await db
       .select()
       .from(campaignAssignments)
@@ -512,7 +518,7 @@ export class DatabaseStorage implements IStorage {
       ));
 
     if (existingAssignment.length > 0) {
-      throw new Error("User already applied to this campaign");
+      throw new Error("이미 신청하신 캠페인입니다."); // "You have already applied to this campaign."
     }
 
     // Check if campaign has remaining slots
