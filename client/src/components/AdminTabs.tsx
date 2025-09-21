@@ -44,7 +44,7 @@ export default function AdminTabs() {
   const { toast } = useToast();
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState("crew");
-  const [filters, setFilters] = useState({ country: "all", skinType: "all" });
+  const [filters, setFilters] = useState({ country: "all", skinType: "all", accountStatus: "all" });
   const [selectedProduct, setSelectedProduct] = useState("");
   const [selectedCrewMembers, setSelectedCrewMembers] = useState<string[]>([]);
   
@@ -102,10 +102,11 @@ export default function AdminTabs() {
   // User moderation state
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [moderationAction, setModerationAction] = useState<{
-    type: 'role' | 'ban' | 'unban';
+    type: 'role' | 'ban' | 'unban' | 'status';
     userId: string;
     userName: string;
     currentRole?: boolean;
+    newStatus?: string;
   } | null>(null);
 
   // Assignment management state
@@ -514,6 +515,27 @@ export default function AdminTabs() {
       toast({
         title: t('msg.error.title', {}, 'Error'),
         description: t('msg.unbanUserError.desc', {}, 'Failed to unban user.'),
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Account status mutation
+  const accountStatusMutation = useMutation({
+    mutationFn: async (data: { userId: string; accountStatus: string }) => {
+      return await apiRequest("PUT", `/api/admin/users/${data.userId}/account-status`, { accountStatus: data.accountStatus });
+    },
+    onSuccess: () => {
+      toast({
+        title: t('msg.success.title', {}, 'Success'),
+        description: t('msg.accountStatusUpdateSuccess.desc', {}, 'Account status updated successfully!'),
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/crew-members"] });
+    },
+    onError: (error) => {
+      toast({
+        title: t('msg.error.title', {}, 'Error'),
+        description: t('msg.accountStatusUpdateError.desc', {}, 'Failed to update account status.'),
         variant: "destructive",
       });
     },
@@ -1359,6 +1381,14 @@ export default function AdminTabs() {
     setShowConfirmDialog(true);
   };
 
+  // Account status change handler
+  const handleAccountStatusChange = (user: User, newStatus: string) => {
+    accountStatusMutation.mutate({
+      userId: user.id,
+      accountStatus: newStatus
+    });
+  };
+
   // Dedicated crew CSV download functionality using new endpoint
   const downloadCrewCSV = async () => {
     try {
@@ -1668,6 +1698,18 @@ export default function AdminTabs() {
                     <SelectItem value="sensitive">{t('admin.crew.skinTypes.sensitive', {}, 'Sensitive')}</SelectItem>
                   </SelectContent>
                 </Select>
+                <Select onValueChange={(value) => setFilters(prev => ({ ...prev, accountStatus: value }))}>
+                  <SelectTrigger className="w-40" data-testid="select-account-status">
+                    <SelectValue placeholder={t('admin.filters.allStatuses', {}, 'All Statuses')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t('admin.filters.allStatuses', {}, 'All Statuses')}</SelectItem>
+                    <SelectItem value="active">{t('admin.crew.accountStatus.active', {}, 'Active')}</SelectItem>
+                    <SelectItem value="suspended">{t('admin.crew.accountStatus.suspended', {}, 'Suspended')}</SelectItem>
+                    <SelectItem value="pending">{t('admin.crew.accountStatus.pending', {}, 'Pending')}</SelectItem>
+                    <SelectItem value="restricted">{t('admin.crew.accountStatus.restricted', {}, 'Restricted')}</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
           </div>
@@ -1754,10 +1796,26 @@ export default function AdminTabs() {
                                 {t('admin.crew.status.banned', {}, 'Banned')}
                               </Badge>
                             )}
+                            {/* Account Status Badge */}
+                            <Badge 
+                              variant={
+                                member.accountStatus === 'active' ? 'default' :
+                                member.accountStatus === 'suspended' ? 'destructive' :
+                                member.accountStatus === 'pending' ? 'secondary' :
+                                'outline'
+                              } 
+                              className="text-xs" 
+                              data-testid={`badge-account-status-${member.id}`}
+                            >
+                              {member.accountStatus === 'active' && '✓ Active'}
+                              {member.accountStatus === 'suspended' && '⚠ Suspended'}
+                              {member.accountStatus === 'pending' && '⏳ Pending'}
+                              {member.accountStatus === 'restricted' && '🔒 Restricted'}
+                            </Badge>
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             {!member.isBanned && (
                               <PermissionGuard permission={PERMISSIONS.USER_ROLE_CHANGE}>
                                 <Button
@@ -1800,6 +1858,23 @@ export default function AdminTabs() {
                                   {t('admin.crew.actions.ban', {}, 'Ban')}
                                 </Button>
                               )}
+                            </PermissionGuard>
+                            {/* Account Status Dropdown */}
+                            <PermissionGuard permission={PERMISSIONS.USER_ROLE_CHANGE}>
+                              <Select 
+                                value={member.accountStatus || 'active'} 
+                                onValueChange={(value) => handleAccountStatusChange(member, value)}
+                              >
+                                <SelectTrigger className="w-24 h-8 text-xs" data-testid={`select-account-status-${member.id}`}>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="active">Active</SelectItem>
+                                  <SelectItem value="suspended">Suspended</SelectItem>
+                                  <SelectItem value="pending">Pending</SelectItem>
+                                  <SelectItem value="restricted">Restricted</SelectItem>
+                                </SelectContent>
+                              </Select>
                             </PermissionGuard>
                           </div>
                         </td>
@@ -4060,6 +4135,7 @@ export default function AdminTabs() {
               )}
               {moderationAction?.type === 'ban' && 'Ban User'}
               {moderationAction?.type === 'unban' && 'Unban User'}
+              {moderationAction?.type === 'status' && 'Change Account Status'}
             </DialogTitle>
             <DialogDescription>
               {moderationAction?.type === 'role' && (moderationAction.currentRole 
@@ -4071,6 +4147,9 @@ export default function AdminTabs() {
               }
               {moderationAction?.type === 'unban' && 
                 `Unban ${moderationAction.userName}? They will be able to access the platform again.`
+              }
+              {moderationAction?.type === 'status' && 
+                `Change ${moderationAction.userName}'s account status to "${moderationAction.newStatus}"? This will affect their platform access.`
               }
             </DialogDescription>
           </DialogHeader>
@@ -4087,16 +4166,17 @@ export default function AdminTabs() {
             </Button>
             <Button
               onClick={confirmModerationAction}
-              disabled={roleUpdateMutation.isPending || banUserMutation.isPending || unbanUserMutation.isPending}
+              disabled={roleUpdateMutation.isPending || banUserMutation.isPending || unbanUserMutation.isPending || accountStatusMutation.isPending}
               variant={moderationAction?.type === 'ban' ? 'destructive' : 'default'}
               data-testid="button-confirm-moderation"
             >
-              {(roleUpdateMutation.isPending || banUserMutation.isPending || unbanUserMutation.isPending) && (
+              {(roleUpdateMutation.isPending || banUserMutation.isPending || unbanUserMutation.isPending || accountStatusMutation.isPending) && (
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
               )}
               {moderationAction?.type === 'role' && (moderationAction.currentRole ? 'Revoke Admin' : 'Grant Admin')}
               {moderationAction?.type === 'ban' && 'Ban User'}
               {moderationAction?.type === 'unban' && 'Unban User'}
+              {moderationAction?.type === 'status' && 'Change Status'}
             </Button>
           </div>
         </DialogContent>
