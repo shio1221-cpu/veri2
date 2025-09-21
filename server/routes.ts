@@ -430,12 +430,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/admin/campaigns', loadUserRBAC, requirePermission(PERMISSIONS.CAMPAIGN_CREATE), async (req: any, res) => {
     try {
       const parsedData = insertCampaignSchema.parse(req.body);
+      
+      // Use default survey form if not provided
+      const surveyFormId = parsedData.surveyFormId || 'default-product-review';
+      
       const campaignData = {
         ...parsedData,
         description: req.body.description ?? null,
         status: req.body.status ?? "active",
         brand: parsedData.brand ?? null,
-        surveyFormId: parsedData.surveyFormId ?? null,
+        surveyFormId: surveyFormId,
         internalNotes: req.body.internalNotes ?? null,
         testingPeriodDays: req.body.testingPeriodDays ?? null,
         perks: req.body.perks ?? null,
@@ -448,6 +452,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         totalAccepted: parsedData.totalAccepted ?? null,
         reviewSubmissionRate: parsedData.reviewSubmissionRate ?? null
       };
+      
+      console.log('🔍 [CAMPAIGN CREATE] 캠페인 생성 데이터:', {
+        timestamp: new Date().toISOString(),
+        brandId: campaignData.brandId,
+        productId: campaignData.productId,
+        surveyFormId: campaignData.surveyFormId,
+        name: campaignData.name
+      });
+      
       const campaign = await storage.createCampaign(campaignData);
       
       // Broadcast metrics update after campaign creation (affects total campaigns)
