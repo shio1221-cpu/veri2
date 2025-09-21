@@ -3,8 +3,8 @@ import { FirestoreStorage } from "./firestoreStorage";
 
 // Factory to create storage instance based on environment variable
 export function createStorage(): IStorage {
-  // Default to firestore for the migration - this replaces PostgreSQL as the primary storage
-  const storageType = process.env.STORAGE_TYPE?.toLowerCase() || 'firestore';
+  // Use PostgreSQL as primary storage for stable deployment - Firestore requires proper credentials
+  const storageType = process.env.STORAGE_TYPE?.toLowerCase() || 'postgresql';
   
   console.log(`Initializing storage type: ${storageType}`);
   
