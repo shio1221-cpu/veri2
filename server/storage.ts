@@ -14,6 +14,10 @@ import {
   qrCodeUsage,
   userPoints,
   pointTransactions,
+  skinQuizzes,
+  skinQuizQuestions,
+  skinQuizResponses,
+  skinQuizResults,
   type User,
   type UpsertUser,
   type Brand,
@@ -37,6 +41,10 @@ import {
   type InsertQRCode,
   type InsertQRCodeUsage,
   type QRCodeConsumeResponse,
+  type SkinQuiz,
+  type SkinQuizQuestion,
+  type SkinQuizResponse,
+  type SkinQuizResult,
   QR_CODE_ERROR_CODES,
   checkCampaignEligibility,
 } from "@shared/schema";
@@ -251,6 +259,13 @@ export interface IStorage {
       votesGrowth: number;
     };
   }>;
+
+  // Skin Quiz operations
+  getActiveSkinQuiz(): Promise<SkinQuiz | undefined>;
+  getSkinQuizQuestions(quizId: string): Promise<SkinQuizQuestion[]>;
+  getUserSkinQuizStatus(userId: string, quizId: string): Promise<{ hasCompleted: boolean; lastResponse?: SkinQuizResult }>;
+  saveSkinQuizResponses(responses: Omit<SkinQuizResponse, 'id' | 'createdAt' | 'updatedAt'>[]): Promise<SkinQuizResponse[]>;
+  generateSkinQuizResult(userId: string, quizId: string, responses: SkinQuizResponse[]): Promise<SkinQuizResult>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2610,6 +2625,121 @@ export class DatabaseStorage implements IStorage {
         reviewsGrowth: calculateGrowth(currentReviewsResult.count || 0, previousReviewsResult.count || 0),
         votesGrowth: calculateGrowth(currentVotesResult.count || 0, previousVotesResult.count || 0),
       },
+    };
+  }
+
+  // Skin Quiz operations
+  async getActiveSkinQuiz(): Promise<SkinQuiz | undefined> {
+    const [quiz] = await db
+      .select()
+      .from(skinQuizzes)
+      .where(
+        and(
+          eq(skinQuizzes.isActive, true),
+          sql`${skinQuizzes.validFrom} <= NOW()`,
+          sql`(${skinQuizzes.validUntil} IS NULL OR ${skinQuizzes.validUntil} >= NOW())`
+        )
+      )
+      .orderBy(desc(skinQuizzes.createdAt))
+      .limit(1);
+    return quiz;
+  }
+
+  async getSkinQuizQuestions(quizId: string): Promise<SkinQuizQuestion[]> {
+    return await db
+      .select()
+      .from(skinQuizQuestions)
+      .where(eq(skinQuizQuestions.quizId, quizId))
+      .orderBy(skinQuizQuestions.displayOrder);
+  }
+
+  async getUserSkinQuizStatus(userId: string, quizId: string): Promise<{ hasCompleted: boolean; lastResponse?: SkinQuizResult }> {
+    const [result] = await db
+      .select()
+      .from(skinQuizResults)
+      .where(
+        and(
+          eq(skinQuizResults.userId, userId),
+          eq(skinQuizResults.quizId, quizId)
+        )
+      )
+      .orderBy(desc(skinQuizResults.completedAt))
+      .limit(1);
+    
+    return {
+      hasCompleted: !!result,
+      lastResponse: result
+    };
+  }
+
+  async saveSkinQuizResponses(responses: Omit<SkinQuizResponse, 'id' | 'createdAt' | 'updatedAt'>[]): Promise<SkinQuizResponse[]> {
+    if (responses.length === 0) return [];
+    
+    return await db
+      .insert(skinQuizResponses)
+      .values(responses)
+      .onConflictDoUpdate({
+        target: [skinQuizResponses.userId, skinQuizResponses.questionId],
+        set: {
+          response: sql`EXCLUDED.response`,
+          responseText: sql`EXCLUDED.response_text`,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+  }
+
+  async generateSkinQuizResult(userId: string, quizId: string, responses: SkinQuizResponse[]): Promise<SkinQuizResult> {
+    // Simple implementation for now - can be enhanced with actual AI analysis
+    const profileChanges = this.analyzeProfileChanges(responses);
+    const confidenceScore = this.calculateConfidenceScore(responses);
+    const resultSummary = this.generateResultSummary(profileChanges);
+    
+    const [result] = await db
+      .insert(skinQuizResults)
+      .values({
+        userId,
+        quizId,
+        profileChanges,
+        confidenceScore,
+        pointsAwarded: 50, // Default points for quiz completion
+        resultSummary,
+      })
+      .returning();
+    
+    return result;
+  }
+
+  private analyzeProfileChanges(responses: SkinQuizResponse[]): any {
+    // Placeholder implementation - analyze responses to determine profile changes
+    // This would contain the actual logic to determine skin type and concerns changes
+    return {
+      skinType: { confidence: 85, recommendation: "combination" },
+      skinConcerns: { 
+        added: ["pores", "texture"], 
+        removed: [],
+        confidence: 75 
+      }
+    };
+  }
+
+  private calculateConfidenceScore(responses: SkinQuizResponse[]): number {
+    // Calculate confidence based on response patterns
+    // More complete responses = higher confidence
+    const completionRate = responses.length > 0 ? 
+      responses.filter(r => r.response !== null && r.response !== "").length / responses.length : 0;
+    return Math.round(completionRate * 100);
+  }
+
+  private generateResultSummary(profileChanges: any): any {
+    return {
+      title: "피부 분석이 완료되었습니다!",
+      description: "새로운 인사이트를 바탕으로 더 정확한 제품 추천을 받아보세요.",
+      highlights: [
+        "피부 타입 분석 완료",
+        "개인 맞춤 케어 루틴 제안",
+        "제품 매칭 정확도 향상"
+      ]
     };
   }
 }
