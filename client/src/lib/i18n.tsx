@@ -1718,6 +1718,16 @@ const koDict = {
   'websocket.reconnected.desc': '연결이 성공적으로 복구되었습니다',
   'websocket.error.title': '연결 오류',
   'websocket.error.desc': '연결을 설정할 수 없습니다',
+
+  // Admin Invitation - 관리자 초대 관련
+  'admin.invitation.title': '캠페인 초대 생성됨',
+  'admin.invitation.description': '사용자를 캠페인에 초대하려면 이 링크를 공유하세요',
+  'admin.invitation.linkLabel': '초대 링크',
+  'admin.invitation.expires': '7일 후 만료',
+
+  // Success Messages - 성공 메시지
+  'msg.campaignCreateSuccess.title': '성공',
+  'msg.campaignCreateSuccess.desc': '캠페인이 성공적으로 생성되었습니다!',
 };
 
 const dictionaries = {
