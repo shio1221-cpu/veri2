@@ -2711,36 +2711,86 @@ export class DatabaseStorage implements IStorage {
   }
 
   private analyzeProfileChanges(responses: SkinQuizResponse[]): any {
-    // Placeholder implementation - analyze responses to determine profile changes
-    // This would contain the actual logic to determine skin type and concerns changes
-    return {
-      skinType: { confidence: 85, recommendation: "combination" },
-      skinConcerns: { 
-        added: ["pores", "texture"], 
-        removed: [],
-        confidence: 75 
+    // 히어로 성분 찾기 퀴즈 결과 분석
+    const primaryConcernResponse = responses.find(r => r.response && 
+      ["칙칙하고 얼룩덜룩한 피부 톤", "세수만 하면 붉어지는 민감함", "점점 신경 쓰이는 잔주름과 탄력"].includes(r.response)
+    );
+    
+    const textureResponse = responses.find(r => r.response && 
+      ["속부터 차오르는 듯한 '물광' 피부", "벨벳처럼 부드럽고 '보송'한 마무리"].includes(r.response)
+    );
+
+    let heroIngredient = "vitamin_c";
+    let skinConcerns = ["brightening"];
+    
+    if (primaryConcernResponse) {
+      switch (primaryConcernResponse.response) {
+        case "칙칙하고 얼룩덜룩한 피부 톤":
+          heroIngredient = "vitamin_c";
+          skinConcerns = ["brightening", "dark_spots"];
+          break;
+        case "세수만 하면 붉어지는 민감함":
+          heroIngredient = "cica";
+          skinConcerns = ["sensitivity", "redness"];
+          break;
+        case "점점 신경 쓰이는 잔주름과 탄력":
+          heroIngredient = "retinol";
+          skinConcerns = ["aging", "elasticity"];
+          break;
       }
+    }
+
+    return {
+      heroIngredient: { ingredient: heroIngredient, confidence: 95 },
+      skinConcerns: { 
+        added: skinConcerns, 
+        removed: [],
+        confidence: 90 
+      },
+      texturePreference: textureResponse?.response || null
     };
   }
 
   private calculateConfidenceScore(responses: SkinQuizResponse[]): number {
-    // Calculate confidence based on response patterns
-    // More complete responses = higher confidence
-    const completionRate = responses.length > 0 ? 
-      responses.filter(r => r.response !== null && r.response !== "").length / responses.length : 0;
-    return Math.round(completionRate * 100);
+    // 2개 필수 질문 모두 답변했으면 높은 신뢰도
+    const requiredAnswers = responses.filter(r => r.response && r.response.length > 0).length;
+    return requiredAnswers >= 2 ? 95 : requiredAnswers * 40;
   }
 
   private generateResultSummary(profileChanges: any): any {
-    return {
-      title: "피부 분석이 완료되었습니다!",
-      description: "새로운 인사이트를 바탕으로 더 정확한 제품 추천을 받아보세요.",
-      highlights: [
-        "피부 타입 분석 완료",
-        "개인 맞춤 케어 루틴 제안",
-        "제품 매칭 정확도 향상"
-      ]
+    const heroIngredient = profileChanges.heroIngredient?.ingredient;
+    
+    const personas = {
+      vitamin_c: {
+        title: "비타민C 광채 특공대",
+        description: "칙칙한 피부 톤을 환하게 밝히는 당신의 임무! 감귤류 추출물이 함유된 제품으로 세상을 빛내주세요.",
+        highlights: [
+          "비타민C로 피부 톤 개선",
+          "브라이트닝 케어 전문가",
+          "안티옥시던트 효과로 피부 보호"
+        ]
+      },
+      cica: {
+        title: "시카(CICA) 평화유지군",
+        description: "붉게 성난 피부를 잠재우는 당신은 진정한 평화의 수호자! 병풀 추출물로 피부에 안정을 되찾아주세요.",
+        highlights: [
+          "시카 성분으로 진정 케어",
+          "민감성 피부 진정 전문가",
+          "항염 효과로 트러블 완화"
+        ]
+      },
+      retinol: {
+        title: "레티놀 시간구조대",
+        description: "시간의 흐름에 맞서는 당신은 피부의 히어로! 레티놀 성분으로 탄력 있는 내일을 지켜주세요.",
+        highlights: [
+          "레티놀로 안티에이징 케어",
+          "주름 개선 및 탄력 강화",
+          "세포 재생력 향상"
+        ]
+      }
     };
+
+    return personas[heroIngredient] || personas.vitamin_c;
   }
 }
 
@@ -2965,92 +3015,46 @@ async function initializeSeedData() {
     // Create sample skin quiz
     const existingQuizzes = await db.select().from(skinQuizzes).limit(1);
     if (existingQuizzes.length === 0) {
-      // Create November 2024 K-Beauty Skin Analysis Quiz
+      // Create "나의 스킨케어 히어로 성분 찾기" Quiz
+      const now = new Date();
+      const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      
       const [skinQuiz] = await db.insert(skinQuizzes).values({
-        title: "11월 K-뷰티 스킨 분석",
-        description: "당신의 피부 타입과 고민을 정확히 파악하여 맞춤형 K-뷰티 제품을 추천받아보세요",
+        title: "나의 스킨케어 히어로 성분 찾기",
+        description: "간단한 2개 질문으로 당신만의 뷰티 페르소나를 발견하고, 피부 고민을 해결할 히어로 성분을 찾아보세요!",
         type: "monthly",
         maxRewardPoints: 50,
-        validFrom: new Date("2024-11-01"),
-        validUntil: new Date("2024-11-30"),
+        validFrom: now,
+        validUntil: nextMonth,
         isActive: true,
       }).returning();
 
-      // Create quiz questions
+      // Create quiz questions - 히어로 성분 찾기 퀴즈
       const questions = [
         {
           quizId: skinQuiz.id,
-          questionText: "아침에 세안 후 아무것도 바르지 않고 1시간 후 피부 상태는 어떤가요?",
+          questionText: "요즘 거울을 볼 때, 딱 한 가지만 해결할 수 있다면 무엇을 없애고 싶나요?",
           questionType: "single_choice" as const,
           options: [
-            "전체적으로 당기고 건조함",
-            "T존은 기름지고 볼은 당김", 
-            "전체적으로 기름지고 번들거림",
-            "별다른 느낌이 없음"
+            "칙칙하고 얼룩덜룩한 피부 톤",
+            "세수만 하면 붉어지는 민감함",
+            "점점 신경 쓰이는 잔주름과 탄력"
           ],
           displayOrder: 1,
-          category: "skin_type",
+          category: "primary_concern",
           isRequired: true,
         },
         {
           quizId: skinQuiz.id,
-          questionText: "화장품 사용 후 트러블이나 자극을 경험한 적이 있나요?",
+          questionText: "어떤 스킨케어 마무리를 가장 좋아하세요?",
           questionType: "single_choice" as const,
           options: [
-            "자주 있음 (민감함)",
-            "가끔 있음",
-            "거의 없음",
-            "전혀 없음"
+            "속부터 차오르는 듯한 '물광' 피부",
+            "벨벳처럼 부드럽고 '보송'한 마무리"
           ],
           displayOrder: 2,
-          category: "sensitivity",
+          category: "texture_preference",
           isRequired: true,
-        },
-        {
-          quizId: skinQuiz.id,
-          questionText: "현재 가장 고민인 피부 문제는 무엇인가요? (복수 선택 가능)",
-          questionType: "multiple_choice" as const,
-          options: [
-            "여드름/뾰루지",
-            "모공",
-            "잡티/색소침착",
-            "주름/탄력",
-            "건조함",
-            "과도한 유분",
-            "민감함/홍조",
-            "칙칙함/톤업"
-          ],
-          displayOrder: 3,
-          category: "concerns",
-          isRequired: true,
-        },
-        {
-          quizId: skinQuiz.id,
-          questionText: "선호하는 제품 텍스처는?",
-          questionType: "single_choice" as const,
-          options: [
-            "가벼운 젤/에센스",
-            "촉촉한 로션/크림",
-            "진한 크림",
-            "오일 베이스"
-          ],
-          displayOrder: 4,
-          category: "preference",
-          isRequired: false,
-        },
-        {
-          quizId: skinQuiz.id,
-          questionText: "하루 중 스킨케어에 투자할 수 있는 시간은?",
-          questionType: "single_choice" as const,
-          options: [
-            "5분 이내 (간단한 루틴)",
-            "5-10분 (기본 루틴)",
-            "10-15분 (풀 루틴)",
-            "15분 이상 (디테일한 케어)"
-          ],
-          displayOrder: 5,
-          category: "lifestyle",
-          isRequired: false,
         },
       ];
 
