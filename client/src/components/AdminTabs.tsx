@@ -1223,6 +1223,12 @@ export default function AdminTabs() {
           isAdmin: !moderationAction.currentRole
         });
         break;
+      case 'status':
+        accountStatusMutation.mutate({
+          userId: moderationAction.userId,
+          accountStatus: moderationAction.newStatus!
+        });
+        break;
       case 'ban':
         banUserMutation.mutate({
           userId: moderationAction.userId,

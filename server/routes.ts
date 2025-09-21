@@ -1116,6 +1116,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Account status update endpoint
+  app.put('/api/admin/users/:id/account-status', loadUserRBAC, requirePermission(PERMISSIONS.USER_UPDATE), async (req: any, res) => {
+    try {
+      const { id: userId } = req.params;
+      const { accountStatus } = req.body;
+
+      if (!userId) {
+        return res.status(400).json({ messageKey: "server.validation.userIdRequired", params: {} });
+      }
+
+      // Validate account status
+      const validStatuses = ['active', 'suspended', 'pending', 'restricted'];
+      if (!validStatuses.includes(accountStatus)) {
+        return res.status(400).json({ messageKey: "server.validation.invalidAccountStatus", params: {} });
+      }
+
+      // Check if the target user exists
+      const targetUser = await storage.getUser(userId);
+      if (!targetUser) {
+        return res.status(404).json({ messageKey: "server.auth.userNotFound", params: {} });
+      }
+
+      // Update user account status
+      const updatedUser = await storage.updateUser(userId, { accountStatus });
+      res.json(updatedUser);
+    } catch (error) {
+      res.status(500).json({ messageKey: "server.error.updateAccountStatus", params: {} });
+    }
+  });
+
   app.get('/api/admin/reports/metrics', async (req: any, res) => {
     try {
       const metrics = await storage.getReportsMetrics();
