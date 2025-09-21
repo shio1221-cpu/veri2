@@ -282,17 +282,13 @@ export default function CrewDashboard() {
                     <MapPin className="h-4 w-4 mr-2 text-blue-600" />
                     <span className="font-medium text-foreground">배송 주소</span>
                   </div>
-                  <div className="space-y-1">
-                    {user?.streetAddress && (
-                      <p className="text-foreground font-medium text-sm">{user.streetAddress}</p>
-                    )}
-                    <p className="text-foreground" data-testid="text-user-location">
+                  <div className="flex items-center justify-between">
+                    <p className="text-foreground text-sm flex-1 mr-3" data-testid="text-user-location">
+                      {user?.streetAddress && `${user.streetAddress}, `}
                       {user?.city}{user?.state ? `, ${user.state}` : ''}{user?.country ? `, ${user.country}` : ''}
+                      {user?.postalCode && ` ${user.postalCode}`}
                     </p>
-                    {user?.postalCode && (
-                      <p className="text-sm text-muted-foreground">{user.postalCode}</p>
-                    )}
-                    <div className="flex items-center text-xs mt-1">
+                    <div className="flex items-center text-xs flex-shrink-0">
                       {user?.addressVerified ? (
                         <div className="flex items-center text-green-600">
                           <CheckCircle2 className="h-3 w-3 mr-1" />
