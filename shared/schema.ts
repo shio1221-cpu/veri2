@@ -139,6 +139,25 @@ export const campaigns = pgTable("campaigns", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Campaign Invitations for invitation-based campaigns (Outbound strategy)
+export const campaignInvitations = pgTable("campaign_invitations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  campaignId: varchar("campaign_id").notNull().references(() => campaigns.id),
+  userId: varchar("user_id").notNull().references(() => users.id), // invited crew member
+  status: varchar("status").notNull().default("sent"), // sent, accepted, completed, expired
+  expiresAt: timestamp("expires_at").notNull(),
+  uniqueLink: varchar("unique_link").unique().notNull(), // unique invitation path like "A7bC3dE9fG"
+  invitationData: jsonb("invitation_data"), // additional invitation context (custom message, special conditions)
+  sentAt: timestamp("sent_at").defaultNow(),
+  acceptedAt: timestamp("accepted_at"),
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  // Ensure unique invitation per user per campaign
+  index("unique_campaign_user_invitation").on(table.campaignId, table.userId),
+]);
+
 // Campaign Applications for tracking campaign applications separately from assignments
 export const campaignApplications = pgTable("campaign_applications", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -218,6 +237,7 @@ export const reviewVotes = pgTable("review_votes", {
 export const usersRelations = relations(users, ({ one, many }) => ({
   campaignApplications: many(campaignApplications),
   campaignAssignments: many(campaignAssignments),
+  campaignInvitations: many(campaignInvitations),
   reviews: many(reviews),
   reviewVotes: many(reviewVotes),
   communityPosts: many(communityPosts),
@@ -266,6 +286,7 @@ export const campaignsRelations = relations(campaigns, ({ one, many }) => ({
   }),
   applications: many(campaignApplications),
   assignments: many(campaignAssignments),
+  invitations: many(campaignInvitations),
 }));
 
 export const campaignAssignmentsRelations = relations(campaignAssignments, ({ one }) => ({
@@ -280,6 +301,17 @@ export const campaignAssignmentsRelations = relations(campaignAssignments, ({ on
   review: one(reviews, {
     fields: [campaignAssignments.id],
     references: [reviews.assignmentId],
+  }),
+}));
+
+export const campaignInvitationsRelations = relations(campaignInvitations, ({ one }) => ({
+  campaign: one(campaigns, {
+    fields: [campaignInvitations.campaignId],
+    references: [campaigns.id],
+  }),
+  user: one(users, {
+    fields: [campaignInvitations.userId],
+    references: [users.id],
   }),
 }));
 
@@ -575,6 +607,13 @@ export const insertCampaignAssignmentSchema = createInsertSchema(campaignAssignm
   updatedAt: true,
 });
 
+export const insertCampaignInvitationSchema = createInsertSchema(campaignInvitations).omit({
+  id: true,
+  sentAt: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertReviewSchema = createInsertSchema(reviews).omit({
   id: true,
   createdAt: true,
@@ -689,9 +728,11 @@ export type CampaignFilters = z.infer<typeof campaignFiltersSchema>;
 export type Brand = typeof brands.$inferSelect;
 export type SurveyForm = typeof surveyForms.$inferSelect;
 export type CampaignApplication = typeof campaignApplications.$inferSelect;
+export type CampaignInvitation = typeof campaignInvitations.$inferSelect;
 export type InsertBrand = z.infer<typeof insertBrandSchema>;
 export type InsertSurveyForm = z.infer<typeof insertSurveyFormSchema>;
 export type InsertCampaignApplication = z.infer<typeof insertCampaignApplicationSchema>;
+export type InsertCampaignInvitation = z.infer<typeof insertCampaignInvitationSchema>;
 
 // Admin campaign creation schemas  
 export const adminCampaignBasicInfoSchema = z.object({
