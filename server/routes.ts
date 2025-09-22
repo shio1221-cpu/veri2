@@ -8,8 +8,6 @@ const storage = getStorage();
 import { verifyFirebaseToken } from "./firebaseAuth";
 import { loadUserRBAC, requirePermission, requireAnyPermission } from "./rbac";
 import { PERMISSIONS } from "@shared/rbac";
-import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
-import { ObjectPermission } from "./objectAcl";
 import {
   profileSetupSchema,
   shippingAddressSchema,
@@ -2635,114 +2633,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  const objectStorageService = new ObjectStorageService();
-
-  app.get("/objects/:objectPath(*)", async (req, res) => {
-    const userId = (req as any).user?.claims?.sub;
-    try {
-      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
-      const canAccess = await objectStorageService.canAccessObjectEntity({
-        objectFile,
-        userId: userId,
-        requestedPermission: ObjectPermission.READ,
-      });
-      if (!canAccess) {
-        return res.sendStatus(401);
-      }
-      objectStorageService.downloadObject(objectFile, res);
-    } catch (error) {
-      if (error instanceof ObjectNotFoundError) {
-        return res.sendStatus(404);
-      }
-      return res.sendStatus(500);
-    }
-  });
-
-  app.post("/api/objects/upload", async (req, res) => {
-    try {
-      console.log("🔧 Object Storage: 업로드 URL 요청 받음");
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-      console.log("✅ Object Storage: 업로드 URL 생성 성공:", uploadURL ? "URL 생성됨" : "❌ URL이 null");
-      res.json({ uploadURL });
-    } catch (error) {
-      console.error("❌ Object Storage: 업로드 URL 생성 실패:", error);
-      res.status(500).json({ messageKey: "server.error.getUploadUrl", params: {} });
-    }
-  });
-
-  // Product image upload endpoint for admin uploads
-  app.put("/api/product-images", verifyFirebaseToken, loadUserRBAC, requirePermission(PERMISSIONS.MANAGE_PRODUCTS), async (req, res) => {
-    if (!req.body.imageURL) {
-      return res.status(400).json({ error: "imageURL is required" });
-    }
-
-    const userId = (req as any).user?.claims?.sub;
-
-    try {
-      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
-        req.body.imageURL,
-        {
-          owner: userId,
-          visibility: "public", // Product images should be public
-        }
-      );
-
-      res.status(200).json({
-        objectPath: objectPath,
-      });
-    } catch (error) {
-      console.error("Error setting product image:", error);
-      res.status(500).json({ error: "Internal server error" });
-    }
-  });
-
-  // Brand logo upload endpoint for admin uploads
-  app.put("/api/brand-images", verifyFirebaseToken, loadUserRBAC, requirePermission(PERMISSIONS.MANAGE_PRODUCTS), async (req, res) => {
-    if (!req.body.imageURL) {
-      return res.status(400).json({ error: "imageURL is required" });
-    }
-
-    const userId = (req as any).user?.claims?.sub;
-
-    try {
-      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
-        req.body.imageURL,
-        {
-          owner: userId,
-          visibility: "public", // Brand logos should be public
-        }
-      );
-
-      res.status(200).json({
-        objectPath: objectPath,
-      });
-    } catch (error) {
-      console.error("Error setting brand logo:", error);
-      res.status(500).json({ error: "Internal server error" });
-    }
-  });
-
-  app.put("/api/review-photos", async (req, res) => {
-    if (!req.body.photoURL) {
-      return res.status(400).json({ error: "photoURL is required" });
-    }
-
-    const userId = (req as any).user?.claims?.sub;
-
-    try {
-      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
-        req.body.photoURL,
-        {
-          owner: userId,
-          visibility: "private", // Review photos are private by default
-        },
-      );
-
-      res.status(200).json({ objectPath });
-    } catch (error) {
-      res.status(500).json({ messageKey: "server.error.internalError", params: {} });
-    }
-  });
 
   // CSV Export endpoint for all database tables
   app.get('/api/admin/export/csv', loadUserRBAC, requirePermission(PERMISSIONS.REPORT_EXPORT), async (req: any, res) => {
