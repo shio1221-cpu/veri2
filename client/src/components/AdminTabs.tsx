@@ -646,6 +646,7 @@ export default function AdminTabs() {
       });
     },
     onError: (error) => {
+      console.log('❌ createProductMutation.onError 호출됨!', error);
       if (isUnauthorizedError(error)) {
         toast({
           title: t('msg.unauthorized.title', {}, 'Unauthorized'),
