@@ -67,7 +67,7 @@ export function SimpleImageUpload({
       // Firebase Storage 직접 업로드 (파일 검증 포함)
       const result = await uploadImageToStorage(file, {
         folder: uploadType, // "products", "brands", "reviews"
-        userId: user.id, // 현재 로그인한 사용자 ID
+        // userId는 Firebase Storage에서 자동으로 auth.currentUser.uid를 사용
         onProgress: (progress) => {
           setUploadProgress(progress);
         }

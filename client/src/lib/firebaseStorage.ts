@@ -83,7 +83,14 @@ export async function uploadImageToStorage(
 
     // 저장 경로 생성
     const userId = options.userId || currentUser.uid;
-    const storagePath = `${options.folder}/${userId}/${fileName}`;
+    
+    // 폴더별 경로 설정 (보안 규칙과 일치)
+    let storagePath: string;
+    if (options.folder === 'reviews') {
+      storagePath = `reviews/${userId}/${fileName}`; // 크루용: /reviews/{userId}/
+    } else {
+      storagePath = `${options.folder}/${fileName}`; // 관리자용: /products/, /brands/
+    }
 
     console.log('🔧 Firebase Storage 업로드 시작:', {
       originalName: file.name,
