@@ -1180,6 +1180,16 @@ export default function AdminTabs() {
       return;
     }
 
+    // 이미지 필수 검증
+    if (!productForm.imageUrl.trim()) {
+      toast({
+        title: "이미지 업로드 필수",
+        description: "제품 이미지를 업로드해주세요. 제품 이미지는 필수 항목입니다.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     const productData = {
       ...productForm,
       targetSkinTypes: productForm.targetSkinTypes.length > 0 ? productForm.targetSkinTypes : null,

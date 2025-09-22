@@ -140,8 +140,8 @@ export function ReplitImageUpload({
 
   return (
     <div className={`space-y-4 ${className}`} data-testid={testId}>
-      {/* Current image preview */}
-      {value && (
+      {/* Current image preview - only show when image exists and is valid */}
+      {value && value.trim() && (
         <Card className="p-4">
           <div className="flex items-center gap-4">
             <div className={`${sizeClasses[previewSize]} rounded-lg overflow-hidden bg-gray-100 flex items-center justify-center`}>
