@@ -186,7 +186,7 @@ export function SimpleImageUpload({
             </div>
             <div className="flex-1">
               <p className="font-medium">현재 이미지</p>
-              <p className="text-sm text-muted-foreground truncate">{value}</p>
+              <p className="text-sm text-green-600 font-medium">✓ 이미지 업로드 완료</p>
               <Button
                 variant="outline"
                 size="sm"
