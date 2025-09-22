@@ -1,9 +1,11 @@
 import { useState, useRef, useCallback } from "react";
-import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { Upload, X, CheckCircle, AlertCircle, ImageIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { uploadImageToStorage, imageUploadHelpers } from "@/lib/firebaseStorage";
+import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
 
 interface SimpleImageUploadProps {
   value?: string;
@@ -36,31 +38,20 @@ export function SimpleImageUpload({
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const { user } = useFirebaseAuth();
 
   const handleFileUpload = useCallback(async (file: File) => {
-    console.log("🔧 파일 업로드 시작:", file.name, file.size);
+    console.log("🔧 Firebase Storage 직접 업로드 시작:", file.name, file.size);
     
-    // 파일 크기 검사
-    if (file.size > maxFileSize) {
-      const errorMessage = `파일 크기가 너무 큽니다. 최대 ${Math.round(maxFileSize / 1024 / 1024)}MB까지 업로드 가능합니다.`;
+    // 사용자 인증 확인
+    if (!user) {
+      const errorMessage = "로그인이 필요합니다.";
       setUploadError(errorMessage);
       toast({
-        title: "파일 크기 오류",
-        description: errorMessage,
-        variant: "destructive",
-      });
-      return;
-    }
-
-    // 파일 형식 검사
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-    if (!allowedTypes.includes(file.type)) {
-      const errorMessage = "지원하지 않는 파일 형식입니다. JPG, PNG, GIF, WebP만 업로드 가능합니다.";
-      setUploadError(errorMessage);
-      toast({
-        title: "파일 형식 오류", 
+        title: "인증 오류",
         description: errorMessage,
         variant: "destructive",
       });
@@ -70,45 +61,22 @@ export function SimpleImageUpload({
     setIsUploading(true);
     setUploadError(null);
     setUploadSuccess(false);
+    setUploadProgress(0);
 
     try {
-      console.log("🔧 업로드 URL 요청 중...");
-      
-      // 1. 업로드 URL 가져오기
-      const uploadResponse = await apiRequest("POST", "/api/objects/upload", {});
-      const uploadURL = (uploadResponse as any).uploadURL;
-      
-      console.log("🔧 업로드 URL 받음:", uploadURL);
-
-      // 2. 파일 업로드
-      console.log("🔧 파일 업로드 중...");
-      const uploadResult = await fetch(uploadURL, {
-        method: "PUT",
-        body: file,
-        headers: {
-          'Content-Type': file.type,
-        },
-      });
-
-      if (!uploadResult.ok) {
-        throw new Error(`업로드 실패: ${uploadResult.status} ${uploadResult.statusText}`);
-      }
-
-      console.log("🔧 파일 업로드 완료, ACL 설정 중...");
-
-      // 3. ACL 정책 설정
-      const endpoint = uploadType === "products" ? "/api/product-images" : 
-                      uploadType === "brands" ? "/api/brand-images" :
-                      "/api/review-photos";
-                      
-      const aclResponse = await apiRequest("PUT", endpoint, {
-        [uploadType === "reviews" ? "photoURL" : "imageURL"]: uploadURL
+      // Firebase Storage 직접 업로드 (파일 검증 포함)
+      const result = await uploadImageToStorage(file, {
+        folder: uploadType, // "products", "brands", "reviews"
+        userId: user.id, // 현재 로그인한 사용자 ID
+        onProgress: (progress) => {
+          setUploadProgress(progress);
+        }
       });
       
-      console.log("✅ ACL 정책 설정 완료:", (aclResponse as any).objectPath);
+      console.log("✅ Firebase Storage 업로드 완료:", result);
       
-      // 4. 폼 업데이트
-      onChange((aclResponse as any).objectPath);
+      // 폼에 다운로드 URL 설정
+      onChange(result.downloadURL);
       setUploadSuccess(true);
       setUploadError(null);
       
@@ -121,7 +89,7 @@ export function SimpleImageUpload({
       setTimeout(() => setUploadSuccess(false), 3000);
       
     } catch (error) {
-      console.error("❌ 업로드 실패:", error);
+      console.error("❌ Firebase Storage 업로드 실패:", error);
       const errorMessage = error instanceof Error ? error.message : "이미지 업로드에 실패했습니다.";
       setUploadError(errorMessage);
       
@@ -132,8 +100,9 @@ export function SimpleImageUpload({
       });
     } finally {
       setIsUploading(false);
+      setUploadProgress(0);
     }
-  }, [uploadType, maxFileSize, onChange, toast]);
+  }, [user, uploadType, onChange, toast]);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -186,7 +155,7 @@ export function SimpleImageUpload({
   };
 
   const getStatusText = () => {
-    if (isUploading) return "업로드 중...";
+    if (isUploading) return `업로드 중... ${uploadProgress}%`;
     if (uploadSuccess) return "업로드 완료!";
     if (uploadError) return "업로드 실패";
     return "이미지를 드래그하거나 클릭하여 업로드";
@@ -257,11 +226,18 @@ export function SimpleImageUpload({
         
         {getStatusIcon()}
         
-        <div className="text-center">
+        <div className="text-center w-full">
           <p className="text-sm font-medium">{getStatusText()}</p>
           <p className="text-xs text-muted-foreground mt-1">
             JPG, PNG, GIF 파일 • 최대 {Math.round(maxFileSize / 1024 / 1024)}MB • 권장 500x500픽셀
           </p>
+          
+          {/* 업로드 진행률 표시 */}
+          {isUploading && (
+            <div className="mt-3 w-full max-w-xs mx-auto">
+              <Progress value={uploadProgress} className="h-2" />
+            </div>
+          )}
         </div>
 
         {isUploading && (
