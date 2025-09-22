@@ -4001,7 +4001,12 @@ export default function AdminTabs() {
                 Cancel
               </Button>
               <Button
-                onClick={handleProductSubmit}
+                onClick={() => {
+                  console.log('🚨 Create 버튼 클릭됨!');
+                  console.log('🚨 버튼 disabled 상태:', createProductMutation.isPending || updateProductMutation.isPending);
+                  console.log('🚨 productForm 상태:', productForm);
+                  handleProductSubmit();
+                }}
                 disabled={createProductMutation.isPending || updateProductMutation.isPending}
                 className="flex-1"
                 data-testid="button-save-product"
