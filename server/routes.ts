@@ -433,8 +433,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const parsedData = insertProductSchema.parse(req.body);
       console.log('🔧 Zod 스키마 파싱 성공:', parsedData);
       
+      // Check if brand exists, if not create it
+      let brand = await storage.getBrandByName(parsedData.brandId);
+      if (!brand) {
+        console.log('🔧 브랜드가 존재하지 않음, 새 브랜드 생성:', parsedData.brandId);
+        brand = await storage.createBrand({
+          name: parsedData.brandId,
+          description: `${parsedData.brandId} brand`,
+          logoUrl: null,
+          website: null,
+          country: 'South Korea',
+          isActive: true
+        });
+        console.log('✅ 새 브랜드 생성 완료:', brand);
+      }
+      
       const productData = {
         ...parsedData,
+        brandId: brand.id, // Use the actual brand UUID
         description: req.body.description ?? null,
         targetSkinTypes: req.body.targetSkinTypes ?? [],
         targetConcerns: req.body.targetConcerns ?? [],

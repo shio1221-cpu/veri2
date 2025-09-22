@@ -72,6 +72,7 @@ export interface IStorage {
   createBrand(brand: Omit<Brand, 'id' | 'createdAt' | 'updatedAt'>): Promise<Brand>;
   getBrands(): Promise<Brand[]>;
   getBrand(id: string): Promise<Brand | undefined>;
+  getBrandByName(name: string): Promise<Brand | undefined>;
   updateBrand(id: string, brand: Partial<Brand>): Promise<Brand>;
   deleteBrand(id: string): Promise<void>;
   
@@ -365,6 +366,11 @@ export class DatabaseStorage implements IStorage {
 
   async getBrand(id: string): Promise<Brand | undefined> {
     const [brand] = await db.select().from(brands).where(eq(brands.id, id));
+    return brand;
+  }
+
+  async getBrandByName(name: string): Promise<Brand | undefined> {
+    const [brand] = await db.select().from(brands).where(eq(brands.name, name));
     return brand;
   }
 
