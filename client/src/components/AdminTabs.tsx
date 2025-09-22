@@ -40,6 +40,7 @@ import { RealtimeMetricsDashboard } from "@/components/RealtimeMetricsDashboard"
 import { WebSocketConnectionTest } from "@/components/WebSocketConnectionTest";
 import { AnalyticsDashboard } from "@/components/AnalyticsDashboard";
 import { CampaignInvitationManager } from "@/components/CampaignInvitationManager";
+import { ImageUpload } from "@/components/ui/image-upload";
 
 export default function AdminTabs() {
   const { toast } = useToast();
@@ -3965,13 +3966,21 @@ export default function AdminTabs() {
             </div>
 
             <div>
-              <Label htmlFor="product-image">Image URL</Label>
-              <Input
-                id="product-image"
+              <Label htmlFor="product-image">Product Image</Label>
+              <p className="text-sm text-muted-foreground mt-1 mb-3">
+                Upload a high-quality product image that will be displayed to crew members
+              </p>
+              <ImageUpload
                 value={productForm.imageUrl}
-                onChange={(e) => setProductForm(prev => ({ ...prev, imageUrl: e.target.value }))}
-                placeholder={t('admin.product.imagePlaceholder', {}, 'Enter image URL')}
-                data-testid="input-product-image"
+                onChange={(imageUrl) => setProductForm(prev => ({ ...prev, imageUrl: imageUrl || "" }))}
+                uploadOptions={{
+                  folder: "products",
+                  userId: undefined, // Admin uploads
+                }}
+                buttonText="Upload Product Image"
+                dragText="Drag product image here or click to upload"
+                previewSize="lg"
+                data-testid="upload-product-image"
               />
             </div>
 
@@ -4075,13 +4084,21 @@ export default function AdminTabs() {
             </div>
 
             <div>
-              <Label htmlFor="brand-logo">Logo URL</Label>
-              <Input
-                id="brand-logo"
+              <Label htmlFor="brand-logo">Brand Logo</Label>
+              <p className="text-sm text-muted-foreground mt-1 mb-3">
+                Upload the brand logo (preferably square format for best display)
+              </p>
+              <ImageUpload
                 value={brandForm.logoUrl}
-                onChange={(e) => setBrandForm(prev => ({ ...prev, logoUrl: e.target.value }))}
-                placeholder={t('admin.brand.logoPlaceholder', {}, 'https://example.com/logo.png')}
-                data-testid="input-brand-logo"
+                onChange={(imageUrl) => setBrandForm(prev => ({ ...prev, logoUrl: imageUrl || "" }))}
+                uploadOptions={{
+                  folder: "brands",
+                  userId: undefined, // Admin uploads
+                }}
+                buttonText="Upload Brand Logo"
+                dragText="Drag brand logo here or click to upload"
+                previewSize="md"
+                data-testid="upload-brand-logo"
               />
             </div>
 
