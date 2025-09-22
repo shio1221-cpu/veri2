@@ -3966,17 +3966,15 @@ export default function AdminTabs() {
             </div>
 
             <div>
-              <Label htmlFor="product-image">Product Image <span className="text-sm text-muted-foreground font-normal">(선택사항)</span></Label>
-              <p className="text-sm text-muted-foreground mt-1 mb-3">
-                ✨ 새로운 Replit App Storage를 사용한 안정적인 이미지 업로드 시스템입니다.
-              </p>
+              <Label htmlFor="product-image">Product Image *</Label>
               <ReplitImageUpload
                 value={productForm.imageUrl}
                 onChange={(imageUrl) => setProductForm(prev => ({ ...prev, imageUrl: imageUrl || "" }))}
                 uploadType="products"
-                maxFileSize={5 * 1024 * 1024} // 5MB for admin uploads
+                maxFileSize={1024 * 1024} // 1MB for admin uploads
                 buttonText="제품 이미지 업로드"
                 previewSize="lg"
+                required={true}
                 data-testid="upload-product-image"
               />
             </div>
@@ -4082,14 +4080,11 @@ export default function AdminTabs() {
 
             <div>
               <Label htmlFor="brand-logo">Brand Logo <span className="text-sm text-muted-foreground font-normal">(선택사항)</span></Label>
-              <p className="text-sm text-muted-foreground mt-1 mb-3">
-                ✨ 브랜드 로고를 업로드하세요 (정사각형 형태 권장)
-              </p>
               <ReplitImageUpload
                 value={brandForm.logoUrl}
                 onChange={(imageUrl) => setBrandForm(prev => ({ ...prev, logoUrl: imageUrl || "" }))}
                 uploadType="brands"
-                maxFileSize={3 * 1024 * 1024} // 3MB for brand logos
+                maxFileSize={1024 * 1024} // 1MB for brand logos
                 buttonText="브랜드 로고 업로드"
                 previewSize="md"
                 data-testid="upload-brand-logo"

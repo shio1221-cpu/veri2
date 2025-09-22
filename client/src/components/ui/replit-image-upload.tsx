@@ -16,6 +16,7 @@ interface ReplitImageUploadProps {
   dragText?: string;
   previewSize?: "sm" | "md" | "lg";
   className?: string;
+  required?: boolean;
   "data-testid"?: string;
 }
 
@@ -32,7 +33,7 @@ export function ReplitImageUpload({
   value,
   onChange,
   uploadType,
-  maxFileSize = 5 * 1024 * 1024, // 5MB default
+  maxFileSize = 1024 * 1024, // 1MB default
   buttonText,
   dragText,
   previewSize = "md",
@@ -197,7 +198,7 @@ export function ReplitImageUpload({
         <div className="text-sm text-muted-foreground space-y-1">
           <p>• 지원 형식: JPG, PNG, GIF</p>
           <p>• 최대 파일 크기: {Math.round(maxFileSize / 1024 / 1024)}MB</p>
-          <p>• 권장 해상도: 1200x800px 이상</p>
+          <p>• 권장 크기: 192x192px (정사각형, 최소 400x400px)</p>
           {uploadType === "products" && (
             <p>• 제품 이미지는 공개적으로 표시됩니다</p>
           )}
@@ -211,9 +212,6 @@ export function ReplitImageUpload({
               <span className="font-medium">업로드 오류</span>
             </div>
             <p className="text-red-600 text-sm mt-1">{uploadError}</p>
-            <p className="text-red-600 text-sm mt-2">
-              💡 이미지 없이도 제품 생성이 가능합니다. 나중에 이미지를 추가할 수 있습니다.
-            </p>
           </div>
         )}
 
