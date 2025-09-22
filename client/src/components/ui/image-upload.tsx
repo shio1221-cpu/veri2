@@ -93,9 +93,12 @@ export function ImageUpload({
       
       toast({
         title: "이미지 업로드 실패",
-        description: (error as Error).message,
+        description: `${(error as Error).message} 이미지 없이 계속 진행하시려면 다른 필드를 작성하세요.`,
         variant: "destructive",
       });
+      
+      // 에러 발생 시에도 빈 값으로 설정하여 폼 제출이 가능하도록 함
+      onChange("");
     } finally {
       setIsUploading(false);
       setUploadProgress(0);
