@@ -1171,6 +1171,8 @@ export default function AdminTabs() {
   };
 
   const handleProductSubmit = () => {
+    console.log('🔧 handleProductSubmit 호출됨', { productForm });
+    
     if (!productForm.name.trim() || !productForm.brandId.trim() || !productForm.category.trim()) {
       toast({
         title: t('msg.validation.error', {}, 'Validation Error'),
@@ -1201,6 +1203,7 @@ export default function AdminTabs() {
     if (editingProduct) {
       updateProductMutation.mutate({ id: editingProduct.id, productData });
     } else {
+      console.log('🔧 createProductMutation.mutate 호출 중...', { productData });
       createProductMutation.mutate(productData);
     }
   };
