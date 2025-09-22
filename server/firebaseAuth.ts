@@ -1,92 +1,40 @@
-import { initializeApp, getApps, cert } from 'firebase-admin/app';
-import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
 import type { Request, Response, NextFunction } from 'express';
-
-// Firebase Admin SDK 초기화
-function initializeFirebaseAdmin() {
-  try {
-    console.log('🔧 Firebase Admin SDK 초기화 시작...');
-    
-    if (getApps().length === 0) {
-      
-      // Firebase 프로젝트 설정 (환경변수에서 읽기)
-      const projectId = process.env.VITE_FIREBASE_PROJECT_ID;
-      const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT;
-      
-      console.log('🔧 환경변수 확인:', {
-        projectId: projectId ? '설정됨' : '없음',
-        serviceAccount: serviceAccount ? '설정됨' : '없음'
-      });
-      
-      if (!projectId) {
-        const error = 'VITE_FIREBASE_PROJECT_ID 환경 변수가 설정되지 않았습니다.';
-        console.error('❌', error);
-        throw new Error(error);
-      }
-      
-      if (!serviceAccount) {
-        const error = 'FIREBASE_SERVICE_ACCOUNT 환경 변수가 설정되지 않았습니다.';
-        console.error('❌', error);
-        throw new Error(error);
-      }
-      
-      let credential;
-      try {
-        console.log('🔧 서비스 계정 키 파싱 중...');
-        // 서비스 계정 키를 JSON으로 파싱
-        const serviceAccountKey = JSON.parse(serviceAccount);
-        credential = cert(serviceAccountKey);
-        console.log('✅ 서비스 계정 키 파싱 성공');
-      } catch (error) {
-        const errorMsg = 'FIREBASE_SERVICE_ACCOUNT JSON 파싱 실패: ' + error;
-        console.error('❌', errorMsg);
-        throw new Error(errorMsg);
-      }
-      
-      console.log('🔧 Firebase Admin 앱 초기화 중...');
-      // Firebase Admin SDK 초기화 (서비스 계정 키 사용)
-      const app = initializeApp({
-        credential: credential,
-        projectId: projectId,
-      });
-      
-      console.log('✅ Firebase Admin SDK 초기화 완료');
-      return app;
-    }
-    
-    console.log('✅ 기존 Firebase Admin 앱 사용');
-    return getApps()[0];
-  } catch (error) {
-    console.error('❌ Firebase Admin SDK 초기화 실패:', error);
-    throw error;
-  }
-}
-
-// Firebase Admin 인스턴스 초기화
-const firebaseApp = initializeFirebaseAdmin();
-const auth = getAuth(firebaseApp);
+import type { DecodedIdToken } from 'firebase-admin/auth';
+import { auth } from './firebaseAdmin';
 
 // Firebase 토큰 검증 미들웨어
 export const verifyFirebaseToken = async (req: Request & { user?: any }, res: Response, next: NextFunction) => {
   try {
+    console.log('🔧 Firebase 토큰 검증 시작...');
+    
     // Authorization 헤더에서 토큰 추출
     const authHeader = req.headers.authorization;
+    console.log('🔧 Authorization 헤더:', authHeader ? '있음' : '없음');
     
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      console.log('🔧 토큰 없음 - 인증되지 않은 사용자로 처리');
       // 토큰이 없으면 req.user를 null로 설정하고 계속 진행 (일부 API는 선택적 인증)
       req.user = null;
       return next();
     }
     
     const idToken = authHeader.split('Bearer ')[1];
+    console.log('🔧 토큰 추출 완료, 길이:', idToken?.length || 0);
     
     if (!idToken) {
+      console.log('🔧 빈 토큰 - 인증되지 않은 사용자로 처리');
       req.user = null;
       return next();
     }
     
+    console.log('🔧 Firebase Admin SDK로 토큰 검증 중...');
     // Firebase Admin SDK로 토큰 검증
     const decodedToken: DecodedIdToken = await auth.verifyIdToken(idToken);
+    console.log('✅ Firebase 토큰 검증 성공:', {
+      sub: decodedToken.sub,
+      email: decodedToken.email,
+      email_verified: decodedToken.email_verified
+    });
     
     // 검증된 토큰 정보를 req.user에 설정 (기존 Replit Auth 형식과 호환되도록)
     req.user = {
@@ -109,9 +57,11 @@ export const verifyFirebaseToken = async (req: Request & { user?: any }, res: Re
       }
     };
     
+    console.log('✅ req.user 설정 완료');
     next();
     
   } catch (error) {
+    console.error('❌ Firebase 토큰 검증 실패:', error);
     
     // 토큰 검증 실패 시에도 req.user를 null로 설정하고 계속 진행
     // 각 라우트에서 필요에 따라 인증 여부를 확인
@@ -120,8 +70,13 @@ export const verifyFirebaseToken = async (req: Request & { user?: any }, res: Re
     // 특정 Firebase 오류에 대한 상세한 처리
     if (error instanceof Error) {
       if (error.message.includes('Token expired')) {
+        console.log('🔶 만료된 토큰');
       } else if (error.message.includes('Token revoked')) {
+        console.log('🔶 취소된 토큰');
       } else if (error.message.includes('Invalid token')) {
+        console.log('🔶 유효하지 않은 토큰');
+      } else {
+        console.error('🔶 알 수 없는 Firebase 에러:', error.message);
       }
     }
     

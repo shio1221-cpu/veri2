@@ -208,13 +208,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth routes
   app.get('/api/auth/user', async (req: any, res) => {
     try {
+      console.log('🔧 /api/auth/user 라우트 호출됨');
+      console.log('🔧 req.user:', req.user ? '있음' : '없음');
+      
       // Return null for unauthenticated users instead of 401
       if (!req.user?.claims?.sub) {
+        console.log('🔧 인증되지 않은 사용자 - null 반환');
         return res.json(null);
       }
       
       const userId = req.user.claims.sub;
+      console.log('🔧 인증된 사용자 ID:', userId);
+      
+      console.log('🔧 storage.getUser 호출 중...');
       let user = await storage.getUser(userId);
+      console.log('🔧 기존 사용자 조회 결과:', user ? '있음' : '없음');
       
       // 사용자가 존재하지 않으면 Firebase 정보로 자동 생성
       if (!user) {
@@ -264,8 +272,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isAdmin: user.roles && Array.isArray(user.roles) && user.roles.includes('admin')
       };
       
+      console.log('✅ 최종 사용자 데이터 반환');
       res.json(userWithAdmin);
     } catch (error) {
+      console.error('❌ /api/auth/user 라우트 에러:', error);
+      console.error('❌ 에러 스택:', error instanceof Error ? error.stack : 'No stack trace');
       res.status(500).json({ messageKey: "server.error.fetchUser", params: {} });
     }
   });

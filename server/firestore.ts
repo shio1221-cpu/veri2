@@ -1,24 +1,8 @@
 import admin from 'firebase-admin';
+import { db, auth } from './firebaseAdmin';
 
-// Initialize Firebase Admin if not already initialized
-if (!admin.apps.length) {
-  const projectId = process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID;
-  
-  if (!projectId) {
-    console.warn('No Firebase project ID found in environment variables. Using default credentials.');
-    admin.initializeApp({
-      credential: admin.credential.applicationDefault(),
-    });
-  } else {
-    admin.initializeApp({
-      credential: admin.credential.applicationDefault(),
-      projectId: projectId,
-    });
-  }
-}
-
-export const db = admin.firestore();
-export const auth = admin.auth();
+// Re-export for compatibility
+export { db, auth };
 
 // Firestore collection references
 export const collections = {

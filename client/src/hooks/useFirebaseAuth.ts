@@ -79,25 +79,16 @@ export function useFirebaseAuth() {
       
       console.log('🔧 사용자 데이터 가져오기 시작...');
       
-      // 10초 타임아웃 설정
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => {
-        controller.abort();
-      }, 10000); // 10초 타임아웃
-
       try {
-        // Firebase 토큰을 포함하여 백엔드 API 호출
+        // Firebase 토큰을 포함하여 백엔드 API 호출 (타임아웃 제거하고 단순화)
         const idToken = await firebaseUser.getIdToken();
         const response = await fetch('/api/auth/user', {
           method: 'GET',
           headers: {
             'Authorization': `Bearer ${idToken}`,
             'Content-Type': 'application/json'
-          },
-          signal: controller.signal
+          }
         });
-        
-        clearTimeout(timeoutId);
         
         if (!response.ok) {
           console.error('❌ API 응답 에러:', response.status);
@@ -112,15 +103,9 @@ export function useFirebaseAuth() {
         
         return userData;
       } catch (error) {
-        clearTimeout(timeoutId);
         console.error('❌ 사용자 데이터 가져오기 실패:', error);
         
         if (error instanceof Error) {
-          if (error.name === 'AbortError') {
-            const timeoutError = '사용자 정보 확인에 시간이 너무 오래 걸립니다.';
-            setAuthError(timeoutError);
-            throw new Error(timeoutError);
-          }
           setAuthError(error.message);
         }
         
@@ -129,9 +114,8 @@ export function useFirebaseAuth() {
     },
     enabled: !!firebaseUser && authInitialized, // Firebase 사용자가 있고 인증이 초기화된 경우에만 실행
     refetchOnWindowFocus: false,
-    retry: 2, // 2번 재시도
-    retryDelay: 1000, // 1초 후 재시도
-    staleTime: 5 * 60 * 1000 // 5분 동안 캐시 유지
+    retry: false, // 재시도 비활성화
+    staleTime: 0 // 캐시 사용 안함
   });
 
   // 인증 성공 처리를 위한 공통 함수
