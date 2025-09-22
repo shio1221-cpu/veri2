@@ -4081,19 +4081,16 @@ export default function AdminTabs() {
             </div>
 
             <div>
-              <Label htmlFor="brand-logo">Brand Logo</Label>
+              <Label htmlFor="brand-logo">Brand Logo <span className="text-sm text-muted-foreground font-normal">(선택사항)</span></Label>
               <p className="text-sm text-muted-foreground mt-1 mb-3">
-                Upload the brand logo (preferably square format for best display)
+                ✨ 브랜드 로고를 업로드하세요 (정사각형 형태 권장)
               </p>
-              <ImageUpload
+              <ReplitImageUpload
                 value={brandForm.logoUrl}
                 onChange={(imageUrl) => setBrandForm(prev => ({ ...prev, logoUrl: imageUrl || "" }))}
-                uploadOptions={{
-                  folder: "brands",
-                  userId: undefined, // Admin uploads
-                }}
-                buttonText="Upload Brand Logo"
-                dragText="Drag brand logo here or click to upload"
+                uploadType="brands"
+                maxFileSize={3 * 1024 * 1024} // 3MB for brand logos
+                buttonText="브랜드 로고 업로드"
                 previewSize="md"
                 data-testid="upload-brand-logo"
               />

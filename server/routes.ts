@@ -2693,6 +2693,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Brand logo upload endpoint for admin uploads
+  app.put("/api/brand-images", verifyFirebaseToken, loadUserRBAC, requirePermission(PERMISSIONS.MANAGE_PRODUCTS), async (req, res) => {
+    if (!req.body.imageURL) {
+      return res.status(400).json({ error: "imageURL is required" });
+    }
+
+    const userId = (req as any).user?.claims?.sub;
+
+    try {
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        req.body.imageURL,
+        {
+          owner: userId,
+          visibility: "public", // Brand logos should be public
+        }
+      );
+
+      res.status(200).json({
+        objectPath: objectPath,
+      });
+    } catch (error) {
+      console.error("Error setting brand logo:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
   app.put("/api/review-photos", async (req, res) => {
     if (!req.body.photoURL) {
       return res.status(400).json({ error: "photoURL is required" });
