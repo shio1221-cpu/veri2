@@ -436,8 +436,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const productData = {
         ...parsedData,
         description: req.body.description ?? null,
-        targetSkinTypes: req.body.targetSkinTypes ?? null,
-        targetConcerns: req.body.targetConcerns ?? null,
+        targetSkinTypes: req.body.targetSkinTypes ?? [],
+        targetConcerns: req.body.targetConcerns ?? [],
         imageUrl: parsedData.imageUrl ?? null
       };
       console.log('🔧 최종 제품 데이터:', productData);
@@ -460,8 +460,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const productData = {
         ...parsedData,
         description: req.body.description ?? null,
-        targetSkinTypes: req.body.targetSkinTypes ?? null,
-        targetConcerns: req.body.targetConcerns ?? null,
+        targetSkinTypes: req.body.targetSkinTypes ?? [],
+        targetConcerns: req.body.targetConcerns ?? [],
         imageUrl: req.body.imageUrl ?? null
       };
       
