@@ -40,7 +40,7 @@ import { RealtimeMetricsDashboard } from "@/components/RealtimeMetricsDashboard"
 import { WebSocketConnectionTest } from "@/components/WebSocketConnectionTest";
 import { AnalyticsDashboard } from "@/components/AnalyticsDashboard";
 import { CampaignInvitationManager } from "@/components/CampaignInvitationManager";
-import { ImageUpload } from "@/components/ui/image-upload";
+import { ReplitImageUpload } from "@/components/ui/replit-image-upload";
 
 export default function AdminTabs() {
   const { toast } = useToast();
@@ -3968,17 +3968,14 @@ export default function AdminTabs() {
             <div>
               <Label htmlFor="product-image">Product Image <span className="text-sm text-muted-foreground font-normal">(선택사항)</span></Label>
               <p className="text-sm text-muted-foreground mt-1 mb-3">
-                ⚠️ 현재 이미지 업로드에 문제가 있어 일시적으로 비활성화되었습니다. 제품 정보만으로도 생성 가능합니다.
+                ✨ 새로운 Replit App Storage를 사용한 안정적인 이미지 업로드 시스템입니다.
               </p>
-              <ImageUpload
+              <ReplitImageUpload
                 value={productForm.imageUrl}
                 onChange={(imageUrl) => setProductForm(prev => ({ ...prev, imageUrl: imageUrl || "" }))}
-                uploadOptions={{
-                  folder: "products",
-                  userId: undefined, // Admin uploads
-                }}
-                buttonText="Upload Product Image"
-                dragText="Drag product image here or click to upload"
+                uploadType="products"
+                maxFileSize={5 * 1024 * 1024} // 5MB for admin uploads
+                buttonText="제품 이미지 업로드"
                 previewSize="lg"
                 data-testid="upload-product-image"
               />

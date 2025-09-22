@@ -2667,6 +2667,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Product image upload endpoint for admin uploads
+  app.put("/api/product-images", verifyFirebaseToken, loadUserRBAC, requirePermission(PERMISSIONS.MANAGE_PRODUCTS), async (req, res) => {
+    if (!req.body.imageURL) {
+      return res.status(400).json({ error: "imageURL is required" });
+    }
+
+    const userId = (req as any).user?.claims?.sub;
+
+    try {
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        req.body.imageURL,
+        {
+          owner: userId,
+          visibility: "public", // Product images should be public
+        }
+      );
+
+      res.status(200).json({
+        objectPath: objectPath,
+      });
+    } catch (error) {
+      console.error("Error setting product image:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
   app.put("/api/review-photos", async (req, res) => {
     if (!req.body.photoURL) {
       return res.status(400).json({ error: "photoURL is required" });
