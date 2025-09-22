@@ -100,7 +100,7 @@ export async function uploadImageToStorage(
       fileType: file.type,
       currentUser: currentUser?.uid,
       projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-      storageBucket: `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.appspot.com`
+      storageBucket: `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebasestorage.app`
     });
 
     // Firebase Storage 참조 생성
