@@ -66,34 +66,72 @@ export function useFirebaseAuth() {
   const [loading, setLoading] = useState(true);
   const [authInitialized, setAuthInitialized] = useState(false);
 
+  // 사용자 인증 에러 상태 추가
+  const [authError, setAuthError] = useState<string | null>(null);
+
   // Firebase 인증된 사용자가 있을 때 백엔드에서 사용자 데이터 가져오기
-  const { data: user, isLoading: userDataLoading, refetch: refetchUser } = useQuery({
+  const { data: user, isLoading: userDataLoading, error: userDataError, refetch: refetchUser } = useQuery({
     queryKey: ['user', firebaseUser?.uid], // 더 명확한 쿼리 키
     queryFn: async () => {
       if (!firebaseUser) {
         throw new Error('No authenticated user');
       }
       
-      // Firebase 토큰을 포함하여 백엔드 API 호출
-      const idToken = await firebaseUser.getIdToken();
-      const response = await fetch('/api/auth/user', {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${idToken}`,
-          'Content-Type': 'application/json'
+      console.log('🔧 사용자 데이터 가져오기 시작...');
+      
+      // 10초 타임아웃 설정
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => {
+        controller.abort();
+      }, 10000); // 10초 타임아웃
+
+      try {
+        // Firebase 토큰을 포함하여 백엔드 API 호출
+        const idToken = await firebaseUser.getIdToken();
+        const response = await fetch('/api/auth/user', {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${idToken}`,
+            'Content-Type': 'application/json'
+          },
+          signal: controller.signal
+        });
+        
+        clearTimeout(timeoutId);
+        
+        if (!response.ok) {
+          console.error('❌ API 응답 에러:', response.status);
+          throw new Error(`Failed to fetch user data: ${response.status}`);
         }
-      });
-      
-      if (!response.ok) {
-        throw new Error(`Failed to fetch user data: ${response.status}`);
+        
+        const userData = await response.json();
+        console.log('✅ 사용자 데이터 가져오기 성공:', userData);
+        
+        // 에러 상태 초기화
+        setAuthError(null);
+        
+        return userData;
+      } catch (error) {
+        clearTimeout(timeoutId);
+        console.error('❌ 사용자 데이터 가져오기 실패:', error);
+        
+        if (error instanceof Error) {
+          if (error.name === 'AbortError') {
+            const timeoutError = '사용자 정보 확인에 시간이 너무 오래 걸립니다.';
+            setAuthError(timeoutError);
+            throw new Error(timeoutError);
+          }
+          setAuthError(error.message);
+        }
+        
+        throw error;
       }
-      
-      return await response.json();
     },
     enabled: !!firebaseUser && authInitialized, // Firebase 사용자가 있고 인증이 초기화된 경우에만 실행
     refetchOnWindowFocus: false,
-    retry: 1, // 한 번만 재시도
-    staleTime: 5 * 60 * 1000, // 5분 동안 캐시 유지
+    retry: 2, // 2번 재시도
+    retryDelay: 1000, // 1초 후 재시도
+    staleTime: 5 * 60 * 1000 // 5분 동안 캐시 유지
   });
 
   // 인증 성공 처리를 위한 공통 함수
@@ -369,11 +407,31 @@ export function useFirebaseAuth() {
     }
   };
 
+  // 에러 처리 로직 추가: userDataError 발생 시 홈페이지로 리디렉션
+  useEffect(() => {
+    if (userDataError && firebaseUser) {
+      console.error('❌ 사용자 데이터 에러 감지:', userDataError);
+      
+      // 타임아웃 또는 네트워크 에러인 경우 홈페이지로 리디렉션
+      if (userDataError instanceof Error) {
+        if (userDataError.message.includes('시간이 너무 오래') || 
+            userDataError.message.includes('네트워크') ||
+            userDataError.message.includes('Failed to fetch')) {
+          console.log('🔄 에러로 인한 홈페이지 리디렉션...');
+          setTimeout(() => {
+            window.location.href = '/';
+          }, 3000);
+        }
+      }
+    }
+  }, [userDataError, firebaseUser]);
+
   return {
     user, // 백엔드에서 가져온 사용자 데이터
     firebaseUser, // Firebase 사용자 객체
     loading: loading || !authInitialized, // Firebase 로딩 + 초기화 완료 체크
     userDataLoading, // 백엔드 사용자 데이터 로딩 상태
+    authError, // 인증 에러 상태
     isAuthenticated: !!firebaseUser && authInitialized, // Firebase 인증 + 초기화 완료
     isUserDataReady: !!user && authInitialized, // 백엔드 사용자 데이터 + 초기화 완료
     loginWithGoogle: loginWithGoogle, // 기존 함수명 유지

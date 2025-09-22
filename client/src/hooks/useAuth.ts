@@ -7,6 +7,7 @@ export function useAuth() {
     user: firebaseAuth.user,
     isLoading: firebaseAuth.loading, // Firebase 로딩만
     userDataLoading: firebaseAuth.userDataLoading, // 사용자 데이터 로딩
+    authError: firebaseAuth.authError, // 인증 에러 상태
     isAuthenticated: firebaseAuth.isAuthenticated, // Firebase 인증 상태
     isUserDataReady: firebaseAuth.isUserDataReady, // 사용자 데이터 준비 상태
     loginWithGoogle: firebaseAuth.loginWithGoogle, // Google 로그인
