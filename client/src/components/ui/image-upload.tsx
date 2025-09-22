@@ -53,8 +53,11 @@ export function ImageUpload({
     const file = files[0]; // 현재는 단일 파일만 지원
 
     try {
+      // 관리자 업로드 여부 확인 (products, brands 폴더)
+      const isAdminUpload = uploadOptions.folder === 'products' || uploadOptions.folder === 'brands';
+      
       // 파일 유효성 검사
-      imageUploadHelpers.validateImageFile(file);
+      imageUploadHelpers.validateImageFile(file, isAdminUpload);
 
       setIsUploading(true);
       setUploadProgress(10);
@@ -235,8 +238,17 @@ export function ImageUpload({
         <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
         <div>
           <p>• JPEG, PNG, WebP, GIF 형식 지원</p>
-          <p>• 최대 파일 크기: 10MB</p>
-          <p>• 고해상도 이미지 권장</p>
+          {uploadOptions.folder === 'products' || uploadOptions.folder === 'brands' ? (
+            <>
+              <p>• 최대 파일 크기: 1MB (브랜드 로고/제품 이미지)</p>
+              <p>• 권장 크기: 500x500px 이하</p>
+            </>
+          ) : (
+            <>
+              <p>• 최대 파일 크기: 5MB</p>
+              <p>• 고해상도 이미지 권장</p>
+            </>
+          )}
         </div>
       </div>
     </div>

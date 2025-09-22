@@ -6,8 +6,12 @@ const getStorageInstance = () => {
   return getStorage(auth.app);
 };
 
+// 파일 크기 제한
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB (기본값)
+const ADMIN_MAX_FILE_SIZE = 1 * 1024 * 1024; // 1MB (관리자용: 브랜드 로고, 제품 이미지)
+
 export interface UploadImageOptions {
-  folder: string; // 이미지 저장할 폴더 (예: 'profiles', 'reviews', 'products')
+  folder: string; // 이미지 저장할 폴더 (예: 'profiles', 'reviews', 'products', 'brands')
   userId?: string; // 사용자 ID (옵션)
   filename?: string; // 사용자 정의 파일명 (옵션)
 }
@@ -17,6 +21,35 @@ export interface UploadImageResult {
   filename: string;
   path: string;
 }
+
+export const imageUploadHelpers = {
+  allowedTypes: ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'],
+  maxFileSize: MAX_FILE_SIZE,
+  adminMaxFileSize: ADMIN_MAX_FILE_SIZE,
+  
+  formatFileSize: (bytes: number): string => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  },
+
+  validateImageFile: (file: File, isAdminUpload: boolean = false): void => {
+    if (!imageUploadHelpers.allowedTypes.includes(file.type)) {
+      throw new Error(`지원하지 않는 파일 형식입니다. 허용되는 형식: ${imageUploadHelpers.allowedTypes.join(', ')}`);
+    }
+    
+    const maxSize = isAdminUpload ? imageUploadHelpers.adminMaxFileSize : imageUploadHelpers.maxFileSize;
+    if (file.size > maxSize) {
+      if (isAdminUpload) {
+        throw new Error(`파일 크기가 초과되었습니다. 브랜드 로고 및 제품 이미지는 최대 ${imageUploadHelpers.formatFileSize(maxSize)} 이하로 업로드해주세요.`);
+      } else {
+        throw new Error(`파일 크기가 너무 큽니다. 최대 크기: ${imageUploadHelpers.formatFileSize(maxSize)}`);
+      }
+    }
+  }
+};
 
 /**
  * Firebase Cloud Storage에 이미지 업로드
@@ -28,24 +61,19 @@ export async function uploadImageToStorage(
   file: File,
   options: UploadImageOptions
 ): Promise<UploadImageResult> {
-  // 사용자 인증 확인
-  const user = auth.currentUser;
-  if (!user) {
-    throw new Error('사용자가 로그인되지 않았습니다.');
-  }
-
-  // 파일 유효성 검사
-  if (!file.type.startsWith('image/')) {
-    throw new Error('이미지 파일만 업로드 가능합니다.');
-  }
-
-  // 파일 크기 제한 (10MB)
-  const maxSize = 10 * 1024 * 1024; // 10MB
-  if (file.size > maxSize) {
-    throw new Error('파일 크기는 10MB 이하여야 합니다.');
-  }
-
   try {
+    // 관리자 업로드 여부 확인 (products, brands 폴더)
+    const isAdminUpload = options.folder === 'products' || options.folder === 'brands';
+    
+    // 파일 유효성 검사
+    imageUploadHelpers.validateImageFile(file, isAdminUpload);
+
+    // 사용자 인증 확인
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      throw new Error('사용자가 로그인되지 않았습니다.');
+    }
+
     // 파일명 생성 (타임스탬프 + 랜덤 문자열 + 원본 확장자)
     const timestamp = Date.now();
     const randomString = Math.random().toString(36).substring(2, 15);
@@ -53,7 +81,7 @@ export async function uploadImageToStorage(
     const fileName = options.filename || `${timestamp}_${randomString}.${fileExtension}`;
 
     // 저장 경로 생성
-    const userId = options.userId || user.uid;
+    const userId = options.userId || currentUser.uid;
     const storagePath = `${options.folder}/${userId}/${fileName}`;
 
     console.log('🔧 Firebase Storage 업로드 시작:', {
@@ -68,15 +96,22 @@ export async function uploadImageToStorage(
     const storage = getStorageInstance();
     const storageRef = ref(storage, storagePath);
 
-    // 파일 업로드
-    const snapshot = await uploadBytes(storageRef, file, {
+    // Firebase Storage에 업로드 (타임아웃 설정)
+    const uploadPromise = uploadBytes(storageRef, file, {
       contentType: file.type,
       customMetadata: {
-        'uploaded-by': user.uid,
-        'uploaded-at': new Date().toISOString(),
-        'original-name': file.name
+        originalName: file.name,
+        uploadedBy: currentUser?.uid || 'anonymous',
+        uploadedAt: new Date().toISOString()
       }
     });
+    
+    // 30초 타임아웃 설정
+    const timeoutPromise = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('업로드 시간이 초과되었습니다. 네트워크 연결을 확인하고 다시 시도해주세요.')), 30000);
+    });
+    
+    const snapshot = await Promise.race([uploadPromise, timeoutPromise]) as any;
 
     console.log('✅ Firebase Storage 업로드 완료:', snapshot.metadata.fullPath);
 
@@ -91,9 +126,22 @@ export async function uploadImageToStorage(
       path: storagePath
     };
 
-  } catch (error) {
-    console.error('❌ Firebase Storage 업로드 에러:', error);
-    throw new Error(`이미지 업로드에 실패했습니다: ${(error as Error).message}`);
+  } catch (error: any) {
+    console.error('❌ 이미지 업로드 에러:', error);
+    
+    if (error.code === 'storage/unauthorized') {
+      throw new Error('업로드 권한이 없습니다. 다시 로그인해주세요.');
+    } else if (error.code === 'storage/canceled') {
+      throw new Error('업로드가 취소되었습니다.');
+    } else if (error.code === 'storage/retry-limit-exceeded') {
+      throw new Error('네트워크 연결이 불안정합니다. 잠시 후 다시 시도해주세요.');
+    } else if (error.code === 'storage/unknown') {
+      throw new Error('알 수 없는 오류가 발생했습니다. 다시 시도해주세요.');
+    } else if (error.message && error.message.includes('업로드 시간이 초과')) {
+      throw error; // 타임아웃 에러는 그대로 전달
+    }
+    
+    throw error;
   }
 }
 
@@ -125,50 +173,3 @@ export async function deleteImageFromStorage(imagePath: string): Promise<void> {
     throw new Error(`이미지 삭제에 실패했습니다: ${(error as Error).message}`);
   }
 }
-
-/**
- * 다운로드 URL에서 저장 경로 추출
- * @param downloadURL - Firebase Storage 다운로드 URL
- * @returns 저장 경로
- */
-export function extractPathFromDownloadURL(downloadURL: string): string | null {
-  try {
-    const url = new URL(downloadURL);
-    const pathMatch = url.pathname.match(/\/o\/(.+?)\?/);
-    return pathMatch ? decodeURIComponent(pathMatch[1]) : null;
-  } catch (error) {
-    console.error('❌ 다운로드 URL 파싱 에러:', error);
-    return null;
-  }
-}
-
-/**
- * 이미지 업로드를 위한 유틸리티 함수들
- */
-export const imageUploadHelpers = {
-  // 허용된 이미지 타입
-  allowedTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
-  
-  // 파일 유효성 검사
-  validateImageFile: (file: File) => {
-    if (!imageUploadHelpers.allowedTypes.includes(file.type)) {
-      throw new Error('JPEG, PNG, WebP, GIF 형식의 이미지만 업로드 가능합니다.');
-    }
-    
-    const maxSize = 10 * 1024 * 1024; // 10MB
-    if (file.size > maxSize) {
-      throw new Error('파일 크기는 10MB 이하여야 합니다.');
-    }
-    
-    return true;
-  },
-  
-  // 파일 크기를 읽기 쉬운 형태로 변환
-  formatFileSize: (bytes: number) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  }
-};
