@@ -427,7 +427,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/admin/products', loadUserRBAC, requirePermission(PERMISSIONS.PRODUCT_CREATE), async (req: any, res) => {
     try {
+      console.log('🔧 POST /api/admin/products 라우트 호출됨');
+      console.log('🔧 요청 본문:', JSON.stringify(req.body, null, 2));
+      
       const parsedData = insertProductSchema.parse(req.body);
+      console.log('🔧 Zod 스키마 파싱 성공:', parsedData);
+      
       const productData = {
         ...parsedData,
         description: req.body.description ?? null,
@@ -435,9 +440,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         targetConcerns: req.body.targetConcerns ?? null,
         imageUrl: parsedData.imageUrl ?? null
       };
+      console.log('🔧 최종 제품 데이터:', productData);
+      
       const product = await storage.createProduct(productData);
+      console.log('✅ 제품 생성 성공:', product);
       res.json(product);
     } catch (error) {
+      console.error('❌ 제품 생성 오류:', error);
+      console.error('❌ 오류 스택:', error instanceof Error ? error.stack : 'Unknown error');
       res.status(400).json({ messageKey: "server.error.createProduct", params: {} });
     }
   });
