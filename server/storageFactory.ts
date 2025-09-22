@@ -1,26 +1,19 @@
 import { IStorage, DatabaseStorage } from "./storage";
-import { FirestoreStorage } from "./firestoreStorage";
 
 // Factory to create storage instance based on environment variable
 export function createStorage(): IStorage {
-  // Force Firestore usage for database migration
-  console.log('Forcing Firestore storage for database migration');
+  const storageType = process.env.STORAGE_TYPE || 'postgresql';
   
-  try {
-    console.log('Attempting to use Firestore storage');
-    
-    // Check if Firebase service account is available
-    if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
-      console.error('FIREBASE_SERVICE_ACCOUNT not found - required for Firestore');
-      throw new Error('Firebase service account not configured');
-    }
-    
-    console.log('Using Firestore storage');
-    return new FirestoreStorage();
-  } catch (error) {
-    console.error('Firestore initialization failed:', error);
-    throw error;
+  console.log(`🔧 Storage Factory: Creating ${storageType} storage instance...`);
+  
+  if (storageType === 'postgresql' || storageType === 'database') {
+    console.log('✅ Using PostgreSQL storage');
+    return new DatabaseStorage();
   }
+  
+  // Default to PostgreSQL for stability
+  console.log('✅ Defaulting to PostgreSQL storage for maximum stability');
+  return new DatabaseStorage();
 }
 
 // Singleton instance
