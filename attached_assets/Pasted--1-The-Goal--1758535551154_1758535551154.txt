@@ -1,0 +1,63 @@
+요청: '투트랙' 클라이언트 직접 업로드 방식으로 이미지 시스템 전환
+1. 최종 목표 (The Goal):
+현재 조직 정책으로 인해 반복적으로 실패하고 있는 서버 측(백엔드) 이미지 업로드 로직을 완전히 제거하고 싶습니다. 대신, '관리자'와 '크루'의 역할을 구분하여, 각 사용자의 브라우저(클라이언트)가 Firebase Storage로 직접 이미지를 업로드하는 안정적이고 효율적인 방식으로 전환하여, 이미지 업로드 오류를 근본적으로 해결하고 사용자에게 매끄러운 업로드 경험을 제공하는 것이 목표입니다.
+
+2. 현재 상황 (Current Situation):
+현재 관리자 대시보드에서 제품 이미지를 업로드하면, Replit 서버가 Firebase Admin으로 인증하는 과정이 Google 조직 정책으로 인해 원천적으로 차단되어 기능 전체가 마비된 상태입니다. 이 문제를 해결하기 위해 역할에 따른 '투트랙' 업로드 전략이 필요합니다.
+
+3. 제가 제안하는 해결 로직 (My Proposed Logic for a Two-Track Architecture):
+🔥 1단계 (가장 시급): 서버의 역할 완전 제거하기
+
+(To-Do): Replit 백엔드 코드에서, 이미지 파일을 받아서 처리하고 Firebase Storage에 업로드하는 모든 API 엔드포인트와 관련 로직을 과감히 삭제해주세요. 서버는 더 이상 이미지 업로드에 관여하지 않습니다.
+
+⚡ 2단계: 역할 기반 '무인 보관함' 보안 규칙 설정하기 (Storage Security Rules)
+
+(To-Do): Firebase 콘솔의 [Storage] > [규칙] 탭에서, '크루'와 '관리자'의 업로드 경로를 분리하고 각자에 맞는 보안 규칙을 설정해주세요.
+
+(규칙 예시):
+
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Track 1: 크루(일반 사용자) 전용 경로
+    // /users/{userId}/... 경로 아래의 모든 파일에 대해
+    match /users/{userId}/{allPaths=**} {
+      // 로그인했고, 파일 경로의 userId가 내 userId와 같을 때만 쓰기를 허용
+      allow write: if request.auth != null && request.auth.uid == userId;
+      // 누구나 읽기는 허용
+      allow read;
+    }
+
+    // Track 2: 관리자 전용 경로
+    // /products/... 경로 아래의 모든 파일에 대해
+    match /products/{allPaths=**} {
+      // 로그인했고, 사용자의 토큰에 'admin'이라는 신분증이 있을 때만 쓰기를 허용
+      allow write: if request.auth != null && request.auth.token.admin == true;
+      // 누구나 읽기는 허용
+      allow read;
+    }
+  }
+}
+
+(참고: 위 request.auth.token.admin == true 규칙이 작동하려면, 관리자 계정에 'admin: true'라는 커스텀 클레임(Custom Claim)을 설정해야 합니다. 이 작업이 어려울 경우, MVP 단계에서는 우선 allow write: if request.auth != null; 로 설정하여 모든 로그인 사용자가 쓸 수 있게 열어두고, UI에서 관리자만 업로드 버튼을 보도록 제한할 수도 있습니다.)
+
+💡 3단계: 역할에 맞는 '업로드 기능' 구현하기 (프론트엔드 코드 수정)
+
+(To-Do): 프론트엔드(React)에서, Firebase Client SDK를 사용하여 사용자의 브라우저에서 Firebase Storage로 파일을 직접 전송하도록 만들어주세요.
+
+(상세 로직 - 관리자용):
+
+관리자가 '제품 이미지 업로드' 버튼을 통해 이미지 파일을 선택합니다.
+
+프론트엔드 코드는 **관리자 전용 경로(products/${file.name})**를 지정하여 Storage로 파일을 직접 업로드합니다.
+
+업로드가 성공하면, 반환된 파일의 고유 다운로드 URL을 Firestore의 신규 제품 문서에 있는 productImageUrl 필드에 저장합니다.
+
+(상세 로직 - 크루용):
+
+크루가 '리뷰 사진 업로드' 버튼을 통해 이미지 파일을 선택합니다.
+
+프론트엔드 코드는 **크루 전용 경로(users/${currentUser.uid}/reviews/${file.name})**를 지정하여 Storage로 파일을 직접 업로드합니다.
+
+업로드가 성공하면, 반환된 파일의 고유 다운로드 URL을 Firestore의 해당 리뷰 문서에 있는 reviewImages 필드에 저장합니다.
