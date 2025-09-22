@@ -9,7 +9,7 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { ObjectUploader } from "@/components/ObjectUploader";
+import { ImageUpload } from "@/components/ui/image-upload";
 import { ArrowLeft, Package, Star, Upload, Loader2, Send } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -90,46 +90,13 @@ export default function ReviewSystem() {
     },
   });
 
-  const handlePhotoUpload = async () => {
-    try {
-      const response = await apiRequest("GET", "/api/objects/upload");
-      const data = await response.json();
-      return {
-        method: "PUT" as const,
-        url: data.uploadURL,
-      };
-    } catch (error) {
+  const handleImageUpload = (imageUrl: string, imageType: 'before-after' | 'product') => {
+    if (imageUrl) {
+      setUploadedPhotos(prev => [...prev, imageUrl]);
       toast({
-        title: t('msg.uploadError.title', {}, 'Error'),
-        description: t('msg.uploadError.desc', {}, 'Failed to get upload URL'),
-        variant: "destructive",
+        title: t('msg.photoUploaded.title', {}, 'Photo Uploaded'),
+        description: t('msg.photoUploaded.desc', {}, 'Photo uploaded successfully!'),
       });
-      throw error;
-    }
-  };
-
-  const handleUploadComplete = async (result: any) => {
-    if (result.successful && result.successful.length > 0) {
-      const uploadURL = result.successful[0].uploadURL;
-      
-      try {
-        // Set ACL policy for the uploaded photo
-        await apiRequest("PUT", "/api/review-photos", { photoURL: uploadURL });
-        
-        // Add to uploaded photos list
-        setUploadedPhotos(prev => [...prev, uploadURL]);
-        
-        toast({
-          title: t('msg.photoUploaded.title', {}, 'Photo Uploaded'),
-          description: t('msg.photoUploaded.desc', {}, 'Photo uploaded successfully!'),
-        });
-      } catch (error) {
-        toast({
-          title: t('msg.uploadWarning.title', {}, 'Warning'),
-          description: t('msg.uploadWarning.desc', {}, 'Photo uploaded but permissions may not be set correctly'),
-          variant: "destructive",
-        });
-      }
     }
   };
 
@@ -408,32 +375,74 @@ export default function ReviewSystem() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <h4 className="font-medium text-foreground mb-3">Before/After Photos</h4>
-                    <ObjectUploader
-                      maxNumberOfFiles={2}
-                      onGetUploadParameters={handlePhotoUpload}
-                      onComplete={handleUploadComplete}
-                      data-testid="uploader-before-after"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Upload className="h-4 w-4" />
-                        <span>Upload Before/After Photos</span>
+                    <div className="space-y-4">
+                      <div>
+                        <p className="text-sm text-muted-foreground mb-2">Before photo:</p>
+                        <ImageUpload
+                          value=""
+                          onChange={(imageUrl) => handleImageUpload(imageUrl || "", 'before-after')}
+                          uploadOptions={{
+                            folder: "reviews",
+                            userId: user?.id,
+                          }}
+                          buttonText="Upload Before Photo"
+                          dragText="Drag before photo here or click to upload"
+                          previewSize="md"
+                          data-testid="uploader-before"
+                        />
                       </div>
-                    </ObjectUploader>
+                      <div>
+                        <p className="text-sm text-muted-foreground mb-2">After photo:</p>
+                        <ImageUpload
+                          value=""
+                          onChange={(imageUrl) => handleImageUpload(imageUrl || "", 'before-after')}
+                          uploadOptions={{
+                            folder: "reviews",
+                            userId: user?.id,
+                          }}
+                          buttonText="Upload After Photo"
+                          dragText="Drag after photo here or click to upload"
+                          previewSize="md"
+                          data-testid="uploader-after"
+                        />
+                      </div>
+                    </div>
                   </div>
 
                   <div>
                     <h4 className="font-medium text-foreground mb-3">Product Photos</h4>
-                    <ObjectUploader
-                      maxNumberOfFiles={2}
-                      onGetUploadParameters={handlePhotoUpload}
-                      onComplete={handleUploadComplete}
-                      data-testid="uploader-product"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Upload className="h-4 w-4" />
-                        <span>Upload Product Photos</span>
+                    <div className="space-y-4">
+                      <div>
+                        <p className="text-sm text-muted-foreground mb-2">Product in packaging:</p>
+                        <ImageUpload
+                          value=""
+                          onChange={(imageUrl) => handleImageUpload(imageUrl || "", 'product')}
+                          uploadOptions={{
+                            folder: "reviews",
+                            userId: user?.id,
+                          }}
+                          buttonText="Upload Package Photo"
+                          dragText="Drag product package photo here or click to upload"
+                          previewSize="md"
+                          data-testid="uploader-package"
+                        />
                       </div>
-                    </ObjectUploader>
+                      <div>
+                        <p className="text-sm text-muted-foreground mb-2">Product swatch/texture:</p>
+                        <ImageUpload
+                          value=""
+                          onChange={(imageUrl) => handleImageUpload(imageUrl || "", 'product')}
+                          uploadOptions={{
+                            folder: "reviews",
+                            userId: user?.id,
+                          }}
+                          buttonText="Upload Swatch Photo"
+                          dragText="Drag swatch photo here or click to upload"
+                          previewSize="md"
+                          data-testid="uploader-swatch"
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
 
