@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { ImageUpload } from "@/components/ui/image-upload";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { profileSetupSchema, type ProfileSetup } from "@shared/schema";
@@ -31,6 +32,7 @@ export default function OnboardingSteps({
   const form = useForm<ProfileSetup>({
     resolver: zodResolver(profileSetupSchema),
     defaultValues: {
+      profileImageUrl: "",
       skinType: "normal",
       skinConcerns: [],
       state: "",
@@ -167,6 +169,24 @@ export default function OnboardingSteps({
           <ProgressIndicator />
 
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <div>
+              <Label data-testid="label-profile-image">프로필 이미지</Label>
+              <p className="text-sm text-muted-foreground mt-2 mb-4">
+                선택사항입니다. 프로필 이미지를 업로드하여 개인화된 경험을 시작하세요.
+              </p>
+              <ImageUpload
+                value={form.watch("profileImageUrl") || ""}
+                onChange={(imageUrl) => form.setValue("profileImageUrl", imageUrl || "")}
+                uploadOptions={{
+                  folder: "profiles",
+                  userId: undefined, // Firebase Auth UID가 자동으로 사용됨
+                }}
+                buttonText="프로필 이미지 선택"
+                dragText="프로필 이미지를 드래그하거나 클릭하여 업로드하세요"
+                previewSize="lg"
+              />
+            </div>
+
             <div>
               <Label data-testid="label-skin-type">{t('onboarding.form.skinTypeLabel')}</Label>
               <div className="grid grid-cols-2 gap-3 mt-3">

@@ -730,6 +730,7 @@ export const skinQuizProfileUpdateSchema = z.object({
 
 // Profile setup schema
 export const profileSetupSchema = z.object({
+  profileImageUrl: z.string().url().optional(), // Firebase Storage 이미지 URL
   skinType: z.enum(["dry", "oily", "combination", "normal", "sensitive"]),
   skinConcerns: z.array(z.enum(["acne", "pores", "wrinkles", "firmness", "pigmentation", "redness", "dullness", "texture", "dehydration"])).max(3),
   birthYear: z.number().optional(),

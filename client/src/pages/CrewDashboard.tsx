@@ -113,6 +113,7 @@ export default function CrewDashboard() {
   const form = useForm<ProfileSetup>({
     resolver: zodResolver(profileSetupSchema),
     defaultValues: {
+      profileImageUrl: "",
       skinType: "normal",
       skinConcerns: [],
       birthYear: undefined,
@@ -129,6 +130,7 @@ export default function CrewDashboard() {
   useEffect(() => {
     if (user) {
       form.reset({
+        profileImageUrl: user.profileImageUrl || "",
         skinType: (user.skinType as "dry" | "oily" | "combination" | "normal" | "sensitive") || "normal",
         skinConcerns: (user.skinConcerns as ("acne" | "pores" | "wrinkles" | "firmness" | "pigmentation" | "redness" | "dullness" | "texture" | "dehydration")[]) || [],
         birthYear: user.birthYear || undefined,

@@ -1,8 +1,10 @@
 import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { auth } from "./firebase";
 
-// Firebase Storage 인스턴스 가져오기
-const storage = getStorage();
+// Firebase Storage 인스턴스 가져오기 (auth에서 앱 인스턴스 사용)
+const getStorageInstance = () => {
+  return getStorage(auth.app);
+};
 
 export interface UploadImageOptions {
   folder: string; // 이미지 저장할 폴더 (예: 'profiles', 'reviews', 'products')
@@ -63,6 +65,7 @@ export async function uploadImageToStorage(
     });
 
     // Firebase Storage 참조 생성
+    const storage = getStorageInstance();
     const storageRef = ref(storage, storagePath);
 
     // 파일 업로드
@@ -109,6 +112,7 @@ export async function deleteImageFromStorage(imagePath: string): Promise<void> {
     console.log('🔧 Firebase Storage 이미지 삭제 시작:', imagePath);
 
     // Firebase Storage 참조 생성
+    const storage = getStorageInstance();
     const storageRef = ref(storage, imagePath);
 
     // 이미지 삭제
