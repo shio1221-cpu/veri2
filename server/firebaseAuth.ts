@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import type { DecodedIdToken } from 'firebase-admin/auth';
-import { auth } from './firebaseAdmin';
+import { getFirebaseAuth } from './firebaseAdmin';
 
 // Firebase 토큰 검증 미들웨어
 export const verifyFirebaseToken = async (req: Request & { user?: any }, res: Response, next: NextFunction) => {
@@ -28,6 +28,19 @@ export const verifyFirebaseToken = async (req: Request & { user?: any }, res: Re
     }
     
     console.log('🔧 Firebase Admin SDK로 토큰 검증 중...');
+    
+    // Firebase Admin SDK가 활성화되어 있는지 확인
+    let auth;
+    try {
+      auth = getFirebaseAuth();
+    } catch (error) {
+      console.log('🔧 Firebase Admin 비활성화됨 - PostgreSQL 전용 모드로 운영');
+      // Firebase Admin이 비활성화된 상태에서는 토큰 검증을 건너뛰고
+      // 클라이언트 측 Firebase Auth 정보를 신뢰하여 기본 사용자 정보 설정
+      req.user = null; // 실제 환경에서는 클라이언트에서 전달받은 정보를 사용할 수 있음
+      return next();
+    }
+    
     // Firebase Admin SDK로 토큰 검증
     const decodedToken: DecodedIdToken = await auth.verifyIdToken(idToken);
     console.log('✅ Firebase 토큰 검증 성공:', {

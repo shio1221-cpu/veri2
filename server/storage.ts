@@ -908,6 +908,35 @@ export class DatabaseStorage implements IStorage {
       .where(eq(campaignInvitations.campaignId, campaignId));
   }
 
+  async getCampaignInvitationByLink(uniqueLink: string): Promise<CampaignInvitation | undefined> {
+    const [invitation] = await db
+      .select()
+      .from(campaignInvitations)
+      .where(eq(campaignInvitations.uniqueLink, uniqueLink));
+    
+    return invitation;
+  }
+
+  async updateCampaignInvitationStatus(invitationId: string, status: string, statusData?: any): Promise<CampaignInvitation> {
+    const updateData: any = { 
+      status, 
+      updatedAt: new Date() 
+    };
+    
+    // statusData가 있으면 추가 필드들 업데이트
+    if (statusData) {
+      Object.assign(updateData, statusData);
+    }
+    
+    const [updatedInvitation] = await db
+      .update(campaignInvitations)
+      .set(updateData)
+      .where(eq(campaignInvitations.id, invitationId))
+      .returning();
+    
+    return updatedInvitation;
+  }
+
   async updateInvitationStatus(invitationId: string, status: string, userId?: string): Promise<CampaignInvitation> {
     const updateData: any = { 
       status, 
