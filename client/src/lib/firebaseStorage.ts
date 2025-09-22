@@ -97,7 +97,10 @@ export async function uploadImageToStorage(
       fileName,
       storagePath,
       fileSize: file.size,
-      fileType: file.type
+      fileType: file.type,
+      currentUser: currentUser?.uid,
+      projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+      storageBucket: `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebasestorage.app`
     });
 
     // Firebase Storage 참조 생성
@@ -154,7 +157,14 @@ export async function uploadImageToStorage(
     };
 
   } catch (error: any) {
-    console.error('❌ 이미지 업로드 에러:', error);
+    console.error('❌ Firebase Storage 업로드 에러 상세:', {
+      error,
+      code: error?.code,
+      message: error?.message,
+      name: error?.name,
+      currentUser: auth.currentUser?.uid,
+      projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID
+    });
     
     // 진행률을 0%로 리셋
     if (options.onProgress) {
@@ -162,18 +172,21 @@ export async function uploadImageToStorage(
     }
     
     if (error.code === 'storage/unauthorized') {
-      throw new Error('업로드 권한이 없습니다. 다시 로그인해주세요.');
+      throw new Error('업로드 권한이 없습니다. Firebase Storage 보안 규칙을 확인하거나 다시 로그인해주세요.');
     } else if (error.code === 'storage/canceled') {
       throw new Error('업로드가 취소되었습니다.');
     } else if (error.code === 'storage/retry-limit-exceeded') {
       throw new Error('네트워크 연결이 불안정합니다. 잠시 후 다시 시도해주세요.');
     } else if (error.code === 'storage/unknown') {
-      throw new Error('알 수 없는 오류가 발생했습니다. 다시 시도해주세요.');
+      throw new Error(`알 수 없는 Firebase Storage 오류가 발생했습니다: ${error.message}`);
+    } else if (error.code === 'storage/invalid-url' || error.code === 'storage/invalid-default-bucket') {
+      throw new Error('Firebase Storage 설정 오류입니다. 스토리지 버킷이 올바르게 설정되었는지 확인해주세요.');
     } else if (error.message && error.message.includes('업로드 시간이 초과')) {
       throw error; // 타임아웃 에러는 그대로 전달
     }
     
-    throw error;
+    // 기본 오류 메시지에 더 많은 정보 포함
+    throw new Error(`Firebase Storage 업로드 실패: ${error.message || error.code || '알 수 없는 오류'}`);
   }
 }
 
