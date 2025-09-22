@@ -1972,8 +1972,21 @@ export default function AdminTabs() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {products.map((product: any) => (
                   <Card key={product.id} className="bg-muted/25 hover:shadow-md transition-shadow" data-testid={`product-card-${product.id}`}>
-                    <div className="h-48 bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
-                      <Package className="h-16 w-16 text-muted-foreground" />
+                    <div className="h-48 bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center overflow-hidden">
+                      {product.imageUrl ? (
+                        <img 
+                          src={product.imageUrl} 
+                          alt={product.name}
+                          className="h-full w-full object-cover"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                            e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                          }}
+                        />
+                      ) : (
+                        <Package className="h-16 w-16 text-muted-foreground" />
+                      )}
+                      <Package className="h-16 w-16 text-muted-foreground hidden" />
                     </div>
                     <div className="p-4">
                       <h3 className="font-semibold text-foreground mb-2" data-testid={`product-name-${product.id}`}>
