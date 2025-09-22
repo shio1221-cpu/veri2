@@ -1,4 +1,4 @@
-import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
+import { getStorage, ref, uploadBytesResumable, getDownloadURL, deleteObject } from "firebase/storage";
 import { auth } from "./firebase";
 
 // Firebase Storage 인스턴스 가져오기 (auth에서 앱 인스턴스 사용)
@@ -14,6 +14,7 @@ export interface UploadImageOptions {
   folder: string; // 이미지 저장할 폴더 (예: 'profiles', 'reviews', 'products', 'brands')
   userId?: string; // 사용자 ID (옵션)
   filename?: string; // 사용자 정의 파일명 (옵션)
+  onProgress?: (progress: number) => void; // 진행률 콜백 함수
 }
 
 export interface UploadImageResult {
@@ -96,8 +97,8 @@ export async function uploadImageToStorage(
     const storage = getStorageInstance();
     const storageRef = ref(storage, storagePath);
 
-    // Firebase Storage에 업로드 (타임아웃 설정)
-    const uploadPromise = uploadBytes(storageRef, file, {
+    // Firebase Storage에 업로드 (진행률 추적)
+    const uploadTask = uploadBytesResumable(storageRef, file, {
       contentType: file.type,
       customMetadata: {
         originalName: file.name,
@@ -105,18 +106,37 @@ export async function uploadImageToStorage(
         uploadedAt: new Date().toISOString()
       }
     });
-    
-    // 30초 타임아웃 설정
-    const timeoutPromise = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error('업로드 시간이 초과되었습니다. 네트워크 연결을 확인하고 다시 시도해주세요.')), 30000);
-    });
-    
-    const snapshot = await Promise.race([uploadPromise, timeoutPromise]) as any;
 
-    console.log('✅ Firebase Storage 업로드 완료:', snapshot.metadata.fullPath);
+    const snapshot = await new Promise<any>((resolve, reject) => {
+      // 30초 타임아웃 설정
+      const timeout = setTimeout(() => {
+        uploadTask.cancel();
+        reject(new Error('업로드 시간이 초과되었습니다. 네트워크 연결을 확인하고 다시 시도해주세요.'));
+      }, 30000);
+
+      uploadTask.on('state_changed',
+        (snapshot) => {
+          // 진행률 계산 및 콜백 호출
+          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+          if (options.onProgress) {
+            options.onProgress(Math.round(progress));
+          }
+        },
+        (error) => {
+          clearTimeout(timeout);
+          reject(error);
+        },
+        () => {
+          clearTimeout(timeout);
+          resolve(uploadTask.snapshot);
+        }
+      );
+    });
+
+    console.log('✅ Firebase Storage 업로드 완료:', (snapshot as any).metadata.fullPath);
 
     // 다운로드 URL 가져오기
-    const downloadURL = await getDownloadURL(snapshot.ref);
+    const downloadURL = await getDownloadURL((snapshot as any).ref);
 
     console.log('✅ 다운로드 URL 생성 완료:', downloadURL);
 
@@ -128,6 +148,11 @@ export async function uploadImageToStorage(
 
   } catch (error: any) {
     console.error('❌ 이미지 업로드 에러:', error);
+    
+    // 진행률을 0%로 리셋
+    if (options.onProgress) {
+      options.onProgress(0);
+    }
     
     if (error.code === 'storage/unauthorized') {
       throw new Error('업로드 권한이 없습니다. 다시 로그인해주세요.');

@@ -60,7 +60,7 @@ export function ImageUpload({
       imageUploadHelpers.validateImageFile(file, isAdminUpload);
 
       setIsUploading(true);
-      setUploadProgress(10);
+      setUploadProgress(0);
 
       console.log('🔧 이미지 업로드 시작:', {
         name: file.name,
@@ -68,11 +68,13 @@ export function ImageUpload({
         type: file.type
       });
 
-      // Firebase Storage에 업로드
-      setUploadProgress(50);
-      const result = await uploadImageToStorage(file, uploadOptions);
-
-      setUploadProgress(90);
+      // Firebase Storage에 업로드 (진행률 콜백 추가)
+      const result = await uploadImageToStorage(file, {
+        ...uploadOptions,
+        onProgress: (progress) => {
+          setUploadProgress(progress);
+        }
+      });
 
       console.log('✅ 이미지 업로드 성공:', result);
 
