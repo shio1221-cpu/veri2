@@ -93,8 +93,12 @@ export async function userHasAllPermissions(userId: string, permissions: Permiss
  */
 export const loadUserRBAC: RequestHandler = async (req: RBACRequest, res, next) => {
   try {
+    console.log('🔧 loadUserRBAC 시작:', req.method, req.path);
+    console.log('🔧 req.user:', req.user?.claims);
+    
     // Check authentication first
     if (!req.user?.claims?.sub) {
+      console.log('❌ loadUserRBAC: 인증 실패 - 사용자 토큰 없음');
       return res.status(401).json({ 
         message: "Authentication required",
         error: "NOT_AUTHENTICATED" 
@@ -153,8 +157,13 @@ export const loadUserRBAC: RequestHandler = async (req: RBACRequest, res, next) 
 export function requirePermission(permission: Permission): RequestHandler {
   return async (req: RBACRequest, res, next) => {
     try {
+      console.log(`🔧 requirePermission 체크 시작: ${permission}`, req.method, req.path);
+      console.log('🔧 사용자 권한:', req.userPermissions);
+      console.log('🔧 사용자 역할:', req.userRoles);
+      
       // Ensure RBAC data is loaded
       if (!req.userRoles || !req.rbacUser) {
+        console.log('❌ requirePermission: RBAC 데이터 미로드');
         return res.status(500).json({
           message: "RBAC middleware not loaded. Ensure loadUserRBAC is called first.",
           error: "RBAC_NOT_LOADED"
@@ -163,6 +172,7 @@ export function requirePermission(permission: Permission): RequestHandler {
 
       // Check permission
       const hasRequiredPermission = hasPermission(req.userRoles, permission);
+      console.log(`🔧 권한 체크 결과: ${hasRequiredPermission} (필요권한: ${permission})`);
       
       if (!hasRequiredPermission) {
         const userId = req.rbacUser.id;
