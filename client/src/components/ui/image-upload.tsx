@@ -61,6 +61,18 @@ export function ImageUpload({
 
       setIsUploading(true);
       setUploadProgress(0);
+      
+      // Firebase Storage CORS 에러 임시 해결: 업로드 비활성화
+      console.warn('⚠️ Firebase Storage CORS 에러로 인해 이미지 업로드가 일시적으로 비활성화되었습니다.');
+      
+      // 예상 업로드 시간 시뮬레이션 (2초)
+      for (let i = 0; i <= 100; i += 20) {
+        setUploadProgress(i);
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      
+      // 에러 발생 시뮬레이션
+      throw new Error('Firebase Storage CORS 에러: 네트워크 설정을 확인해주세요. 현재 이미지 업로드가 일시적으로 비활성화되었습니다.');
 
       console.log('🔧 이미지 업로드 시작:', {
         name: file.name,
@@ -99,6 +111,12 @@ export function ImageUpload({
       
       // 에러 발생 시에도 빈 값으로 설정하여 폼 제출이 가능하도록 함
       onChange("");
+      
+      // CORS 에러 시 Firebase Storage 설정 안내
+      console.log('📝 Firebase Storage CORS 설정 안내:');
+      console.log('1. Firebase Console에서 Storage 설정 확인');
+      console.log('2. CORS 규칙 설정 확인');
+      console.log('3. 버클어 도메인 허용 설정 확인');
     } finally {
       setIsUploading(false);
       setUploadProgress(0);

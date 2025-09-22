@@ -3966,9 +3966,9 @@ export default function AdminTabs() {
             </div>
 
             <div>
-              <Label htmlFor="product-image">Product Image</Label>
+              <Label htmlFor="product-image">Product Image <span className="text-sm text-muted-foreground font-normal">(선택사항)</span></Label>
               <p className="text-sm text-muted-foreground mt-1 mb-3">
-                Upload a high-quality product image that will be displayed to crew members
+                ⚠️ 현재 이미지 업로드에 문제가 있어 일시적으로 비활성화되었습니다. 제품 정보만으로도 생성 가능합니다.
               </p>
               <ImageUpload
                 value={productForm.imageUrl}
