@@ -1171,7 +1171,7 @@ export default function AdminTabs() {
   };
 
   const handleProductSubmit = () => {
-    if (!productForm.name.trim() || !productForm.brandId.trim() || !productForm.category.trim() || !productForm.imageUrl.trim()) {
+    if (!productForm.name.trim() || !productForm.brandId.trim() || !productForm.category.trim()) {
       toast({
         title: t('msg.validation.error', {}, 'Validation Error'),
         description: t('msg.validation.productFieldsRequired', {}, 'Please fill in all required fields (Name, Brand, Category).'),
@@ -3913,7 +3913,7 @@ export default function AdminTabs() {
 
       {/* Product Creation/Editing Modal */}
       <Dialog open={showProductDialog} onOpenChange={setShowProductDialog}>
-        <DialogContent className="max-w-2xl" data-testid="modal-product-form">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="modal-product-form">
           <DialogHeader>
             <DialogTitle>
               {editingProduct ? t('admin.product.editTitle', {}, 'Edit Product') : t('admin.product.createTitle', {}, 'Create New Product')}
