@@ -43,6 +43,8 @@ import { CampaignInvitationManager } from "@/components/CampaignInvitationManage
 import { SimpleImageUpload } from "@/components/ui/simple-image-upload";
 
 export default function AdminTabs() {
+  console.log('🔥 AdminTabs 컴포넌트 로드됨!', new Date().toISOString());
+  
   const { toast } = useToast();
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState("crew");
