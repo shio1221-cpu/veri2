@@ -40,7 +40,7 @@ import { RealtimeMetricsDashboard } from "@/components/RealtimeMetricsDashboard"
 import { WebSocketConnectionTest } from "@/components/WebSocketConnectionTest";
 import { AnalyticsDashboard } from "@/components/AnalyticsDashboard";
 import { CampaignInvitationManager } from "@/components/CampaignInvitationManager";
-import { ReplitImageUpload } from "@/components/ui/replit-image-upload";
+import { SimpleImageUpload } from "@/components/ui/simple-image-upload";
 
 export default function AdminTabs() {
   const { toast } = useToast();
@@ -3977,13 +3977,11 @@ export default function AdminTabs() {
 
             <div>
               <Label htmlFor="product-image">Product Image *</Label>
-              <ReplitImageUpload
+              <SimpleImageUpload
                 value={productForm.imageUrl}
                 onChange={(imageUrl) => setProductForm(prev => ({ ...prev, imageUrl: imageUrl || "" }))}
                 uploadType="products"
                 maxFileSize={1024 * 1024} // 1MB for admin uploads
-                buttonText="제품 이미지 업로드"
-                previewSize="lg"
                 required={true}
                 data-testid="upload-product-image"
               />
@@ -4090,13 +4088,12 @@ export default function AdminTabs() {
 
             <div>
               <Label htmlFor="brand-logo">Brand Logo <span className="text-sm text-muted-foreground font-normal">(선택사항)</span></Label>
-              <ReplitImageUpload
+              <SimpleImageUpload
                 value={brandForm.logoUrl}
                 onChange={(imageUrl) => setBrandForm(prev => ({ ...prev, logoUrl: imageUrl || "" }))}
                 uploadType="brands"
                 maxFileSize={1024 * 1024} // 1MB for brand logos
-                buttonText="브랜드 로고 업로드"
-                previewSize="md"
+                required={false}
                 data-testid="upload-brand-logo"
               />
             </div>

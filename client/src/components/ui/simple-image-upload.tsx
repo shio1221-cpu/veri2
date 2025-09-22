@@ -76,7 +76,7 @@ export function SimpleImageUpload({
       
       // 1. 업로드 URL 가져오기
       const uploadResponse = await apiRequest("POST", "/api/objects/upload", {});
-      const uploadURL = uploadResponse.uploadURL;
+      const uploadURL = (uploadResponse as any).uploadURL;
       
       console.log("🔧 업로드 URL 받음:", uploadURL);
 
@@ -105,10 +105,10 @@ export function SimpleImageUpload({
         [uploadType === "reviews" ? "photoURL" : "imageURL"]: uploadURL
       });
       
-      console.log("✅ ACL 정책 설정 완료:", aclResponse.objectPath);
+      console.log("✅ ACL 정책 설정 완료:", (aclResponse as any).objectPath);
       
       // 4. 폼 업데이트
-      onChange(aclResponse.objectPath);
+      onChange((aclResponse as any).objectPath);
       setUploadSuccess(true);
       setUploadError(null);
       
