@@ -2660,9 +2660,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/objects/upload", async (req, res) => {
     try {
+      console.log("🔧 Object Storage: 업로드 URL 요청 받음");
       const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      console.log("✅ Object Storage: 업로드 URL 생성 성공:", uploadURL ? "URL 생성됨" : "❌ URL이 null");
       res.json({ uploadURL });
     } catch (error) {
+      console.error("❌ Object Storage: 업로드 URL 생성 실패:", error);
       res.status(500).json({ messageKey: "server.error.getUploadUrl", params: {} });
     }
   });

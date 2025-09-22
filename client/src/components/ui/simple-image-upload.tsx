@@ -260,7 +260,7 @@ export function SimpleImageUpload({
         <div className="text-center">
           <p className="text-sm font-medium">{getStatusText()}</p>
           <p className="text-xs text-muted-foreground mt-1">
-            JPG, PNG, GIF 파일 • 최대 {Math.round(maxFileSize / 1024 / 1024)}MB
+            JPG, PNG, GIF 파일 • 최대 {Math.round(maxFileSize / 1024 / 1024)}MB • 권장 500x500픽셀
           </p>
         </div>
 

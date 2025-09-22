@@ -130,7 +130,11 @@ export class ObjectStorageService {
 
   // Gets the upload URL for an object entity.
   async getObjectEntityUploadURL(): Promise<string> {
+    console.log("🔧 Object Storage: getObjectEntityUploadURL 시작");
+    
     const privateObjectDir = this.getPrivateObjectDir();
+    console.log("🔧 Object Storage: privateObjectDir:", privateObjectDir);
+    
     if (!privateObjectDir) {
       throw new Error(
         "PRIVATE_OBJECT_DIR not set. Create a bucket in 'Object Storage' " +
@@ -140,16 +144,22 @@ export class ObjectStorageService {
 
     const objectId = randomUUID();
     const fullPath = `${privateObjectDir}/uploads/${objectId}`;
+    console.log("🔧 Object Storage: fullPath:", fullPath);
 
     const { bucketName, objectName } = parseObjectPath(fullPath);
+    console.log("🔧 Object Storage: bucketName:", bucketName, "objectName:", objectName);
 
     // Sign URL for PUT method with TTL
-    return signObjectURL({
+    const signedURL = await signObjectURL({
       bucketName,
       objectName,
       method: "PUT",
       ttlSec: 900,
     });
+    
+    console.log("✅ Object Storage: signedURL 생성 완료:", signedURL ? "URL 생성됨" : "❌ URL이 null");
+    
+    return signedURL;
   }
 
   // Gets the object entity file from the object path.
@@ -269,12 +279,17 @@ async function signObjectURL({
   method: "GET" | "PUT" | "DELETE" | "HEAD";
   ttlSec: number;
 }): Promise<string> {
+  console.log("🔧 Object Storage: signObjectURL 시작:", { bucketName, objectName, method, ttlSec });
+  
   const request = {
     bucket_name: bucketName,
     object_name: objectName,
     method,
     expires_at: new Date(Date.now() + ttlSec * 1000).toISOString(),
   };
+  
+  console.log("🔧 Object Storage: Sidecar 요청:", request);
+  
   const response = await fetch(
     `${REPLIT_SIDECAR_ENDPOINT}/object-storage/signed-object-url`,
     {
@@ -285,13 +300,23 @@ async function signObjectURL({
       body: JSON.stringify(request),
     }
   );
+  
+  console.log("🔧 Object Storage: Sidecar 응답 상태:", response.status);
+  
   if (!response.ok) {
+    const errorText = await response.text();
+    console.error("❌ Object Storage: Sidecar 오류:", errorText);
     throw new Error(
       `Failed to sign object URL, errorcode: ${response.status}, ` +
-        `make sure you're running on Replit`
+        `make sure you're running on Replit. Error: ${errorText}`
     );
   }
 
-  const { signed_url: signedURL } = await response.json();
+  const responseData = await response.json();
+  console.log("🔧 Object Storage: Sidecar 응답 데이터:", responseData);
+  
+  const { signed_url: signedURL } = responseData;
+  console.log("✅ Object Storage: signedURL:", signedURL ? "생성됨" : "❌ null");
+  
   return signedURL;
 }
