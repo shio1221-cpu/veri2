@@ -1197,8 +1197,8 @@ export default function AdminTabs() {
 
     const productData = {
       ...productForm,
-      targetSkinTypes: productForm.targetSkinTypes.length > 0 ? productForm.targetSkinTypes : null,
-      targetConcerns: productForm.targetConcerns.length > 0 ? productForm.targetConcerns : null,
+      targetSkinTypes: productForm.targetSkinTypes || [],
+      targetConcerns: productForm.targetConcerns || [],
       imageUrl: productForm.imageUrl.trim() || null,
       description: productForm.description.trim() || null
     };
